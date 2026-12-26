@@ -320,3 +320,4 @@ dialog{max-width:min(94vw,520px);max-height:92dvh;overflow:auto}
 @media (orientation:landscape){#guideSteps{grid-template-columns:repeat(4,1fr)}#guideSteps li{grid-template-columns:1fr;justify-items:center;text-align:center;align-content:start;gap:5px}.gart{grid-row:auto}#setup1{grid-template-columns:auto 1fr;align-items:center}#setup1>.hint,#setup1>.chars,#setup1>.btn,#setup1>b{grid-column:1/-1}}
 @media (orientation:landscape) and (max-height:480px){.ride img{max-width:64px}#optionBox{padding:8px 12px}#rideBox{padding:6px 12px 8px}#guideDialog{padding:10px 14px}}
 @media (orientation:landscape) and (max-height:480px){.ride small{display:none}.ride{padding-bottom:3px}#rides{margin-top:2px}#rideBox~#optionBox .opt select{height:40px}#rideBox:not([hidden])~#optionBox #optionNote{display:none}}
+.gcard,.new3d{min-width:0}@media (orientation:portrait){.games .new3d{grid-template-columns:1fr}}
