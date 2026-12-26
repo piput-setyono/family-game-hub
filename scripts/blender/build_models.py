@@ -344,4 +344,37 @@ def environment():
     export("environment/taman.glb")
 
 
-character(); moto(); plane(); environment()
+def racing():
+    """Perlengkapan lintasan untuk Moto Rush dan Super Kart. Gapura: lebar dalam 11 m, menghadap searah jalan."""
+    reset()
+    def gate(name, start):
+        g = Geo()
+        for s in (1, -1): g.tube([(s * 5.9, 0, -0.6), (s * 5.9, 0, 4.4)], [0.26, 0.22], SHIRT if start else ACCENT, None, 9); g.ball((s * 5.9, 0, 4.7), 0.36, GOLD, None, 10, 7); g.torus((s * 5.9, 0, 0.12), 0.42, 0.2, DARK, None, "Z", 14, 7)
+        if start:
+            g.box((0, 0, 4.1), (11.7, 0.22, 1.15), WHITE, None, 0.06)
+            for i in range(14):
+                for k in range(2):
+                    if (i + k) % 2 == 0: g.box((-5.2 + i * 0.8, 0, 3.8 + k * 0.6), (0.78, 0.27, 0.58), DARK, None, 0)
+        else:
+            g.tube([(math.cos(a) * 5.9, 0, 4.3 + math.sin(a) * 1.0) for a in [math.pi * i / 14 for i in range(15)]], [0.2] * 15, ACCENT, None, 8)
+            for i in range(1, 14, 2): a = math.pi * i / 14; g.ball((math.cos(a) * 5.9, 0, 4.3 + math.sin(a)), 0.3, WHITE, None, 8, 6)
+        g.object(name)
+    gate("gapura_mulai", True); gate("gapura", False)
+    g = Geo().box((0, 0, 0.35), (0.16, 0.16, 1.1), WHITE, None, 0.03); g.box((0, 2, 0.72), (0.08, 4.05, 0.17), ACCENT, None, 0); g.box((0, 2, 0.4), (0.08, 4.05, 0.15), WHITE, None, 0); g.object("pagar")
+    g = Geo()
+    for s in (0.7, -0.7): g.tube([(s, 0, -0.3), (s, 0, 1.0)], [0.05, 0.05], METAL, None, 6)
+    g.box((0, 0, 1.25), (2.2, 0.1, 0.85), ACCENT, None, 0.04)
+    for x in (-0.6, 0, 0.6): g.box((x + 0.02, -0.03, 1.36), (0.36, 0.1, 0.13), DARK, None, 0, Matrix.Rotation(rad(40), 3, "Y")); g.box((x + 0.02, -0.03, 1.14), (0.36, 0.1, 0.13), DARK, None, 0, Matrix.Rotation(rad(-40), 3, "Y"))
+    g.object("panah")
+    g = Geo()
+    for k in range(3): g.torus((0, 0, 0.16 + k * 0.3), 0.32, 0.16, DARK if k != 1 else WHITE, None, "Z", 12, 7)
+    g.object("ban")
+    g = Geo().tube([(0, 0, -0.2), (0, 0, 1.5), (0, 0, 2.1)], [0.3, 0.32, 0.2], LEAF, None, 10); g.ball((0, 0, 2.12), (0.2, 0.2, 0.14), LEAF, None, 10, 6)
+    g.tube([(0.25, 0, 0.8), (0.75, 0, 0.85), (0.82, 0, 1.45)], [0.15, 0.17, 0.13], LEAF, None, 8); g.tube([(-0.25, 0, 1.05), (-0.68, 0, 1.1), (-0.74, 0, 1.7)], [0.14, 0.15, 0.12], LEAF, None, 8); g.ball((0, 0, 2.27), (0.13, 0.13, 0.09), PINK, None, 8, 5); g.object("kaktus")
+    g = Geo().tube([(0, 0, -0.2), (0, 0, 2.0)], [0.08, 0.08], WHITE, None, 7); g.ball((0, 0, 2.7), (0.85, 0.3, 0.85), PINK, None, 18, 10)
+    for i in range(3): g.torus((0, 0, 2.7), 0.2 + i * 0.24, 0.05, WHITE, None, "Y", 18, 5, 6.2)
+    g.object("permen")
+    export("environment/lintasan.glb")
+
+
+character(); moto(); plane(); environment(); racing()

@@ -3,8 +3,8 @@
 | Tahap | Isi | Status |
 |---|---|---|
 | 1. Fondasi | Engine 3D bersama, aset Blender, Taman 3D sebagai adegan uji | Selesai; HP fisik belum diuji |
-| 2. Multiplayer Core | Room, daftar pemain, host, presence, reconnect | Sudah ada dan dipakai empat game lama. **Belum:** gaya karakter di room, sinkron posisi 3D (x, y, z), aturan database untuk itu |
-| 3. Moto Rush 3D | Game pertama | Belum dimulai |
+| 2. Multiplayer Core | Room, host, presence, reconnect, gaya karakter di room, sinkron posisi 3D sekitar 8x per detik dengan interpolasi, aturan database | Selesai |
+| 3. Moto Rush 3D | Tiga trek, checkpoint, lompatan, pemacu, bantuan mengemudi, peringkat, rekor | Selesai; HP fisik belum diuji |
 | 4. Empat game berikutnya | Super Kart Battle, Sky Fighter 3D, Crazy Runner 3D, Hero Arena 3D | Belum dimulai |
 | 5. Finalisasi | Integrasi, uji HP, optimasi, dokumentasi | Belum dimulai |
 
@@ -27,6 +27,18 @@ Sebuah adegan adalah kelas dengan `load(progress)`, `step(dt)` (tetap 60x per de
 - **Kontrol:** `input.setLayout({ stick, look, buttons })`, lalu `input.move()`, `held(id)`, `take(id)`.
 - **Fisika:** `ArcadeWorld` dengan `stepRunner`, `stepVehicle`, `stepFlyer`. Murni, jadi bisa diuji tanpa browser. Rapier.js belum diperlukan.
 - **Rintangan bergerak** adalah fungsi waktu (`world.setTime`), sehingga dengan jam server semua HP melihat posisi yang sama tanpa mengirim data.
+
+## Data multiplayer game 3D
+| Jalur | Isi | Yang menulis |
+|---|---|---|
+| `players/$uid/look` | Gaya karakter, 8 angka | Pemain itu |
+| `p3/$uid` | x, y, z, arah, laju; dalam meter | Pemain itu; lompatan jauh ditolak |
+| `live/scores/$uid` | Kemajuan (gerbang, putaran terbaik, waktu finis) | HP pemain itu, hanya saat ada kejadian |
+| `records/$game/$kunci` | Rekor waktu | Siapa pun yang login, hanya bila lebih cepat |
+
+Aturan database sudah mencakup kelima game (`moto`, `superkart`, `sky`, `runner`, `arena`). Tanpa server tepercaya, pemain yang paham pemrograman tetap bisa memalsukan waktunya; ini bukan sistem server-authoritative.
+
+Game balap berikutnya bisa memakai ulang `shared/track3d.js`, `core/track-world.js`, `core/rider.js`, dan `net/track3d.js`.
 
 ## Aset
 `pip install bpy`, lalu `python scripts/blender/build_models.py`. Semua model memakai satu palet 16 warna tanpa tekstur gambar: karakter diganti warna tanpa menggandakan geometri, dan benda yang sama digambar dengan satu draw call.

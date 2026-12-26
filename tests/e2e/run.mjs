@@ -132,8 +132,9 @@ try {
   for (const p of P) await p.evaluate(() => document.getElementById(document.body.dataset.screen === "lobby" ? "leaveLobby" : "backHome").click()); await Promise.all(P.map((p) => on(p, "home"))); for (let i = 0; mini && mini.dump()?.rooms && i < 60; i++) await sleep(250);
   if (mini) { assert.equal(mini.dump()?.rooms ?? null, null, "room kosong harus terhapus"); step("room kosong terhapus"); console.log("  penulisan:", mini.stats.writes, "| ditolak:", JSON.stringify(mini.stats.deniedPaths)); }
   if (mini) assert.deepEqual([...mini.stats.namespaces], ["demo-fantasy-kart-default-rtdb"], "klien dan server memakai database berbeda");
-  const only = (process.env.FK_GAMES ?? "taman,naga,face,maze").split(",");
+  const only = (process.env.FK_GAMES ?? "taman,moto,naga,face,maze").split(",");
   if (only.includes("taman")) await (await import("./taman.mjs")).playPark({ P, on, step, shot, sleep, assert });
+  if (only.includes("moto")) await (await import("./moto.mjs")).playMoto({ P, N, on, step, shot, sleep, ready, assert, mini });
   if (only.includes("naga")) await (await import("./naga.mjs")).playNaga({ P, N, on, step, shot, sleep, ready, assert, mini });
   if (only.includes("face") || only.includes("maze")) await (await import("./games.mjs")).playOthers({ P, N, on, step, shot, sleep, ready, assert, mini, only });
   assert.deepEqual(errors, []); step("tidak ada error di konsol browser");

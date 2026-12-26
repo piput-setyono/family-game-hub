@@ -5,7 +5,7 @@
     "profiles": {
       // Papan peringkat: hanya 50 teratas yang bisa diambil. Tiap pemain menulis profilnya sendiri.
       ".read": "auth != null && query.limitToLast <= 50",
-      ".indexOn": ["points", "by/kart/points", "by/face/points", "by/maze/points", "by/naga/points"],
+      ".indexOn": ["points", "by/kart/points", "by/face/points", "by/maze/points", "by/naga/points", "by/moto/points", "by/superkart/points", "by/sky/points", "by/runner/points", "by/arena/points"],
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && auth.uid === $uid",
@@ -19,6 +19,14 @@
         ".read": "auth != null",
         "$k": {
           ".write": "auth != null && newData.exists() && $k.matches(/^(mudah|sedang|sulit)-[2-6]$/)",
+          ".validate": "newData.hasChildren(['ms', 'names', 'at']) && newData.child('ms').isNumber() && newData.child('ms').val() >= 15000 && (!data.exists() || newData.child('ms').val() < data.child('ms').val()) && newData.child('names').isString() && newData.child('names').val().length <= 110 && newData.child('at').val() === now"
+        }
+      },
+      // Rekor game 3D (sudah disiapkan untuk kelima game): waktu hanya bisa dipercepat.
+      "$game": {
+        ".read": "auth != null",
+        "$k": {
+          ".write": "auth != null && newData.exists() && $game.matches(/^(moto|superkart|sky|runner|arena)$/) && $k.matches(/^[a-z0-9-]{1,24}$/)",
           ".validate": "newData.hasChildren(['ms', 'names', 'at']) && newData.child('ms').isNumber() && newData.child('ms').val() >= 15000 && (!data.exists() || newData.child('ms').val() < data.child('ms').val()) && newData.child('names').isString() && newData.child('names').val().length <= 110 && newData.child('at').val() === now"
         }
       }
@@ -67,6 +75,7 @@
             "joinedAt": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
             "ready": { ".validate": "newData.isBoolean()" },
             "role": { ".validate": "newData.isString() && newData.val().matches(/^(kecil|tengah|besar)$/)" },
+            "look": { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{8}$/)" },
             "$other": { ".validate": false }
           }
         },
@@ -90,6 +99,22 @@
             "a": { ".validate": "newData.isNumber() && newData.val() >= -7 && newData.val() <= 7" },
             "v": { ".validate": "newData.isNumber() && newData.val() >= -600 && newData.val() <= 600" },
             "f": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7" },
+            "t": { ".validate": "newData.val() === now" },
+            "$other": { ".validate": false }
+          }
+        },
+        "p3": {
+          // Posisi semua game 3D, dalam meter.
+          ".write": "(auth != null && root.child('rooms').child($code).child('meta').child('hostId').val() === auth.uid) || (auth != null && root.child('rooms').child($code).child('players').child(auth.uid).exists() && !newData.exists())",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && (!newData.exists() || (data.exists() && root.child('rooms').child($code).child('players').child($uid).exists() && root.child('rooms').child($code).child('meta').child('status').val() === 'racing' && now >= root.child('rooms').child($code).child('race').child('startAt').val() - 500 && now <= root.child('rooms').child($code).child('race').child('endAt').val() + 1500))",
+            ".validate": "newData.hasChildren(['x', 'y', 'z', 'a', 'v', 'f', 't']) && (!data.exists() || (newData.child('x').val() - data.child('x').val()) * (newData.child('x').val() - data.child('x').val()) + (newData.child('y').val() - data.child('y').val()) * (newData.child('y').val() - data.child('y').val()) + (newData.child('z').val() - data.child('z').val()) * (newData.child('z').val() - data.child('z').val()) <= ((now - data.child('t').val()) * 0.045 + 8) * ((now - data.child('t').val()) * 0.045 + 8))",
+            "x": { ".validate": "newData.isNumber() && newData.val() >= -400 && newData.val() <= 400" },
+            "y": { ".validate": "newData.isNumber() && newData.val() >= -60 && newData.val() <= 200" },
+            "z": { ".validate": "newData.isNumber() && newData.val() >= -400 && newData.val() <= 400" },
+            "a": { ".validate": "newData.isNumber() && newData.val() >= -7 && newData.val() <= 7" },
+            "v": { ".validate": "newData.isNumber() && newData.val() >= -60 && newData.val() <= 60" },
+            "f": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 255" },
             "t": { ".validate": "newData.val() === now" },
             "$other": { ".validate": false }
           }

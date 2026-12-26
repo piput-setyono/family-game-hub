@@ -1,5 +1,5 @@
 // Taman 3D: satu adegan yang memakai seluruh fondasi (empat kamera, tiga jenis gerak, aset GLB, suara).
-import { BoxGeometry, BufferGeometry, CanvasTexture, CircleGeometry, Color, DirectionalLight, Float32BufferAttribute, Fog, HemisphereLight, Mesh, MeshBasicMaterial, MeshLambertMaterial, SRGBColorSpace, Scene } from "../../../vendor/three.js";
+import { BoxGeometry, BufferGeometry, CanvasTexture, CircleGeometry, Color, DirectionalLight, Float32BufferAttribute, Fog, HemisphereLight, Mesh, MeshLambertMaterial, SRGBColorSpace, Scene } from "../../../vendor/three.js";
 import { AssetManager } from "../../core/asset-manager.js";
 import { CHARACTER_FILE, Character } from "../../core/character.js";
 import { savedAvatar, unpackAvatar } from "../../core/avatar.js";

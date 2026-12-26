@@ -37,10 +37,13 @@
       <article class="gcard m"><canvas id="coverMaze" width="640" height="400" aria-hidden="true"></canvas><h2>Maze Room</h2><p>Labirin 3D penuh kristal, jebakan, dan pintu rahasia. 1-8 pemain.</p><button class="btn go" data-create="maze" type="button">Buat room</button></article>
       <article class="gcard n"><canvas id="coverNaga" width="640" height="400" aria-hidden="true"></canvas><h2>Naga Kecil</h2><p>Kerja sama tiga misi untuk mengantar naga pulang. 1-6 pemain.</p><button class="btn go" data-create="naga" type="button">Buat room</button></article>
     </div>
-    <div class="panel new3d">
+    <div class="games">
+      <article class="gcard r"><img class="cover" src="./assets/covers/moto.webp" alt="" width="640" height="366"><h2>Moto Rush 3D</h2><p>Balap motor 3D: tikungan, tanjakan, dan lompatan. 1-6 pemain.</p><button class="btn go" data-create="moto" type="button">Buat room</button></article>
+      <div class="panel new3d">
       <div><h2>Taman 3D</h2><p>Coba dunia 3D yang baru: jalan, naik motor, terbang, dan atur gaya karaktermu.</p></div>
       <button id="openPark" class="btn go" type="button">Coba Taman 3D</button>
-      <p class="hint left"><b>Sedang dibuat:</b> Moto Rush 3D, Super Kart Battle, Sky Fighter 3D, Crazy Runner 3D, Hero Arena 3D.</p>
+      <p class="hint left"><b>Sedang dibuat:</b> Super Kart Battle, Sky Fighter 3D, Crazy Runner 3D, Hero Arena 3D.</p>
+    </div>
     </div>
     <p class="rejoin">Menyambungkan lagi ke room-mu…</p>
   </section>
@@ -88,6 +91,7 @@
       </div>
       <div class="panel" id="optionBox" hidden><div id="options"></div><div id="roleBox" hidden></div><p id="optionNote" class="hint left"></p><button id="openBank" class="btn alt" type="button">Bank soal foto</button></div>
       <div id="lobbyChars" class="chars slim"></div>
+      <button id="editLook" class="btn plain look" type="button" hidden><img alt=""><span>Atur gaya karakter</span></button>
       <p id="lobbyHint" class="hint" aria-live="polite"></p>
       <button id="readyBtn" class="btn go" type="button">Aku siap!</button>
       <button id="startRace" class="btn go" type="button">Mulai main</button>
@@ -184,9 +188,20 @@
     <header><button id="w3Back" class="round sm" type="button" aria-label="Kembali ke beranda">✕</button><b id="w3Score" class="chip3d"></b><span class="grow"></span><b id="w3Fps" class="chip3d"></b><button id="w3Quality" class="chip3d" type="button" aria-label="Ganti tingkat grafis"></button><button class="round sm" data-mute type="button">🔊</button></header>
     <nav id="w3Modes" aria-label="Cara bermain"></nav>
     <p id="w3Tip"></p>
-    <div id="w3Style" class="panel" hidden><div id="w3Rows"></div><button id="w3Random" class="btn alt sm" type="button">Acak gaya</button></div>
-    <div id="w3Load"><b>Menyiapkan Taman 3D…</b><i><i id="w3Bar"></i></i></div>
-    <div id="w3Error" class="panel" hidden><p id="w3ErrorText"></p><button id="w3Retry" class="btn go" type="button">Coba lagi</button></div>
+    <div id="w3Style" class="panel" hidden><div id="w3Rows" class="stylerows"></div><button id="w3Random" class="btn alt sm" type="button">Acak gaya</button></div>
+    <div id="w3Load" class="load3d"><b>Menyiapkan Taman 3D…</b><i><i id="w3Bar"></i></i></div>
+    <div id="w3Error" class="panel error3d" hidden><p id="w3ErrorText"></p><button id="w3Retry" class="btn go" type="button">Coba lagi</button></div>
+  </section>
+  <section id="race3d" class="screen" hidden>
+    <div id="r3View"></div>
+    <div class="hud tl"><div class="stat place"><small>Posisi</small><b id="r3Place">-</b></div><div class="stat"><small>Putaran</small><b id="r3Lap">-</b></div></div>
+    <div class="hud tc"><b id="r3Time" class="timer">0:00</b></div>
+    <div class="hud tr"><div class="tools"><button id="r3Assist" class="chip3d" type="button" aria-label="Ganti bantuan mengemudi"></button><button class="round sm" data-mute type="button">🔊</button><button class="round sm" data-exit type="button" aria-label="Keluar permainan">✕</button></div><ol id="r3Board" class="mini"></ol></div>
+    <div id="r3Dash"><canvas id="r3Map" width="220" height="160"></canvas><p><b id="r3Speed">0</b> km/jam</p></div>
+    <div id="r3Msg" aria-live="polite"></div>
+    <div id="r3Load" class="load3d"><b>Menyiapkan lintasan…</b><i><i id="r3Bar"></i></i></div>
+    <div id="r3Error" class="panel error3d" hidden><p id="r3ErrorText"></p><button id="r3Retry" class="btn go" type="button">Coba lagi</button></div>
+    <div class="rotate"><div class="phone"></div><h2>Putar HP-mu</h2><p>Balapan dimainkan dalam posisi mendatar.</p></div>
   </section>
   <section id="results" class="screen" hidden>
     <div id="confetti" aria-hidden="true"></div>
@@ -199,6 +214,7 @@
     </div>
   </section>
 
+<dialog id="lookDialog" class="panel"><form method="dialog"><div class="lookhead"><img id="lookFace" alt=""><h2>Gaya karakter</h2><button id="lookRandom" class="btn alt sm" type="button">Acak</button></div><div id="lookRows" class="stylerows"></div><button class="btn go">Selesai</button></form></dialog>
     <dialog id="exitDialog"><form method="dialog"><h2>Berhenti main?</h2>
       <button class="btn go" value="stay">Lanjut main</button><button class="btn alt" id="exitEnd" value="end">Akhiri untuk semua</button><button class="btn plain" value="leave">Keluar room</button></form></dialog>
   <dialog id="shareDialog"><form method="dialog"><h2>Ajak teman</h2><canvas id="qr"></canvas><b id="qrCode"></b><p class="hint">Pindai dengan kamera HP, atau ketik kodenya.</p><button id="shareLink" class="btn go" type="button">Bagikan tautan</button><button class="btn plain">Tutup</button></form></dialog>

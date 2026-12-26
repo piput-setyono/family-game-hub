@@ -11,6 +11,7 @@ import { closeMatch } from "./match.js";
 import { setupFace, finishFace } from "./face.js";
 import { setupMaze, submitMaze } from "./maze.js";
 import { setupNaga, finishNaga } from "./naga.js";
+import { setupMoto, finishMoto } from "./moto.js";
 import { everyoneOut, mazeResults } from "./maze-logic.js";
 
 async function loadRoom(code) {
@@ -45,8 +46,8 @@ export async function startRace(data, uid) {
   if (!lock.committed) fail("failed-precondition", "Permainan sudah dimulai.");
   try {
     const options = cleanOptions(game, room.options);
-    const setup = game === "naga" ? setupNaga(active, options) : game === "maze" ? setupMaze(active, options) : game === "face" ? await setupFace(code, uid, active, options) : setupKart(active);
-    const patch = { race: null, state: null, mpos: null, face: null, results: null, options, ...setup, "meta/round": (room.meta.round ?? 0) + 1, "meta/expiresAt": serverNow() + ROOM.TTL_MS };
+    const setup = game === "moto" ? setupMoto(active, options) : game === "naga" ? setupNaga(active, options) : game === "maze" ? setupMaze(active, options) : game === "face" ? await setupFace(code, uid, active, options) : setupKart(active);
+    const patch = { race: null, state: null, mpos: null, face: null, results: null, ...(room.p3 ? { p3: null } : {}), options, ...setup, "meta/round": (room.meta.round ?? 0) + 1, "meta/expiresAt": serverNow() + ROOM.TTL_MS };
     for (const [id] of all) if (setup.live.scores[id]) patch[`players/${id}/ready`] = null; else { patch[`players/${id}`] = null; patch[`presence/${id}`] = null; }
     await room$.update(patch);
   } catch (e) {
@@ -78,6 +79,7 @@ export async function finishRace(data, uid) {
   if (!room.players?.[uid]) fail("permission-denied", "Kamu bukan anggota room ini.");
   if (room.meta.status === "finished") return { ok: true };
   if (room.meta.status !== "racing" || !room.live) fail("failed-precondition", "Permainan tidak sedang berlangsung.");
+  if (game === "moto") { await finishMoto(room$, room, room.meta.hostId === uid); return { ok: true }; }
   if (game === "naga") { await finishNaga(room$, room, uid, room.meta.hostId === uid); return { ok: true }; }
   // Sebelum waktu habis hanya host yang boleh mengakhiri. Sesudahnya siapa pun
   // boleh memicu penutupan, supaya room tidak macet ketika host terputus.
@@ -93,7 +95,7 @@ export async function rematch(data, uid) {
   hostOnly(room, uid);
   if (room.meta.status !== "finished") fail("failed-precondition", "Permainan belum selesai.");
   await room$.update({
-    race: null, live: null, results: null, state: null, mpos: null, face: null, mission: pickMission(room.mission),
+    race: null, live: null, results: null, state: null, mpos: null, face: null, ...(room.p3 ? { p3: null } : {}), mission: pickMission(room.mission),
     "meta/status": "waiting", "meta/expiresAt": serverNow() + ROOM.TTL_MS,
   });
   return { ok: true };

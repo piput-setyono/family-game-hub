@@ -3,6 +3,7 @@ import { fb, db, uid, serverNow } from "../firebase/client.js";
 import { call } from "../backend/index.js";
 import { ROOM, RACE } from "../shared/config.js";
 import { NAGA } from "../shared/naga.js";
+import { motoOver } from "../shared/moto.js";
 
 const KEYS = ["meta", "players", "presence", "options", "race", "face", "mission", "live", "results", "session", "runs"];
 
@@ -49,10 +50,14 @@ export class Room {
       const allOut = this.game === "maze" && Object.entries(this.data.live?.scores ?? {}).every(([id, s]) => s.out || !this.data.players[id] || (!this.isOnline(id) && now - (this.data.presence?.[id]?.at ?? 0) > 15500));
       if (meta.status === "racing" && this.data.live && allOut && this.playing) await call("finishRace", { code: this.code });
       else if (meta.status === "racing" && this.data.live?.naga?.doneAt && now > this.data.live.naga.doneAt + NAGA.END_MS + (this.isHost ? 0 : 3500)) await call("finishRace", { code: this.code });
+      else if (meta.status === "racing" && this.game === "moto" && this.data.live && race) { if (motoOver(this.data.live, race, now - (this.isHost ? 0 : 3500), (id) => this.data.players[id] && (this.isOnline(id) || now - (this.data.presence?.[id]?.at ?? 0) < 15000))) await call("finishRace", { code: this.code }); }
       else if (meta.status === "racing" && race && now > race.endAt + RACE.GRACE_MS + (this.isHost ? 250 : 3500)) await call("finishRace", { code: this.code });
     } catch (e) { console.warn("watch", e.code ?? e.message); }
     this.busy = false;
   }
+  setLook(look) { return fb.set(this.base(`players/${uid}/look`), look); }
+  onPos3(cb) { const off = fb.onValue(this.base("p3"), (s) => cb(s.val() ?? {}), () => {}); this.offs.push(off); return off; }
+  writePos3(s) { return fb.set(this.base(`p3/${uid}`), { ...s, t: fb.serverTimestamp() }); }
   setRole(role) { return fb.set(this.base(`players/${uid}/role`), role); }
   setReady(v) { return fb.set(this.base(`players/${uid}/ready`), v); }
   onPositions(cb) { const off = fb.onValue(this.base("mpos"), (s) => cb(s.val() ?? {}), () => {}); this.offs.push(off); return off; }

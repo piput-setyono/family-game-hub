@@ -32,6 +32,6 @@ export async function finishNaga(room$, room, uid, isHost) {
   const score = [0, 60, 80, 100][star], rows = team.map((id) => ({ uid: id, name: room.players[id].name, char: room.players[id].char, role: g.roles[id], score, rank: 1 }));
   await closeMatch(room$, room, rows, { [`runs/r${room.meta.round}`]: run }, rows.map(() => (n > 1 ? score : 0)));
 }
-export async function getRecords() {
-  return { records: (await ref("records/naga").val()) ?? {} };
+export async function getRecords({ game = "naga" } = {}) {
+  return { records: (await ref(`records/${game}`).val()) ?? {} };
 }

@@ -1,4 +1,4 @@
-# Menerbitkan folder public/ ke https://<akun>.github.io/family-game-hub/
+# Menerbitkan folder public/ ke https://<akun>.github.io/fantasy-kart/
 # Syarat: Settings > Pages > Source = "GitHub Actions".
 name: Terbitkan ke GitHub Pages
 on:

@@ -1,7 +1,7 @@
 // Pembantu dunia 3D: instancing, bayangan palsu, dan percikan. Semuanya hemat draw call.
 import { BufferAttribute, BufferGeometry, CircleGeometry, Color, DynamicDrawUsage, InstancedMesh, MeshBasicMaterial, Mesh, Object3D } from "../../vendor/three.js";
 
-const tmp = new Object3D();
+const tmp = new Object3D(); tmp.rotation.order = "YXZ";
 export function setInstance(mesh, i, { x, y, z, s = 1, a = 0, sy = s, tilt = 0 }) { tmp.position.set(x, y, z); tmp.rotation.set(tilt, a, 0); tmp.scale.set(s, sy, s); tmp.updateMatrix(); mesh.setMatrixAt(i, tmp.matrix); }
 export function instances(geometry, material, items, { dynamic = false, cast = false } = {}) {
   const m = new InstancedMesh(geometry, material, Math.max(1, items.length)); if (dynamic) m.instanceMatrix.setUsage(DynamicDrawUsage);

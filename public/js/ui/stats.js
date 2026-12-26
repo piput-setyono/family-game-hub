@@ -1,6 +1,6 @@
 // Halaman Peringkat dan statistik profil.
 import { $, el } from "./dom.js";
-import { GAMES, GAME_IDS } from "../shared/games.js";
+import { GAMES, GAME_IDS, OPTIONS } from "../shared/games.js";
 import { NAGA_LEVEL, clockText } from "../shared/naga.js";
 import { portrait } from "../game/kart-art.js";
 import { fb, db, uid, connect } from "../firebase/client.js";
@@ -16,6 +16,10 @@ export async function openBoard(game = tab) {
     if (tab !== game) return;
     $("boardList").replaceChildren(...rows.map((r, i) => el("li", { class: r.me ? "me" : "" }, el("em", { textContent: i + 1 }), el("img", { src: portrait(r.char, { head: true, px: 64 }), alt: "" }), el("b", { textContent: r.name }),
       el("small", { textContent: `${r.wins} menang · ${r.games} main${r.best !== null ? ` · skor terbaik ${r.best}` : ""}` }), el("strong", { textContent: r.points }))));
+    if (game === "moto") {
+      const { records } = await call("getRecords", { game }); if (tab !== game) return; const opt = OPTIONS.moto;
+      $("recordList").replaceChildren(...Object.entries(records).filter(([k]) => opt.track.choices[k.split("-")[0]]).map(([k, r]) => { const [t, n] = k.split("-"); return el("li", {}, el("b", { textContent: `Rekor ${opt.track.choices[t]}, ${n} putaran` }), el("small", { textContent: r.names }), el("strong", { textContent: clockText(r.ms, true) })); }));
+    }
     if (game === "naga") {
       const { records } = await call("getRecords", {}); if (tab !== game) return;
       $("recordList").replaceChildren(...Object.keys(NAGA_LEVEL).flatMap((lv) => [2, 3, 4, 5, 6].filter((n) => records[`${lv}-${n}`]).map((n) => { const r = records[`${lv}-${n}`]; return el("li", {}, el("b", { textContent: `Rekor ${lv}, ${n} pemain` }), el("small", { textContent: r.names }), el("strong", { textContent: clockText(r.ms, true) })); })));

@@ -91,3 +91,11 @@ test("naga: peran milik sendiri; rekor hanya bisa dipercepat", () => {
   const d = targaryen.database(loadRules(), { records: { naga: { "sedang-4": { ms: 90000, names: "A", at: 1 } } } }, T), w = (k, v) => d.as({ uid: "a" }).with({ now: T }).write(`/records/naga/${k}`, v, undefined, T).allowed, r = (ms) => ({ ms, names: "A, B", at: TS });
   assert.equal(w("sedang-4", r(80000)), true); assert.equal(w("sedang-4", r(95000)), false); assert.equal(w("sedang-4", null), false); assert.equal(w("sedang-5", r(99000)), true); assert.equal(w("sedang-5", r(10)), false); assert.equal(w("xx", r(99000)), false);
 });
+
+test("game 3D: gaya karakter milik sendiri; posisi 3D hanya milik sendiri dan tidak bisa melompat jauh; rekor", () => {
+  assert.equal(can(db("waiting"), "budi", "/players/budi/look", "01234567"), true); assert.equal(can(db("waiting"), "budi", "/players/budi/look", "abc"), false); assert.equal(can(db("waiting"), "asing", "/players/budi/look", "01234567"), false);
+  const d = db(undefined, { p3: { budi: { x: 5, y: 1, z: 5, a: 0, v: 0, f: 0, t: T - 125 } } }), p = (x, y = 1) => ({ x, y, z: 5, a: 0, v: 20, f: 0, t: TS });
+  assert.equal(can(d, "budi", "/p3/budi", p(8)), true); assert.equal(can(d, "budi", "/p3/budi", p(60)), false); assert.equal(can(d, "budi", "/p3/budi", p(5, 90)), false); assert.equal(can(d, "host", "/p3/budi", p(8)), true, "pengatur menata tempat mulai"); assert.equal(can(d, "asing", "/p3/budi", p(8)), false); assert.equal(can(d, "budi", "/p3/budi", { ...p(8), nakal: 1 }), false);
+  const w = (k, v) => targaryen.database(loadRules(), { records: { moto: { "hijau-2": { ms: 90000, names: "A", at: 1 } } } }, T).as({ uid: "a" }).with({ now: T }).write(`/records/${k}`, v, undefined, T).allowed, r = (ms) => ({ ms, names: "A", at: TS });
+  assert.equal(w("moto/hijau-2", r(80000)), true); assert.equal(w("moto/hijau-2", r(95000)), false); assert.equal(w("moto/hijau-3", r(1000)), false); assert.equal(w("lain/x", r(80000)), false);
+});

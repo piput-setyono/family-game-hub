@@ -2,7 +2,8 @@
 import { $, el, show, toast } from "../../ui/dom.js";
 import { Engine3D } from "../../core/engine3d.js";
 import { QUALITY } from "../../core/performance-manager.js";
-import { AVATAR, AVATAR_KEYS, cleanAvatar, randomAvatar, savedAvatar, saveAvatar } from "../../core/avatar.js";
+import { cleanAvatar, randomAvatar, savedAvatar, saveAvatar } from "../../core/avatar.js";
+import { styleRows } from "../../ui/avatar-view.js";
 import { MODES, ParkScene } from "./scene.js";
 
 export class ParkSession {
@@ -31,10 +32,7 @@ export class ParkSession {
     $("w3Score").textContent = s.mode === "pesawat" ? `⭕ ${s.ringNo}` : `⭐ ${s.got}`; $("w3Fps").textContent = st.fps ? `${Math.round(st.fps)} FPS` : "… FPS"; $("w3Quality").textContent = QUALITY[st.quality].name;
   }
   dress(a) { this.avatar = cleanAvatar(a); saveAvatar(this.avatar); this.scene.me.dress(this.avatar); this.scene.me.shadows(this.engine.perf.spec.shadows); this.scene.cheer = 0.9; this.engine.audio.play("tap"); this.rows(); }
-  rows() {
-    const a = (this.avatar ??= savedAvatar()), turn = (k, d) => { const n = AVATAR[k].items.length; this.dress({ ...a, [k]: (a[k] + d + n) % n }); };
-    $("w3Rows").replaceChildren(...AVATAR_KEYS.map((k) => { const { label, items } = AVATAR[k], [value, name] = items[a[k]], sw = el("b", { textContent: name ?? "" }); if (!name) { sw.className = "swatch"; sw.style.background = value; } return el("div", { "data-style": k }, el("span", { textContent: label }), el("button", { type: "button", class: "round sm", textContent: "‹", "aria-label": `${label} sebelumnya`, onclick: () => turn(k, -1) }), sw, el("button", { type: "button", class: "round sm", textContent: "›", "aria-label": `${label} berikutnya`, onclick: () => turn(k, 1) })); }));
-  }
+  rows() { styleRows($("w3Rows"), (this.avatar ??= savedAvatar()), (a) => this.dress(a)); }
   resumeAudio() { this.engine?.audio.resume(); }
   destroy() { this.alive = false; clearInterval(this.timer); removeEventListener("resize", this.onSize); this.engine?.destroy(); this.engine = null; this.scene = null; $("w3Modes").replaceChildren(); }
 }

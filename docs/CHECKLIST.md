@@ -46,3 +46,13 @@
 - [x] Grafis Rendah: sekitar 30 draw call dan 75 ribu segitiga dengan 6 karakter (diukur di browser uji)
 - [x] Fisika, resolusi adaptif, gaya karakter, dan isi GLB (uji unit)
 - [ ] Belum diuji: FPS, panas, dan kenyamanan kontrol di HP fisik
+
+## Tahap 2 dan 3: posisi 3D di room dan Moto Rush 3D
+
+- [x] Balapan penuh dengan 3 dan 6 pemain di browser terpisah; hasil sama di semua HP (E2E)
+- [x] Gaya karakter 3D terlihat di lobby, balapan, dan hasil semua pemain (E2E)
+- [x] Muat ulang di tengah balapan melanjutkan dari gerbang terakhir (E2E)
+- [x] Ketiga trek bisa diselesaikan lewat fisika asli, lengkap dengan lompatan (uji unit)
+- [x] Gerbang harus berurutan; posisi yang melompat jauh ditolak database (uji unit dan aturan)
+- [x] Grafis Rendah dengan 6 pemain: sekitar 35 draw call dan 135 ribu segitiga
+- [ ] Belum diuji: FPS dan kenyamanan kontrol di HP fisik, jaringan seluler yang buruk

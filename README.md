@@ -1,6 +1,6 @@
 # Family Game Hub
 
-Empat game web untuk dimainkan bersama dari HP masing-masing, dalam satu sistem room:
+Lima game web untuk dimainkan bersama dari HP masing-masing, dalam satu sistem room:
 
 | Game | Pemain | Isi |
 |---|---|---|
@@ -8,14 +8,16 @@ Empat game web untuk dimainkan bersama dari HP masing-masing, dalam satu sistem 
 | **Tebak Wajah** | 1-20 | Papan 20 wajah kartun: bergiliran bertanya ya/tidak, singkirkan, lalu tebak. Ada juga mode foto dengan bank soal host |
 | **Maze Room** | 1-8 | Labirin 3D sudut pandang orang pertama: item, jebakan, pintu rahasia, empat mode |
 | **Naga Kecil** | 1-6 | Kerja sama usia campuran (sekitar 4-9 tahun): tiga misi beranimasi, waktu tim dicatat |
+| **Moto Rush 3D** | 1-6 | Balap motor 3D: tikungan, tanjakan, papan lompat, pemacu, tiga trek |
 
 ![Tebak Wajah](docs/tebak-wajah.png)
 ![Maze Room](docs/maze.png)
 ![Naga Kecil](docs/naga.png)
 ![Kart Racing](docs/balapan.png)
 
-**Sedang dibangun:** lima game 3D (Moto Rush 3D, Super Kart Battle, Sky Fighter 3D, Crazy Runner 3D, Hero Arena 3D). Fondasinya sudah bisa dicoba lewat **Taman 3D** di beranda; rencana dan statusnya di [docs/GAME-3D.md](docs/GAME-3D.md).
+**Sedang dibangun:** empat game 3D berikutnya (Super Kart Battle, Sky Fighter 3D, Crazy Runner 3D, Hero Arena 3D). Fondasinya sudah bisa dicoba lewat **Taman 3D** di beranda; rencana dan statusnya di [docs/GAME-3D.md](docs/GAME-3D.md).
 
+![Moto Rush 3D](docs/moto.png)
 ![Taman 3D](docs/taman.png)
 
 ## Mengaktifkan (sekali saja, bisa dari HP, tanpa kartu)
@@ -25,7 +27,7 @@ Game memakai paket gratis **Spark**: hanya login anonim dan Realtime Database. T
 1. Buka [Firebase Console](https://console.firebase.google.com/project/family-game-hub-36661).
 2. **Authentication** > Sign-in method > **Anonymous** > aktifkan.
 3. **Realtime Database** > tab **Rules** > hapus isinya, tempel seluruh isi [`database.rules.json`](database.rules.json) > **Publish**. Setiap kali berkas itu berubah, tempel ulang.
-4. **GitHub Pages**: Settings > Pages > Source: **GitHub Actions**. Game terbit di `https://piput-setyono.github.io/family-game-hub/`.
+4. **GitHub Pages**: Settings > Pages > Source: **GitHub Actions**. Game terbit di `https://piput-setyono.github.io/fantasy-kart/`.
 
 Dengan komputer, langkah 3 bisa diganti `npx firebase login` lalu `npm run deploy`.
 
@@ -53,6 +55,9 @@ Mode foto: host mengisi **Bank soal** lewat unggahan, alamat gambar, atau pencar
 **Maze Room.** HP: joystick kiri, geser layar kanan untuk melihat, tombol Lari/Aksi/Peta, ketuk item untuk memakainya. Komputer: WASD, mouse, Shift, E, 1-3, Tab.
 Mode: Survival, Race to Exit, Treasure Hunt, Team Maze. Jalan keluar selalu bisa dicapai tanpa kunci; kunci hanya membuka ruang hadiah.
 
+**Moto Rush 3D.** HP mendatar: Kiri/Kanan, Rem, Gas, dan Ulang (kembali ke jalan). Komputer: panah atau WASD, R. Lewati gapura berurutan; papan panah biru memberi laju, papan miring untuk melompat.
+Tombol **Bantuan** di layar balap berlaku untuk HP itu saja: *ringan* (belok dibantu, bawaan), *penuh* (motor berjalan sendiri, untuk anak paling kecil), atau *tanpa*. Pemain yang tertinggal jauh sedikit lebih cepat (paling banyak 8%). Balapan ditutup 45 detik setelah pemain pertama finis. Rekor disimpan per trek dan jumlah putaran.
+
 **Naga Kecil.** Tiap anak memilih peran di lobby: Si Kecil (4-5 tahun) mengetuk tombol besar, Penjelajah (6-7) memilih, Pemandu (8-9) membaca petunjuk rahasia lalu mengucapkannya. Peran kosong, atau yang ditinggal keluar, dirangkap otomatis.
 Misi: Bangun jembatan, Beri makan naga, Terbang pulang. Salah pilih hanya menambah 3 detik; tidak ada kalah. Jam berhenti selama cerita dan sorak. Rekor dipisah menurut kesulitan dan jumlah pemain. Ada mode Santai tanpa jam. Tombol keluar harus ditahan sekitar 1 detik.
 
@@ -76,6 +81,7 @@ public/js/
   game/  games/kart/         Kart Racing (Phaser 3)
   games/face/  games/maze/   Tebak Wajah; Maze Room (Three.js)
   core/                      fondasi 3D: engine, renderer, kamera, input, aset, audio, performa, fisika, karakter
+  games/moto/                Moto Rush 3D; aturannya di shared/moto.js dan shared/track3d.js
   games/taman/               Taman 3D, adegan uji fondasi
   games/naga/  shared/naga.js  Naga Kecil: adegan SVG dan aturan misi
   shared/                    konstanta, lintasan, labirin, papan wajah
@@ -96,7 +102,7 @@ Tanpa server, tiap HP menghitung skornya sendiri. Aturan database tetap membatas
 ## Pengujian
 ```bash
 npm run check                    # sintaks, id ganda, kebocoran kunci, uji unit
-npm run test:e2e                 # keempat game di browser, emulator resmi
+npm run test:e2e                 # semua game di browser, emulator resmi
 FK_SKIP_KART=1 FK_GAMES=maze FK_PLAYERS=3 npm run test:e2e
 FK_DB=mini npm run test:e2e      # RTDB tiruan bila emulator tidak bisa diunduh
 ```

@@ -2,6 +2,8 @@ import { $, el } from "./dom.js";
 import { CHARACTERS, CHARACTER_IDS, missionGoal } from "../shared/config.js";
 import { GAMES, GAME_IDS, OPTIONS, CATEGORIES, optionUsed } from "../shared/games.js";
 import { ROLES, ROLE_IDS } from "../shared/naga.js";
+import { show3d } from "./avatar-view.js";
+import { packAvatar, savedAvatar } from "../core/avatar.js";
 import { portrait } from "../game/kart-art.js";
 import QR from "../../vendor/qrcode.js";
 
@@ -22,6 +24,7 @@ export function drawQr(canvas, text) {
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) c.fillRect((x + m) * k, (y + m) * k, k, k);
 }
 
+const seatImage = (p, d3) => show3d(el("img", { src: portrait(p.char), alt: CHARACTERS[p.char].animal }), d3 ? p.look : null);
 const label = (game, key, v) => OPTIONS[game][key].choices[v] ?? v;
 /** act: { kick(id, nama), setGame(id), setOption(key, value) }; bank = jumlah soal per kategori (host). */
 export function renderLobby(room, act, bank) {
@@ -30,7 +33,7 @@ export function renderLobby(room, act, bank) {
   $("playerCount").textContent = `${list.length}/${spec.max}`;
   const mode = (p) => (p.host ? "Pengatur" : !p.online ? "Terputus" : p.ready ? "Siap ✓" : "Belum siap");
   const slots = list.map((p) => el("li", { class: `seat${p.online ? "" : " off"}${p.me ? " me" : ""}${p.ready || p.host ? " ready" : ""}` },
-    el("img", { src: portrait(p.char), alt: CHARACTERS[p.char].animal }), el("b", { textContent: p.name }), el("small", { textContent: mode(p) }),
+    seatImage(p, spec.d3), el("b", { textContent: p.name }), el("small", { textContent: mode(p) }),
     game === "naga" && p.role && el("i", { class: "srole", textContent: ROLES[p.role]?.icon ?? "" }),
     p.host && el("i", { class: "crown", textContent: "👑" }),
     host && !p.me && el("button", { class: "kick", type: "button", textContent: "✕", "aria-label": `Keluarkan ${p.name}`, onclick: () => act.kick(p.id, p.name) })));
@@ -40,7 +43,7 @@ export function renderLobby(room, act, bank) {
   const me = list.find((p) => p.me); if (me) markPicked($("lobbyChars"), me.char);
 
   $("gameTabs").replaceChildren(...GAME_IDS.filter((id) => host || id === game).map((id) => el("button", { type: "button", "data-game": id, "aria-pressed": String(id === game), disabled: !host, textContent: GAMES[id].name, onclick: () => id !== game && act.setGame(id) })));
-  $("missionBox").hidden = game !== "kart"; $("optionBox").hidden = game === "kart"; $("lobbyChars").hidden = false;
+  $("missionBox").hidden = game !== "kart"; $("optionBox").hidden = game === "kart"; $("lobbyChars").hidden = !!spec.d3; $("editLook").hidden = !spec.d3; if (spec.d3) { const img = $("editLook").firstElementChild, mine = packAvatar(savedAvatar()); if (img.dataset.look !== mine) show3d(img, mine); }
   const m = room.data.mission;
   $("missionTitle").textContent = m?.title ?? "—"; $("missionStory").textContent = m?.story ?? ""; $("missionGoal").textContent = m ? `${missionGoal(m)} · +50 poin` : "";
   $("missionTools").hidden = !host;
@@ -57,7 +60,7 @@ export function renderLobby(room, act, bank) {
     }
     $("openBank").hidden = !(host && game === "face" && opt.mode !== "kartun");
     const n = bank ? (opt.category === "semua" ? bank.total : bank[opt.category] ?? 0) : null;
-    $("optionNote").textContent = game === "naga" ? "Pilih peranmu: Si Kecil mengetuk, Penjelajah memilih, Pemandu membaca petunjuk rahasia. Peran kosong dirangkap otomatis." : game === "face" ? (opt.mode === "kartun" ? "Bergiliran bertanya ya/tidak. Siapa pun boleh menebak kapan saja, tetapi hanya 3 kali!" : host ? (n === null ? "" : n ? `${n} foto siap dipakai${opt.category === "semua" ? "" : ` di ${CATEGORIES[opt.category]}`}.` : "Belum ada foto. Isi bank soal dulu.") : "Host menyiapkan foto dan soalnya.")
+    $("optionNote").textContent = game === "moto" ? "Lewati gapura, injak papan panah untuk melaju, dan lompat dari papan miring. Tombol Bantuan di layar balap memudahkan anak kecil." : game === "naga" ? "Pilih peranmu: Si Kecil mengetuk, Penjelajah memilih, Pemandu membaca petunjuk rahasia. Peran kosong dirangkap otomatis." : game === "face" ? (opt.mode === "kartun" ? "Bergiliran bertanya ya/tidak. Siapa pun boleh menebak kapan saja, tetapi hanya 3 kali!" : host ? (n === null ? "" : n ? `${n} foto siap dipakai${opt.category === "semua" ? "" : ` di ${CATEGORIES[opt.category]}`}.` : "Belum ada foto. Isi bank soal dulu.") : "Host menyiapkan foto dan soalnya.")
       : { survival: "Kumpulkan kristal dan harta, lalu keluar sebelum waktu habis. Ganggu lawan dengan item!", race: "Yang keluar lebih dulu menang.", treasure: "Kristal dan peti hadiah paling berharga.", team: "Dua tim; skor anggota dijumlahkan." }[opt.mode] ?? "";
   }
   const waiting = online.filter((p) => !p.host && !p.ready).length;

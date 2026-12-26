@@ -13,6 +13,9 @@ function profile(data) {
   if (typeof data.char !== "string" || !Object.hasOwn(CHARACTERS, data.char)) fail("invalid-argument", "Karakter tidak dikenal.");
   return { name, char: data.char };
 }
+/** Gaya karakter 3D dikirim terpisah: bila aturan database belum diperbarui, game lama tetap bisa dimainkan. */
+function sendLook(room$, uid, look) { if (/^\d{8}$/.test(look ?? "")) room$.child(`players/${uid}/look`).set(look).catch(() => { /* aturan lama */ });
+}
 const newCode = () => Array.from({ length: ROOM.CODE_LENGTH }, () => ROOM.CODE_ALPHABET[randomInt(ROOM.CODE_ALPHABET.length)]).join("");
 
 export async function createRoom(data, uid) {
@@ -26,6 +29,7 @@ export async function createRoom(data, uid) {
       players: { [uid]: { ...me, joinedAt: now } }, presence: { [uid]: { online: true, at: TIMESTAMP } },
       mission: pickMission(), options: cleanOptions(game),
     });
+    sendLook(room$, uid, data.look);
     return { code };
   }
   return fail("unavailable", "Belum berhasil membuat room. Coba lagi.");
@@ -46,6 +50,7 @@ export async function joinRoom(data, uid) {
     if (now.findIndex(([id]) => id === uid) >= max) { await room$.child(`players/${uid}`).remove(); full(); }
   }
   await room$.child(`presence/${uid}`).set({ online: true, at: TIMESTAMP });
+  sendLook(room$, uid, data.look);
   return { code };
 }
 
@@ -56,7 +61,7 @@ export async function leaveRoom(data, uid) {
   const room = (await room$.get()).val();
   if (!room?.players?.[uid]) return { ok: true };
   if (Object.keys(room.players).length <= 1) { await dropRoom(code); return { ok: true }; }
-  const patch = { [`players/${uid}`]: null, [`presence/${uid}`]: null, [`state/${uid}`]: null, [`mpos/${uid}`]: null };
+  const patch = { [`players/${uid}`]: null, [`presence/${uid}`]: null, [`state/${uid}`]: null, [`mpos/${uid}`]: null, ...(room.p3 ? { [`p3/${uid}`]: null } : {}) };
   await room$.update(patch); // bila ia host, pemain berikutnya mengambil alih lewat claimHost
   // Beberapa pemain bisa keluar pada saat yang sama; yang terakhir membersihkan room.
   if (!(await room$.child("players").get()).exists()) await dropRoom(code);
@@ -96,7 +101,7 @@ export async function setGame(data, uid) {
 export async function kickPlayer(data, uid) {
   const { room$, room } = await lobbyHost(data, uid), id = String(data.player ?? "");
   if (id === uid || !Object.hasOwn(room.players, id)) fail("invalid-argument", "Pemain tidak ditemukan.");
-  await room$.update({ [`players/${id}`]: null, [`presence/${id}`]: null, [`state/${id}`]: null, [`mpos/${id}`]: null, [`kicked/${id}`]: true });
+  await room$.update({ [`players/${id}`]: null, [`presence/${id}`]: null, [`state/${id}`]: null, [`mpos/${id}`]: null, ...(room.p3 ? { [`p3/${id}`]: null } : {}), [`kicked/${id}`]: true });
   return { ok: true };
 }
 
