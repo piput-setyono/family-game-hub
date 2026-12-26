@@ -2,7 +2,7 @@
 import { fb, db, uid, call, serverNow } from "../firebase/client.js";
 import { ROOM, RACE } from "../shared/config.js";
 
-const KEYS = ["meta", "players", "presence", "race", "mission", "live", "results"];
+const KEYS = ["meta", "players", "presence", "options", "race", "face", "mission", "live", "results", "session"];
 
 export class Room {
   constructor(code, onChange, onClosed) {
@@ -15,8 +15,8 @@ export class Room {
       this.offs.push(fb.onValue(this.base(key), (s) => {
         this.data[key] = s.val(); this.loaded.add(key);
         // meta/players hilang = room dihapus atau pemain dikeluarkan
-        if (this.loaded.size === KEYS.length) { if (!this.data.meta || !this.data.players?.[uid]) this.close("Room sudah ditutup."); else this.onChange(key); }
-      }, () => this.close("Room sudah ditutup.")));
+        if (this.loaded.size === KEYS.length) { if (!this.data.meta || !this.data.players?.[uid]) this.close("Kamu sudah tidak berada di room itu."); else this.onChange(key); }
+      }, () => this.close("Kamu sudah tidak berada di room itu.")));
     }
     // Presence: server Firebase sendiri yang menandai offline saat koneksi putus.
     const me = this.base(`presence/${uid}`), stamp = (online) => ({ online, at: fb.serverTimestamp() });
@@ -29,6 +29,7 @@ export class Room {
     return this;
   }
   get isHost() { return this.data.meta?.hostId === uid; }
+  get game() { return this.data.meta?.game ?? "kart"; }
   get playing() { return !!this.data.live?.scores?.[uid]; }
   isOnline(id) { return this.data.presence?.[id]?.online === true; }
   roster() { return Object.entries(this.data.players ?? {}).sort((a, b) => a[1].joinedAt - b[1].joinedAt).map(([id, p]) => ({ id, ...p, online: this.isOnline(id), host: id === this.data.meta?.hostId, me: id === uid })); }
@@ -42,10 +43,15 @@ export class Room {
       const hostGone = !this.data.players[meta.hostId] || (host?.online === false && now - host.at > ROOM.HOST_OFFLINE_MS + 500);
       if (hostGone && this.roster().find((p) => p.online)?.me) await call("claimHost", { code: this.code });
       // Host menutup balapan tepat waktu; pemain lain menjadi cadangan 3 detik kemudian.
-      if (meta.status === "racing" && race && now > race.endAt + RACE.GRACE_MS + (this.isHost ? 250 : 3500)) await call("finishRace", { code: this.code });
+      const allOut = this.game === "maze" && Object.entries(this.data.live?.scores ?? {}).every(([id, s]) => s.out || !this.data.players[id] || (!this.isOnline(id) && now - (this.data.presence?.[id]?.at ?? 0) > 15500));
+      if (meta.status === "racing" && this.data.live && allOut && this.playing) await call("finishRace", { code: this.code });
+      else if (meta.status === "racing" && race && now > race.endAt + RACE.GRACE_MS + (this.isHost ? 250 : 3500)) await call("finishRace", { code: this.code });
     } catch (e) { console.warn("watch", e.code ?? e.message); }
     this.busy = false;
   }
+  setReady(v) { return fb.set(this.base(`players/${uid}/ready`), v); }
+  onPositions(cb) { const off = fb.onValue(this.base("mpos"), (s) => cb(s.val() ?? {}), () => {}); this.offs.push(off); return off; }
+  writePosition(s) { return fb.set(this.base(`mpos/${uid}`), { ...s, t: fb.serverTimestamp() }); }
   onStates(cb) { const off = fb.onValue(this.base("state"), (s) => cb(s.val() ?? {}), () => {}); this.offs.push(off); return off; }
   writeState(s) { return fb.set(this.base(`state/${uid}`), { ...s, t: fb.serverTimestamp() }); }
   setChar(char) { return fb.set(this.base(`players/${uid}/char`), char); }

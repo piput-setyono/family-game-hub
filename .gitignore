@@ -1,6 +1,5 @@
 node_modules/
 .firebase/
-.firebaserc
 *.log
 functions/.env
 functions/.env.*

@@ -4,11 +4,15 @@
 //  TIDAK boleh ditaruh di sini; simpan lewat `firebase functions:secrets:set`.
 // ============================================================================
 
-// Boleh dibiarkan null bila game dibuka dari Firebase Hosting: konfigurasi
-// diambil otomatis dari /__/firebase/init.json milik project Anda.
-// Isi hanya jika halaman di-host di tempat lain:
-// { apiKey: "...", authDomain: "...", databaseURL: "...", projectId: "...", appId: "..." }
-export const firebaseConfig = null;
+// Project Firebase: family-game-hub-36661. Analytics sengaja tidak dipakai
+// karena pemainnya anak-anak. Isi null bila hanya memakai Firebase Hosting.
+export const firebaseConfig = {
+  apiKey: "AIzaSyBE3T1mKOkfWLdrPRo_MGB0-j9nP5d1FWs",
+  authDomain: "family-game-hub-36661.firebaseapp.com",
+  databaseURL: "https://family-game-hub-36661-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "family-game-hub-36661",
+  appId: "1:1082997266441:web:88dd38a809e375675200d8",
+};
 
 // Site key reCAPTCHA Enterprise untuk App Check (lihat README langkah 5).
 export const appCheckSiteKey = "ISI_SITE_KEY_RECAPTCHA";

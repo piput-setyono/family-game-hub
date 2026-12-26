@@ -59,3 +59,12 @@ test("presence dan karakter: hanya milik sendiri dan bernilai sah", () => {
   assert.equal(can(db("waiting"), "budi", "/players/host/char", "panda"), false);
   assert.equal(can(db("racing"), "budi", "/players/budi/char", "panda"), false);
 });
+
+test("maze: posisi hanya milik sendiri dan tanpa teleport; bank, profil, dan rahasia tertutup", () => {
+  const d = db(undefined, { mpos: { budi: { x: 5, z: 5, a: 0, f: 0, t: T - 100 } } }), p = (x, z) => ({ x, z, a: 0, f: 0, t: TS });
+  assert.equal(can(d, "budi", "/mpos/budi", p(5.5, 5)), true); assert.equal(can(d, "budi", "/mpos/budi", p(20, 5)), false); assert.equal(can(d, "host", "/mpos/budi", p(5.5, 5)), false);
+  assert.equal(can(db("waiting"), "budi", "/players/budi/ready", true), true); assert.equal(can(db("waiting"), "budi", "/players/host/ready", true), false); assert.equal(can(db("waiting"), "asing", "/players/asing/ready", true), false);
+  for (const path of ["/face/answer", "/options/rounds", "/session/budi/points", "/meta/game", "/kicked/host"]) assert.equal(can(db("waiting"), "host", path, 1), false, path);
+  for (const path of ["/secret/ABCDE", "/banks/host", "/profiles/host", "/profiles"]) assert.equal(reads(d, "budi", path), false, path);
+  assert.equal(reads(d, "budi", "/banks/budi"), true); assert.equal(reads(d, "budi", "/profiles/budi"), true);
+});

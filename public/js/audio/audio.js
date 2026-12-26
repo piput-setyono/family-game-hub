@@ -51,6 +51,7 @@ const SFX = {
   mission: () => seq([523, 659, 784, 1047, 1319], 0.08, { dur: 0.28, vol: 0.25 }),
   count: () => tone(440, { type: "square", dur: 0.2, vol: 0.14 }),
   go: () => tone(880, { type: "square", dur: 0.55, vol: 0.17 }),
+  step: () => tone(95 + Math.random() * 25, { type: "sine", dur: 0.08, to: 55, vol: 0.2 }),
   finish: () => seq([523, 523, 523, 698, 880, 784, 1047], 0.13, { type: "square", dur: 0.28, vol: 0.13 }),
 };
 export const play = (name) => { if (ctx && !muted && ctx.state === "running") SFX[name]?.(); };

@@ -1,0 +1,58 @@
+// Daftar game dan pengaturan host. Dipakai klien (membuat formulir) dan server (memvalidasi).
+export const GAMES = {
+  kart: { name: "Kart Racing", tag: "Balapan di pulau ajaib", min: 2, max: 6 },
+  face: { name: "Tebak Wajah", tag: "Tanya, singkirkan, lalu tebak!", min: 1, max: 20 },
+  maze: { name: "Maze Room", tag: "Jelajahi labirin, rebut kristal", min: 1, max: 8 },
+};
+export const GAME_IDS = Object.keys(GAMES);
+
+export const CATEGORIES = {
+  nasional: "Tokoh nasional", internasional: "Tokoh internasional", pahlawan: "Pahlawan Indonesia", ilmuwan: "Ilmuwan",
+  pendidikan: "Tokoh pendidikan", sejarah: "Tokoh sejarah", populer: "Tokoh populer", custom: "Buatan sendiri",
+};
+const level = { easy: "Mudah", medium: "Sedang", hard: "Sulit", extreme: "Ekstrem" };
+const num = (label, def, ...list) => ({ label, def, choices: Object.fromEntries(list.map(([v, t]) => [v, t])), number: true });
+const pick = (label, def, choices) => ({ label, def, choices });
+
+export const OPTIONS = {
+  kart: {},
+  face: {
+    mode: pick("Mode", "kartun", { kartun: "Wajah kartun", blur: "Foto: buram ke jelas", puzzle: "Foto: potongan puzzle" }),
+    category: pick("Kategori", "semua", { semua: "Semua kategori", ...CATEGORIES }),
+    difficulty: pick("Kesulitan", "medium", { easy: level.easy, medium: level.medium, hard: level.hard }),
+    rounds: num("Ronde", 5, [3, "3"], [5, "5"], [8, "8"], [10, "10"], [15, "15"], [20, "20"]),
+    seconds: num("Durasi", 60, [20, "20 detik"], [30, "30 detik"], [40, "40 detik"], [60, "60 detik"], [90, "90 detik"], [120, "120 detik"]),
+    hints: num("Petunjuk", 2, [0, "Tanpa"], [1, "1"], [2, "2"], [3, "3"]),
+    points: num("Poin", 100, [50, "50"], [100, "100"], [200, "200"]),
+    order: pick("Urutan", "acak", { acak: "Acak", urut: "Sesuai bank soal" }),
+  },
+  maze: {
+    mode: pick("Mode", "survival", { survival: "Survival", race: "Race to Exit", treasure: "Treasure Hunt", team: "Team Maze" }),
+    difficulty: pick("Kesulitan", "easy", level),
+    size: num("Ukuran", 9, [7, "Mini"], [9, "Kecil"], [13, "Sedang"], [17, "Besar"], [21, "Raksasa"]),
+    minutes: num("Waktu", 4, [2, "2 menit"], [3, "3 menit"], [4, "4 menit"], [6, "6 menit"], [8, "8 menit"]),
+  },
+};
+
+/** Pengaturan foto tidak berlaku untuk mode kartun. */
+export const optionUsed = (game, key, opt) => !(game === "face" && opt?.mode === "kartun" && ["category", "difficulty", "order"].includes(key));
+
+/** Hanya nilai yang ada di daftar yang diterima; sisanya memakai nilai bawaan. */
+export function cleanOptions(game, raw) {
+  const out = {};
+  for (const [k, spec] of Object.entries(OPTIONS[game] ?? {})) {
+    const v = raw && Object.hasOwn(raw, k) ? raw[k] : undefined;
+    const ok = (typeof v === "string" || typeof v === "number") && Object.hasOwn(spec.choices, String(v));
+    out[k] = ok ? (spec.number ? Number(v) : String(v)) : spec.def;
+  }
+  return out;
+}
+
+/**
+ * Normalisasi: tiap permainan bernilai 0-100, apa pun skala skornya.
+ * 60% dari peringkat, 40% dari perbandingan dengan skor tertinggi. Main sendiri tidak memberi poin peringkat.
+ */
+export function matchPoints(results) {
+  const n = results.length, top = Math.max(1, ...results.map((r) => r.score));
+  return results.map((r) => (n < 2 || r.score <= 0 ? 0 : Math.round((60 * (n - r.rank)) / (n - 1) + (40 * r.score) / top)));
+}

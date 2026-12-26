@@ -1,8 +1,10 @@
 import { $, el } from "./dom.js";
-import { ROOM, CHARACTERS, CHARACTER_IDS, missionGoal } from "../shared/config.js";
+import { CHARACTERS, CHARACTER_IDS, missionGoal } from "../shared/config.js";
+import { GAMES, GAME_IDS, OPTIONS, CATEGORIES, optionUsed } from "../shared/games.js";
 import { portrait } from "../game/kart-art.js";
+import QR from "../../vendor/qrcode.js";
 
-/** Pilihan karakter dipakai di beranda dan lobby. */
+/** Pilihan karakter dipakai di profil dan lobby. */
 export function characterPicker(root, onPick) {
   root.replaceChildren(...CHARACTER_IDS.map((id) => {
     const c = CHARACTERS[id];
@@ -12,21 +14,52 @@ export function characterPicker(root, onPick) {
 }
 export const markPicked = (root, id) => root.querySelectorAll(".char").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.char === id)));
 
-export function renderLobby(room) {
-  const list = room.roster(), online = list.filter((p) => p.online).length;
+export function drawQr(canvas, text) {
+  const q = QR(0, "M"); q.addData(text); q.make();
+  const n = q.getModuleCount(), k = 8, m = 4; canvas.width = canvas.height = (n + m * 2) * k;
+  const c = canvas.getContext("2d"); c.fillStyle = "#fff"; c.fillRect(0, 0, canvas.width, canvas.height); c.fillStyle = "#0d1b4c";
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) c.fillRect((x + m) * k, (y + m) * k, k, k);
+}
+
+const label = (game, key, v) => OPTIONS[game][key].choices[v] ?? v;
+/** act: { kick(id, nama), setGame(id), setOption(key, value) }; bank = jumlah soal per kategori (host). */
+export function renderLobby(room, act, bank) {
+  const list = room.roster(), online = list.filter((p) => p.online), game = room.game, spec = GAMES[game], opt = room.data.options ?? {}, host = room.isHost;
   $("lobbyCode").textContent = room.code;
-  $("playerCount").textContent = `${list.length}/${ROOM.MAX_PLAYERS}`;
-  const slots = list.map((p) => el("li", { class: `seat${p.online ? "" : " off"}${p.me ? " me" : ""}` },
-    el("img", { src: portrait(p.char), alt: CHARACTERS[p.char].animal }),
-    el("b", { textContent: p.name }),
-    el("small", { textContent: !p.online ? "Terputus" : p.host ? "Host" : p.me ? "Kamu" : "Siap" }), p.host && el("i", { class: "crown", textContent: "👑" })));
-  while (slots.length < ROOM.MAX_PLAYERS) slots.push(el("li", { class: "seat empty" }, el("span", { textContent: "+" }), el("small", { textContent: slots.length < ROOM.MIN_PLAYERS ? "Ajak teman" : "Kosong" })));
-  $("seats").replaceChildren(...slots);
+  $("playerCount").textContent = `${list.length}/${spec.max}`;
+  const mode = (p) => (p.host ? "Host" : !p.online ? "Terputus" : p.ready ? "Siap ✓" : "Belum siap");
+  const slots = list.map((p) => el("li", { class: `seat${p.online ? "" : " off"}${p.me ? " me" : ""}${p.ready || p.host ? " ready" : ""}` },
+    el("img", { src: portrait(p.char), alt: CHARACTERS[p.char].animal }), el("b", { textContent: p.name }), el("small", { textContent: mode(p) }),
+    p.host && el("i", { class: "crown", textContent: "👑" }),
+    host && !p.me && el("button", { class: "kick", type: "button", textContent: "✕", "aria-label": `Keluarkan ${p.name}`, onclick: () => act.kick(p.id, p.name) })));
+  const seats = Math.max(list.length, Math.min(6, spec.max));
+  while (slots.length < seats) slots.push(el("li", { class: "seat empty" }, el("span", { textContent: "+" }), el("small", { textContent: slots.length < spec.min ? "Ajak teman" : "Kosong" })));
+  $("seats").replaceChildren(...slots); $("seats").classList.toggle("many", seats > 6);
   const me = list.find((p) => p.me); if (me) markPicked($("lobbyChars"), me.char);
 
+  $("gameTabs").replaceChildren(...GAME_IDS.filter((id) => host || id === game).map((id) => el("button", { type: "button", "data-game": id, "aria-pressed": String(id === game), disabled: !host, textContent: GAMES[id].name, onclick: () => id !== game && act.setGame(id) })));
+  $("missionBox").hidden = game !== "kart"; $("optionBox").hidden = game === "kart"; $("lobbyChars").hidden = false;
   const m = room.data.mission;
   $("missionTitle").textContent = m?.title ?? "—"; $("missionStory").textContent = m?.story ?? ""; $("missionGoal").textContent = m ? `${missionGoal(m)} · +50 poin` : "";
-  $("startRace").hidden = $("missionTools").hidden = !room.isHost;
-  $("startRace").disabled = online < ROOM.MIN_PLAYERS || $("startRace").classList.contains("busy");
-  $("lobbyHint").textContent = online < ROOM.MIN_PLAYERS ? "Butuh minimal 2 pemain untuk mulai." : room.isHost ? "Semua siap? Tekan mulai!" : "Menunggu host memulai balapan…";
+  $("missionTools").hidden = !host;
+
+  if (game !== "kart") {
+    const sig = `${game}|${host}|${JSON.stringify(opt)}`;
+    if ($("options").dataset.sig !== sig) { // jangan menutup menu pilihan yang sedang dibuka
+      $("options").dataset.sig = sig;
+      $("options").replaceChildren(...Object.entries(OPTIONS[game]).filter(([key]) => optionUsed(game, key, opt)).map(([key, o]) => el("label", { class: "opt" }, el("span", { textContent: o.label }),
+        host ? el("select", { "data-opt": key, onchange: (e) => act.setOption(key, e.target.value) }, ...Object.entries(o.choices).map(([v, t]) => el("option", { value: v, textContent: t, selected: String(opt[key]) === v })))
+          : el("b", { textContent: label(game, key, opt[key]) }))));
+    }
+    $("openBank").hidden = !(host && game === "face" && opt.mode !== "kartun");
+    const n = bank ? (opt.category === "semua" ? bank.total : bank[opt.category] ?? 0) : null;
+    $("optionNote").textContent = game === "face" ? (opt.mode === "kartun" ? "Bergiliran bertanya ya/tidak. Siapa pun boleh menebak kapan saja, tetapi hanya 3 kali!" : host ? (n === null ? "" : n ? `${n} foto siap dipakai${opt.category === "semua" ? "" : ` di ${CATEGORIES[opt.category]}`}.` : "Belum ada foto. Isi bank soal dulu.") : "Host menyiapkan foto dan soalnya.")
+      : { survival: "Kumpulkan kristal dan harta, lalu keluar sebelum waktu habis. Ganggu lawan dengan item!", race: "Yang keluar lebih dulu menang.", treasure: "Kristal dan peti hadiah paling berharga.", team: "Dua tim; skor anggota dijumlahkan." }[opt.mode] ?? "";
+  }
+  const waiting = online.filter((p) => !p.host && !p.ready).length;
+  $("startRace").hidden = !host; $("readyBtn").hidden = host;
+  $("readyBtn").textContent = me?.ready ? "Batal siap" : "Aku siap!"; $("readyBtn").classList.toggle("go", !me?.ready); $("readyBtn").classList.toggle("plain", !!me?.ready);
+  $("startRace").disabled = online.length < spec.min || $("startRace").classList.contains("busy");
+  $("lobbyHint").textContent = online.length < spec.min ? `Butuh minimal ${spec.min} pemain untuk mulai.` : host ? (waiting ? `${waiting} pemain belum siap.` : online.length === 1 ? "Main sendiri bisa, tetapi tidak menambah poin peringkat." : "Semua siap? Tekan mulai!") : "Menunggu host memulai permainan…";
+  return waiting;
 }

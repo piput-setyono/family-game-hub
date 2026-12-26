@@ -43,8 +43,9 @@ async function phone(i) {
   page.on("pageerror", (e) => errors.push(`HP${i}: ${e.message}`));
   page.on("console", (m) => { if (m.type() === "warning" && !/GL|Phaser|preload/.test(m.text())) console.log(`  HP${i} peringatan: ${m.text().slice(0, 200)}`); if (m.type() === "error" && !/favicon|40[0-9]|ERR_/.test(m.text())) errors.push(`HP${i} console: ${m.text()}`); });
   await page.goto(URL0); await page.waitForFunction(() => document.getElementById("homeStatus").textContent === "Mode emulator lokal", null, { timeout: 30000 });
-  await page.fill("#nickname", `Pemain ${"ABCDEF"[i]}`);
+  await page.click("#chipName"); await page.fill("#nickname", `Pemain ${"ABCDEF"[i]}`);
   await page.click(`#homeChars [data-char=${["fox", "panda", "frog", "tiger", "bunny", "dragon"][i]}]`);
+  await page.click('#nav [data-go="home"]');
   return page;
 }
 const shot = (p, name) => (SHOTS ? p.screenshot({ path: `${OUT}${name}.png` }) : null);
@@ -63,6 +64,7 @@ const autopilot = (page, off) => page.evaluate(async (off) => {
   const loop = () => { const r = fk.race; if (r?.game?.scene?.remotes) for (const [id, q] of Object.entries(r.game.scene.remotes)) if (q.s) { const n = performance.now(), l = last[id]; if (l && n - l.n < 60) fk.maxJump = Math.max(fk.maxJump, Math.hypot(q.s.x - l.x, q.s.y - l.y)); last[id] = { x: q.s.x, y: q.s.y, n }; } requestAnimationFrame(loop); };
   loop();
 }, off);
+const ready = async (pages) => { for (const p of pages) { await p.click("#readyBtn"); await p.waitForFunction(() => window.__fk.room.roster().find((x) => x.me)?.ready); } };
 const scores = (p) => p.evaluate(() => JSON.stringify(Object.entries(window.__fk.room.data.live.scores).map(([k, v]) => [k, v.score, v.coins, v.laps]).sort()));
 
 try {
@@ -70,7 +72,7 @@ try {
   browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? (existsSync("/usr/bin/google-chrome") ? "/usr/bin/google-chrome" : undefined), args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"] });
   const P = []; for (let i = 0; i < N; i++) P.push(await phone(i));
   await shot(P[0], "1-beranda");
-  await P[0].click("#createRoom"); await on(P[0], "lobby");
+  await P[0].click("[data-create=kart]"); await on(P[0], "lobby");
   const code = await P[0].textContent("#lobbyCode"); assert.match(code, /^[A-Z2-9]{5}$/);
   assert.equal(await P[0].isDisabled("#startRace"), true, "host belum boleh mulai sendirian"); step(`room ${code} dibuat; tombol mulai terkunci saat sendirian`);
   await P[1].fill("#roomCode", "ZZZZZ"); await P[1].click("#joinRoom"); await P[1].waitForFunction(() => /tidak ditemukan/.test(document.getElementById("toast").textContent)); step("kode salah ditolak dengan pesan jelas");
@@ -78,8 +80,9 @@ try {
   for (const p of P) await p.waitForFunction((n) => document.getElementById("playerCount").textContent === `${n}/6`, N); step(`${N} HP berada di lobby yang sama`);
   assert.equal(await P[1].isHidden("#startRace"), true); await shot(P[0], "2-lobby");
 
+  if (process.env.FK_SKIP_KART !== "1") {
   // Serangan langsung dari konsol browser pemain biasa
-  const attack = await P[1].evaluate(async (code) => {
+  var attack = await P[1].evaluate(async (code) => {
     const { fb, db, uid, call } = await import("./js/firebase/client.js"); const r = {};
     const tryIt = async (k, f) => { try { await f(); r[k] = "LOLOS"; } catch (e) { r[k] = "ditolak"; } };
     const w = (p, v) => () => fb.set(fb.ref(db, `rooms/${code}/${p}`), v);
@@ -89,10 +92,11 @@ try {
   }, code);
   assert.deepEqual([...new Set(Object.values(attack))], ["ditolak"], JSON.stringify(attack)); step(`klien nakal ditolak: ${Object.keys(attack).join(", ")}`);
 
-  await P[0].click("#startRace"); await Promise.all(P.map((p) => on(p, "game")));
+  await P[0].click("#startRace"); await sleep(700); assert.equal(await P[0].evaluate(() => document.body.dataset.screen), "lobby", "harus memperingatkan bila ada yang belum siap");
+  await ready(P.slice(1)); await P[0].click("#startRace"); await Promise.all(P.map((p) => on(p, "game")));
   for (let i = 0; i < N; i++) await autopilot(P[i], [0, 45, -45, 25, -25, 60][i]);
   await sleep(3200); await shot(P[0], "3-hitung-mundur");
-  await Promise.all(P.map((p) => p.waitForFunction((n) => Object.keys(window.__fk.race?.game?.scene?.remotes ?? {}).length === n - 1, N, { timeout: 30000 }))); step("semua kart saling terlihat");
+  await Promise.all(P.map((p) => p.waitForFunction((n) => Object.keys(window.__fk.race?.game?.scene?.remotes ?? {}).length === n - 1, N, { timeout: 30000 }))); assert.equal(await P[0].locator("#game #board li").count(), N, "papan skor kart"); step("semua kart saling terlihat, papan skor terisi");
   await sleep(14000); await shot(P[0], "4-balapan"); await shot(P[1], "4b-balapan");
   const seeds = await Promise.all(P.map((p) => p.evaluate(() => JSON.stringify(Object.values(window.__fk.race.game.scene.items).map((i) => [i.id, i.x, i.y]))))); assert.equal(new Set(seeds).size, 1); step("letak koin identik di semua HP");
   const s1 = JSON.parse(await scores(P[0])); assert.ok(s1.some((s) => s[1] > 0), "belum ada skor"); step(`skor dari server berjalan: ${s1.map((s) => s[1]).join(", ")}`);
@@ -123,11 +127,14 @@ try {
   await sleep(600); await shot(P[1], "6-hasil");
 
   await P[1].click("#rematch"); await Promise.all(P.map((p) => on(p, "lobby"))); step("rematch: semua kembali ke lobby");
-  await P[1].click("#startRace"); await Promise.all(P.map((p) => on(p, "game"))); await P[1].waitForFunction(() => window.__fk.room.data.meta.round === 2); step("ronde kedua dimulai");
+  await ready(P.filter((_, i) => i !== 1)); await P[1].click("#startRace"); await Promise.all(P.map((p) => on(p, "game"))); await P[1].waitForFunction(() => window.__fk.room.data.meta.round === 2); step("ronde kedua dimulai");
   await P[1].waitForFunction(() => window.__fk.race?.hud, null, { timeout: 30000 }); await P[1].evaluate(() => document.getElementById("exitRace").click()); await P[1].click("#exitEnd"); await Promise.all(P.map((p) => on(p, "results"))); step("host mengakhiri lebih awal");
-  for (const p of P) await p.click("#backHome"); await Promise.all(P.map((p) => on(p, "home"))); for (let i = 0; mini && mini.dump()?.rooms && i < 60; i++) await sleep(250);
+  }
+  for (const p of P) await p.evaluate(() => document.getElementById(document.body.dataset.screen === "lobby" ? "leaveLobby" : "backHome").click()); await Promise.all(P.map((p) => on(p, "home"))); for (let i = 0; mini && mini.dump()?.rooms && i < 60; i++) await sleep(250);
   if (mini) { assert.equal(mini.dump()?.rooms ?? null, null, "room kosong harus terhapus"); step("room kosong terhapus"); console.log("  penulisan:", mini.stats.writes, "| ditolak:", JSON.stringify(mini.stats.deniedPaths)); }
   if (mini) assert.deepEqual([...mini.stats.namespaces], ["demo-fantasy-kart-default-rtdb"], "klien dan server memakai database berbeda");
+  const only = (process.env.FK_GAMES ?? "face,maze").split(",");
+  if (only.includes("face") || only.includes("maze")) await (await import("./games.mjs")).playOthers({ P, N, on, step, shot, sleep, ready, assert, mini, only });
   assert.deepEqual(errors, []); step("tidak ada error di konsol browser");
   console.log("\nE2E LOLOS");
 } catch (e) {

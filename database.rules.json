@@ -2,6 +2,15 @@
   "rules": {
     ".read": false,
     ".write": false,
+    "profiles": {
+      // Peringkat dibaca lewat Cloud Function; klien hanya boleh membaca profilnya sendiri.
+      ".indexOn": ["points", "by/kart/points", "by/face/points", "by/maze/points"],
+      "$uid": { ".read": "auth != null && auth.uid === $uid" }
+    },
+    "banks": {
+      // Bank soal milik host. Penulisan lewat Cloud Function. secret/ sengaja tidak punya aturan: tertutup.
+      "$uid": { ".read": "auth != null && auth.uid === $uid" }
+    },
     "rooms": {
       ".indexOn": ["meta/expiresAt"],
       "$code": {
@@ -12,6 +21,10 @@
             "char": {
               ".write": "auth != null && auth.uid === $uid && data.exists() && newData.exists() && root.child('rooms').child($code).child('meta').child('status').val() === 'waiting'",
               ".validate": "newData.isString() && newData.val().matches(/^(fox|panda|frog|tiger|bunny|dragon)$/)"
+            },
+            "ready": {
+              ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($code).child('players').child($uid).child('name').exists() && root.child('rooms').child($code).child('meta').child('status').val() === 'waiting'",
+              ".validate": "newData.isBoolean()"
             }
           }
         },
@@ -34,6 +47,19 @@
             "y": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1900" },
             "a": { ".validate": "newData.isNumber() && newData.val() >= -7 && newData.val() <= 7" },
             "v": { ".validate": "newData.isNumber() && newData.val() >= -600 && newData.val() <= 600" },
+            "f": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7" },
+            "t": { ".validate": "newData.val() === now" },
+            "$other": { ".validate": false }
+          }
+        },
+        "mpos": {
+          "$uid": {
+            // Posisi Maze Room dalam meter. Batas kecepatan sama prinsipnya dengan kart.
+            ".write": "auth != null && auth.uid === $uid && data.exists() && newData.exists() && root.child('rooms').child($code).child('players').child($uid).exists() && root.child('rooms').child($code).child('meta').child('status').val() === 'racing' && now >= root.child('rooms').child($code).child('race').child('startAt').val() - 500 && now <= root.child('rooms').child($code).child('race').child('endAt').val() + 1500",
+            ".validate": "newData.hasChildren(['x', 'z', 'a', 'f', 't']) && ((newData.child('x').val() - data.child('x').val()) * (newData.child('x').val() - data.child('x').val()) + (newData.child('z').val() - data.child('z').val()) * (newData.child('z').val() - data.child('z').val())) <= ((now - data.child('t').val()) * 0.0085 + 2.2) * ((now - data.child('t').val()) * 0.0085 + 2.2)",
+            "x": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 70" },
+            "z": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 70" },
+            "a": { ".validate": "newData.isNumber() && newData.val() >= -7 && newData.val() <= 7" },
             "f": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7" },
             "t": { ".validate": "newData.val() === now" },
             "$other": { ".validate": false }

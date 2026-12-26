@@ -24,7 +24,7 @@ function wheel(x, y, r, w) {
 
 const FUR = { fox: 0xff8a3d, panda: 0xffffff, frog: 0x6fdc5a, tiger: 0xffa62b, bunny: 0xfff1f6, dragon: 0x3fd6a8 };
 
-function driver(id) {
+export function driver(id) {
   const fur = FUR[id], hx = -3, hz = 41, R = 13.5, dark = 0x1a2350, p = [];
   p.push(ball(-4, 0, 21, 10, id === "panda" ? 0x2a3157 : fur));
   p.push(ball(6, -8, 22, 4, 0xffffff), ball(6, 8, 22, 4, 0xffffff)); // sarung tangan

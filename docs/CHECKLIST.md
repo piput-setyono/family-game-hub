@@ -18,6 +18,14 @@
 - [ ] iPhone Safari dan Android Chrome; suara bisa dimatikan
 - [ ] HP lama tetap lancar (target minimal 30 fps)
 
+## Tebak Wajah dan Maze Room di HP sungguhan
+- [ ] Tebak Wajah potret dan mendatar; giliran berpindah; kesempatan menebak habis setelah 3 kali
+- [ ] Bank soal: unggah dari galeri, cari di Wikipedia, Isi cepat
+- [ ] Maze: joystick + geser pandangan + Lari bersamaan; lancar di HP lama
+- [ ] Maze: jaring, kabut, dan jebakan terasa di HP lawan
+- [ ] Ganti game di lobby tanpa ada pemain yang keluar
+- [ ] QR dipindai dengan kamera HP
+
 ## Produksi
 - [ ] App Check aktif dan `ENFORCE_APP_CHECK=true`
 - [ ] Misi AI muncul dengan pesan "Misi baru dari AI siap!"
