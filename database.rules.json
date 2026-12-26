@@ -36,7 +36,7 @@
         // Siapa pun yang tahu kodenya boleh membuka room itu.
         ".read": "auth != null",
         // Membuat room baru, atau menghapus room yang ditinggalkan atau kedaluwarsa.
-        ".write": "auth != null && ((!data.exists() && newData.child('meta').child('hostId').val() === auth.uid && newData.child('players').child(auth.uid).exists() && $code.matches(/^[A-HJKMNP-Z2-9]{5}$/)) || (data.exists() && !newData.exists() && (data.child('players').child(auth.uid).exists() || !data.child('players').exists() || data.child('meta').child('expiresAt').val() < now)))",
+        ".write": "auth != null && ((!data.exists() && newData.child('meta').child('hostId').val() === auth.uid && newData.child('players').child(auth.uid).exists() && $code.matches(/^[A-HJKMNP-Z2-9]{5}$/)) || (!newData.exists() && (!data.exists() || data.child('players').child(auth.uid).exists() || !data.child('players').exists() || data.child('meta').child('expiresAt').val() < now)))",
         "meta": {
           ".write": "auth != null && root.child('rooms').child($code).child('meta').child('hostId').val() === auth.uid",
           "hostId": {
