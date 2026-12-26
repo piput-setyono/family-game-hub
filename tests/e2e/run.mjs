@@ -41,7 +41,7 @@ async function phone(i) {
   const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(`HP${i}: ${e.message}`));
-  page.on("console", (m) => { if (m.type() === "error" && !/favicon|40[0-9]|ERR_/.test(m.text())) errors.push(`HP${i} console: ${m.text()}`); });
+  page.on("console", (m) => { if (m.type() === "warning" && !/GL|Phaser|preload/.test(m.text())) console.log(`  HP${i} peringatan: ${m.text().slice(0, 200)}`); if (m.type() === "error" && !/favicon|40[0-9]|ERR_/.test(m.text())) errors.push(`HP${i} console: ${m.text()}`); });
   await page.goto(URL0); await page.waitForFunction(() => document.getElementById("homeStatus").textContent === "Mode emulator lokal", null, { timeout: 30000 });
   await page.fill("#nickname", `Pemain ${"ABCDEF"[i]}`);
   await page.click(`#homeChars [data-char=${["fox", "panda", "frog", "tiger", "bunny", "dragon"][i]}]`);
@@ -132,5 +132,7 @@ try {
 } catch (e) {
   console.error("\nE2E GAGAL:", e.stack, "\n", errors.slice(0, 8).join("\n")); writeFileSync(`${OUT}emulator.log`, log);
   for (const [i, c] of (browser?.contexts() ?? []).entries()) await c.pages()[0]?.screenshot({ path: `${OUT}gagal-${i}.png` }).catch(() => {});
+  for (const [i, c] of (browser?.contexts() ?? []).entries()) console.error(`HP${i}:`, await c.pages()[0]?.evaluate(() => `layar=${document.body.dataset.screen} toast="${document.getElementById("toast").textContent}" status="${document.getElementById("homeStatus").textContent}"`).catch((x) => x.message));
+  console.error(`--- emulator ---\n${log.split("\n").filter((l) => l.trim() && !/callable-request-verification|Beginning execution|Finished "/.test(l)).slice(-45).join("\n")}`);
   process.exitCode = 1;
 } finally { writeFileSync(`${OUT}emulator.log`, log); await cleanup(); process.exit(); }
