@@ -34,7 +34,7 @@ function hash(v) {
 
 export function startMiniRtdb(port) {
   let root = null, sid = 0;
-  const rules = targaryen.database(loadRules(), null), stats = { writes: 0, denied: 0, deniedPaths: {} }, clients = new Set();
+  const rules = targaryen.database(loadRules(), null), stats = { writes: 0, denied: 0, deniedPaths: {}, namespaces: new Set() }, clients = new Set();
   const authOf = (c) => (c.uid ? { uid: c.uid, provider: "anonymous" } : null);
   const canRead = (c, p) => c.admin || rules.with({ data: root ?? {}, now: Date.now() }).as(authOf(c)).read(`/${p.join("/")}`).allowed;
   function write(c, p, raw, merge) {
@@ -57,7 +57,7 @@ export function startMiniRtdb(port) {
   const wss = new WebSocketServer({ server });
   wss.on("connection", (ws, req) => {
     const c = { uid: null, admin: false, listens: new Map(), od: [], send: (m) => ws.readyState === 1 && ws.send(JSON.stringify(m)) };
-    clients.add(c);
+    clients.add(c); stats.namespaces.add(new URL(req.url, "http://x").searchParams.get("ns"));
     c.send({ t: "c", d: { t: "h", d: { ts: Date.now(), v: "5", h: req.headers.host, s: `s${++sid}` } } });
     let frames = 0, buf = "";
     ws.on("message", (raw) => {

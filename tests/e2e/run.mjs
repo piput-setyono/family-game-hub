@@ -127,12 +127,13 @@ try {
   await P[1].waitForFunction(() => window.__fk.race?.hud, null, { timeout: 30000 }); await P[1].evaluate(() => document.getElementById("exitRace").click()); await P[1].click("#exitEnd"); await Promise.all(P.map((p) => on(p, "results"))); step("host mengakhiri lebih awal");
   for (const p of P) await p.click("#backHome"); await Promise.all(P.map((p) => on(p, "home"))); for (let i = 0; mini && mini.dump()?.rooms && i < 60; i++) await sleep(250);
   if (mini) { assert.equal(mini.dump()?.rooms ?? null, null, "room kosong harus terhapus"); step("room kosong terhapus"); console.log("  penulisan:", mini.stats.writes, "| ditolak:", JSON.stringify(mini.stats.deniedPaths)); }
+  if (mini) assert.deepEqual([...mini.stats.namespaces], ["demo-fantasy-kart-default-rtdb"], "klien dan server memakai database berbeda");
   assert.deepEqual(errors, []); step("tidak ada error di konsol browser");
   console.log("\nE2E LOLOS");
 } catch (e) {
   console.error("\nE2E GAGAL:", e.stack, "\n", errors.slice(0, 8).join("\n")); writeFileSync(`${OUT}emulator.log`, log);
   for (const [i, c] of (browser?.contexts() ?? []).entries()) await c.pages()[0]?.screenshot({ path: `${OUT}gagal-${i}.png` }).catch(() => {});
   for (const [i, c] of (browser?.contexts() ?? []).entries()) console.error(`HP${i}:`, await c.pages()[0]?.evaluate(() => `layar=${document.body.dataset.screen} toast="${document.getElementById("toast").textContent}" status="${document.getElementById("homeStatus").textContent}"`).catch((x) => x.message));
-  console.error(`--- emulator ---\n${log.split("\n").filter((l) => l.trim() && !/callable-request-verification|Beginning execution|Finished "/.test(l)).slice(-45).join("\n")}`);
+  console.error(`--- emulator ---\n${log.split("\n").filter((l) => l.trim() && !/hosting:|callable-request-verification|Beginning execution|Finished "/.test(l)).slice(-45).join("\n")}`);
   process.exitCode = 1;
 } finally { writeFileSync(`${OUT}emulator.log`, log); await cleanup(); process.exit(); }

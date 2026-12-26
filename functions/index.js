@@ -1,6 +1,10 @@
 import { initializeApp } from "firebase-admin/app";
 
-initializeApp();
+// Di emulator, samakan nama database dengan yang dipakai klien dan security rules.
+const dbEmulator = process.env.FUNCTIONS_EMULATOR === "true" && process.env.FIREBASE_DATABASE_EMULATOR_HOST;
+const projectId = process.env.GCLOUD_PROJECT;
+if (dbEmulator) initializeApp({ projectId, databaseURL: `http://${dbEmulator}?ns=${projectId}-default-rtdb` });
+else initializeApp();
 
 export { createRoom, joinRoom, leaveRoom, claimHost, cleanupRooms } from "./src/rooms.js";
 export { startRace, submitEvents, finishRace, rematch, generateMission } from "./src/race.js";
