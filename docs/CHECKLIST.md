@@ -37,3 +37,12 @@
 - [x] Muat ulang halaman kembali ke misi yang sama; peran yang ditinggalkan dirangkap (E2E)
 - [x] Rekor hanya bisa diganti waktu yang lebih cepat (uji aturan)
 - [ ] Belum diuji: HP fisik, suara pembaca bahasa Indonesia, dan batas waktu bintang dengan anak-anak
+
+## Tahap 1: fondasi 3D (Taman 3D)
+
+- [x] Empat kamera, tiga jenis gerak, dan enam animasi karakter berjalan lewat sentuhan, termasuk dua jari sekaligus (E2E)
+- [x] Gagal memuat aset: pesan jelas dan tombol coba lagi; konteks WebGL yang hilang dipulihkan (E2E)
+- [x] Buka-tutup berulang tidak meninggalkan kanvas atau kontrol; gaya karakter tersimpan (E2E)
+- [x] Grafis Rendah: sekitar 30 draw call dan 75 ribu segitiga dengan 6 karakter (diukur di browser uji)
+- [x] Fisika, resolusi adaptif, gaya karakter, dan isi GLB (uji unit)
+- [ ] Belum diuji: FPS, panas, dan kenyamanan kontrol di HP fisik

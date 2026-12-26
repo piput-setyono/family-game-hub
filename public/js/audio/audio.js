@@ -54,6 +54,8 @@ const SFX = {
   step: () => tone(95 + Math.random() * 25, { type: "sine", dur: 0.08, to: 55, vol: 0.2 }),
   finish: () => seq([523, 523, 523, 698, 880, 784, 1047], 0.13, { type: "square", dur: 0.28, vol: 0.13 }),
 };
+/** Game baru bisa menambah suara sendiri: register("lompat", ({ tone }) => tone(300)). */
+export const register = (name, fn) => { SFX[name] ??= () => fn({ tone, noise, seq }); };
 export const play = (name) => { if (ctx && !muted && ctx.state === "running") SFX[name]?.(); };
 
 export function startEngine() {

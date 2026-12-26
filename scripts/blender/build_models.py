@@ -1,0 +1,347 @@
+"""Membuat semua model GLB Family Game Hub dengan Blender (modul `bpy`).
+
+    pip install bpy            # atau: blender -b -P scripts/blender/build_models.py
+    python scripts/blender/build_models.py
+
+Aturan aset:
+- Tanpa tekstur gambar. Tiap titik menunjuk satu kotak palet (UV), jadi warna diganti
+  dari JavaScript dan satu objek cukup satu material (satu draw call).
+- Blender memakai Z ke atas dan wajah ke -Y; ekspor glTF menjadi Y ke atas dan wajah ke +Z.
+"""
+import math, os, sys
+import bpy
+from mathutils import Matrix, Vector
+
+OUT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../public/assets/models"))
+PAL = 16  # jumlah kotak palet; urutannya sama dengan public/js/core/palette.js
+SKIN, HAIR, SHIRT, PANTS, SHOES, ACCENT, WHITE, DARK, PINK, METAL, GLASS, WOOD, LEAF, LEAF2, STONE, GOLD = range(PAL)
+rad = math.radians
+
+
+class Geo:
+    """Kumpulan titik + sisi + indeks palet + bobot tulang."""
+    def __init__(self): self.v, self.f, self.c, self.w = [], [], [], []
+
+    def add(self, verts, faces, color, weight=None):
+        o = len(self.v)
+        self.v += [tuple(p) for p in verts]
+        self.w += [weight(Vector(p)) if callable(weight) else weight for p in verts]
+        for f in faces: self.f.append(tuple(i + o for i in f)); self.c.append(color)
+        return self
+
+    def grid(self, rows, color, weight=None, close=True, cap0=None, cap1=None):
+        """Permukaan dari deretan cincin titik; ujungnya bisa ditutup satu titik."""
+        n, verts, faces = len(rows[0]), [p for r in rows for p in r], []
+        m = n if close else n - 1
+        for r in range(len(rows) - 1):
+            for i in range(m):
+                a, b = r * n + i, r * n + (i + 1) % n
+                faces.append((a, b, b + n, a + n))
+        if cap0 is not None: verts.append(cap0); k = len(verts) - 1; faces += [(k, (i + 1) % n, i) for i in range(m)]
+        if cap1 is not None: verts.append(cap1); k = len(verts) - 1; o = (len(rows) - 1) * n; faces += [(k, o + i, o + (i + 1) % n) for i in range(m)]
+        return self.add(verts, faces, color, weight)
+
+    def ball(self, c, r, color, weight=None, seg=12, rings=8, rot=None):
+        r = (r, r, r) if isinstance(r, (int, float)) else r
+        M = rot or Matrix.Identity(3); c = Vector(c)
+        P = lambda t, a: c + M @ Vector((r[0] * math.sin(t) * math.cos(a), r[1] * math.sin(t) * math.sin(a), r[2] * math.cos(t)))
+        rows = [[P(math.pi * (k + 1) / rings, 2 * math.pi * i / seg) for i in range(seg)] for k in range(rings - 1)]
+        return self.grid(rows[::-1], color, weight, cap0=P(math.pi, 0), cap1=P(0, 0))
+
+    def shell(self, c, r, theta, color, weight=None, seg=18, rings=6):
+        """Tempurung (rambut, topi): theta(a) = batas bawah tiap arah; a=0 di +X, -90 derajat = depan."""
+        c = Vector(c)
+        P = lambda t, a, s=1: c + Vector((r[0] * s * math.sin(t) * math.cos(a), r[1] * s * math.sin(t) * math.sin(a), r[2] * s * math.cos(t)))
+        A = [2 * math.pi * i / seg for i in range(seg)]
+        rows = [[P(theta(a), a, 0.9) for a in A]] + [[P(theta(a) * k / rings, a) for a in A] for k in range(rings, 0, -1)]
+        return self.grid(rows, color, weight, cap1=P(0, 0))
+
+    def tube(self, pts, radii, color, weight=None, seg=9, flat=1.0):
+        pts = [Vector(p) for p in pts]; rows = []
+        up = Vector((1, 0, 0)) if abs((pts[-1] - pts[0]).normalized().x) < 0.8 else Vector((0, 1, 0))
+        for i, p in enumerate(pts):
+            d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized(); s = (up - d * up.dot(d)).normalized(); t = d.cross(s)
+            rows.append([p + s * math.cos(2 * math.pi * k / seg) * radii[i] + t * math.sin(2 * math.pi * k / seg) * radii[i] * flat for k in range(seg)])
+        return self.grid(rows, color, weight, cap0=pts[0], cap1=pts[-1])
+
+    def torus(self, c, R, r, color, weight=None, axis="X", seg=20, side=8, sx=1.0):
+        rows = []; c = Vector(c)
+        for i in range(seg + 1):
+            a = 2 * math.pi * i / seg; row = []
+            for k in range(side):
+                b = 2 * math.pi * k / side; q = R + r * math.cos(b); h = r * math.sin(b) * sx
+                p = {"X": (h, q * math.cos(a), q * math.sin(a)), "Y": (q * math.cos(a), -h, q * math.sin(a)), "Z": (q * math.cos(a), q * math.sin(a), h)}[axis]
+                row.append(c + Vector(p))
+            rows.append(row)
+        return self.grid(rows, color, weight)
+
+    def box(self, c, s, color, weight=None, bevel=0.03, rot=None, taper=1.0):
+        """Kotak bersudut tumpul memakai bevel Blender."""
+        import bmesh
+        bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
+        for v in bm.verts: k = taper if v.co.z > 0 else 1; v.co = Vector((v.co.x * s[0] * k, v.co.y * s[1] * k, v.co.z * s[2]))
+        if bevel: bmesh.ops.bevel(bm, geom=list(bm.edges), offset=min(bevel, min(s) * 0.45), segments=2, affect="EDGES", profile=0.5)
+        M = rot or Matrix.Identity(3); bm.verts.index_update()
+        vs = [Vector(c) + M @ v.co for v in bm.verts]; fs = [tuple(v.index for v in f.verts) for f in bm.faces]; bm.free()
+        return self.add(vs, fs, color, weight)
+
+    def object(self, name, sharp=40):
+        me = bpy.data.meshes.new(name); me.from_pydata(self.v, [], self.f); me.update()
+        import bmesh
+        bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        uv = bm.loops.layers.uv.new("UVMap")
+        for f, col in zip(bm.faces, self.c):
+            f.smooth = True
+            for l in f.loops: l[uv].uv = ((col + 0.5) / PAL, 0.5)
+        bm.to_mesh(me); bm.free()
+        me.set_sharp_from_angle(angle=rad(sharp)); me.materials.append(material())
+        ob = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(ob)
+        names = sorted({b for w in self.w if w for b in w})
+        for b in names:
+            g = ob.vertex_groups.new(name=b)
+            for i, w in enumerate(self.w):
+                if w and w.get(b, 0) > 0.001: g.add([i], w[b], "REPLACE")
+        return ob
+
+
+def material():
+    m = bpy.data.materials.get("palet") or bpy.data.materials.new("palet")
+    return m
+
+def reset():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+def export(path, anim=False):
+    full = os.path.join(OUT, path); os.makedirs(os.path.dirname(full), exist_ok=True)
+    bpy.ops.export_scene.gltf(filepath=full, export_format="GLB", export_yup=True, export_apply=not anim, export_materials="EXPORT", export_animations=anim,
+                              export_animation_mode="ACTIONS", export_force_sampling=True, export_frame_step=2, export_skins=anim, export_optimize_animation_size=True, export_extras=False)
+    tris = sum(len(o.data.loop_triangles) if (o.data.calc_loop_triangles() or True) else 0 for o in bpy.data.objects if o.type == "MESH")
+    print(f"MODEL {path}: {os.path.getsize(full) / 1024:.0f} KB, {tris} segitiga")
+
+def empty(name, loc=(0, 0, 0), parent=None):
+    o = bpy.data.objects.new(name, None); o.location = loc; bpy.context.collection.objects.link(o)
+    if parent: o.parent = parent
+    return o
+
+
+# ---------------------------------------------------------------- karakter
+HEAD, HR = Vector((0, 0, 1.25)), (0.345, 0.325, 0.33)
+BONES = {  # nama: (posisi sendi, induk). Semua tulang tegak, sehingga putar sumbu X = ayun maju-mundur.
+    "hips": ((0, 0, 0.55), None), "spine": ((0, 0, 0.62), "hips"), "head": ((0, 0, 0.98), "spine"), "eyes": ((0, -0.3, 1.27), "head"),
+    "armL": ((0.21, 0, 0.88), "spine"), "foreL": ((0.31, 0, 0.69), "armL"), "armR": ((-0.21, 0, 0.88), "spine"), "foreR": ((-0.31, 0, 0.69), "armR"),
+    "legL": ((0.1, 0, 0.54), "hips"), "shinL": ((0.105, 0, 0.32), "legL"), "legR": ((-0.1, 0, 0.54), "hips"), "shinR": ((-0.105, 0, 0.32), "legR"),
+}
+def blend(a, b, at, half=0.05):
+    """Bobot halus di sendi: di atas `at` milik a, di bawahnya milik b."""
+    def w(p):
+        t = min(1, max(0, (at + half - p.z) / (2 * half))); t = t * t * (3 - 2 * t)
+        return {a: 1 - t, b: t}
+    return w
+
+def character():
+    reset()
+    arm = bpy.data.objects.new("rangka", bpy.data.armatures.new("rangka")); bpy.context.collection.objects.link(arm)
+    bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode="EDIT")
+    for n, (p, parent) in BONES.items():
+        b = arm.data.edit_bones.new(n); b.head = p; b.tail = (p[0], p[1], p[2] + 0.1); b.roll = 0
+        if parent: b.parent = arm.data.edit_bones[parent]
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+    g = Geo(); H = {"head": 1}; E = {"eyes": 1}
+    g.ball(HEAD, HR, SKIN, H, 20, 14)
+    for s in (1, -1):
+        g.ball((s * 0.335, 0.01, 1.22), (0.05, 0.045, 0.065), SKIN, H, 8, 6)
+        g.ball((s * 0.125, -0.295, 1.27), (0.072, 0.034, 0.092), WHITE, E, 12, 8)
+        g.ball((s * 0.118, -0.319, 1.262), (0.047, 0.02, 0.064), DARK, E, 10, 7)
+        g.ball((s * 0.118 + 0.016, -0.336, 1.288), (0.015, 0.008, 0.019), WHITE, E, 6, 4)
+        g.tube([(s * 0.065, -0.312, 1.392), (s * 0.12, -0.3, 1.408), (s * 0.18, -0.27, 1.388)], [0.009, 0.014, 0.008], HAIR, H, 6)
+        g.ball((s * 0.215, -0.247, 1.165), (0.045, 0.02, 0.03), PINK, H, 8, 6, Matrix.Rotation(s * rad(40), 3, "Z"))
+    g.ball((0, -0.325, 1.185), (0.03, 0.028, 0.024), SKIN, H, 8, 6)
+    g.tube([(x, -0.302 + abs(x) * 0.22, 1.108 + x * x * 5) for x in (-0.085, -0.055, 0, 0.055, 0.085)], [0.007, 0.013, 0.016, 0.013, 0.007], DARK, H, 6)
+    S = lambda p: blend("spine", "hips", 0.6, 0.07)(p)
+    prof = [(0.5, 0.15), (0.56, 0.185), (0.66, 0.198), (0.78, 0.192), (0.88, 0.165), (0.95, 0.11), (0.98, 0.075)]
+    ring = lambda z, r: [Vector((r * math.cos(2 * math.pi * i / 14), r * 0.8 * math.sin(2 * math.pi * i / 14), z)) for i in range(14)]
+    g.grid([ring(z, r) for z, r in prof], SHIRT, S, cap0=Vector((0, 0, 0.48)), cap1=Vector((0, 0, 0.99)))
+    g.grid([ring(z, r) for z, r in [(0.44, 0.12), (0.48, 0.175), (0.55, 0.195), (0.585, 0.196)]], PANTS, {"hips": 1}, cap0=Vector((0, 0, 0.42)))
+    g.torus((0, 0, 0.6), 0.185, 0.018, ACCENT, {"hips": 1}, "Z", 14, 5)  # sabuk
+    for s, side in ((1, "L"), (-1, "R")):
+        A = blend(f"arm{side}", f"fore{side}", 0.69, 0.05)
+        pts = [Vector((s * 0.2, 0, 0.9)), Vector((s * 0.245, 0, 0.84)), Vector((s * 0.285, 0, 0.75)), Vector((s * 0.31, 0, 0.69)), Vector((s * 0.335, 0, 0.62)), Vector((s * 0.355, 0, 0.55))]
+        g.tube(pts[:4], [0.05, 0.068, 0.066, 0.063], SHIRT, A, 9); g.tube(pts[2:], [0.045, 0.048, 0.045, 0.042], SKIN, A, 9)
+        g.ball((s * 0.365, -0.005, 0.505), (0.06, 0.062, 0.066), SKIN, {f"fore{side}": 1}, 10, 7)
+        L = blend(f"leg{side}", f"shin{side}", 0.32, 0.05)
+        g.tube([(s * 0.095, 0, 0.55), (s * 0.1, 0, 0.44), (s * 0.103, 0, 0.36), (s * 0.105, 0, 0.32), (s * 0.106, 0, 0.27), (s * 0.107, 0, 0.13)], [0.08, 0.085, 0.078, 0.074, 0.072, 0.066], PANTS, L, 10)
+        g.ball((s * 0.11, -0.04, 0.075), (0.082, 0.135, 0.075), SHOES, {f"shin{side}": 1}, 12, 8)
+        g.ball((s * 0.11, -0.04, 0.03), (0.086, 0.14, 0.03), WHITE, {f"shin{side}": 1}, 12, 6)
+    body = g.object("badan", 60); body.parent = arm
+    mod = body.modifiers.new("rangka", "ARMATURE"); mod.object = arm
+
+    # Bagian yang bisa diganti: satu tulang saja, jadi cukup menempel (tanpa skinning).
+    def attach(name, geo, bone, sharp=50):
+        ob = geo.object(name, sharp); b = arm.data.bones[bone]
+        ob.parent = arm; ob.parent_type = "BONE"; ob.parent_bone = bone
+        ob.matrix_parent_inverse = (arm.matrix_world @ b.matrix_local @ Matrix.Translation((0, b.length, 0))).inverted()
+    front = lambda a: 0.5 + 0.5 * math.cos(a + math.pi / 2)  # 1 di depan, 0 di belakang
+    big = lambda k: tuple(x * k for x in HR)
+    def cap(k=1.07, f=58, b=128): return Geo().shell(HEAD, big(k), lambda a: rad(b + (f - b) * front(a) ** 1.4), HAIR, None, 20, 7)
+    attach("rambut_pendek", cap(), "head")
+    h = cap(1.08, 60, 118)
+    for i, (x, y, z, t) in enumerate([(0, -0.2, 1.52, -22), (-0.13, -0.1, 1.56, -8), (0.13, -0.1, 1.56, -8), (0, 0.02, 1.6, 6), (-0.15, 0.1, 1.53, 25), (0.15, 0.1, 1.53, 25), (0, 0.2, 1.5, 42)]):
+        d = Matrix.Rotation(rad(-t), 3, "X") @ Vector((x * 1.2, 0, 1)); d.normalize(); p = Vector((x, y, z))
+        h.tube([p - d * 0.06, p + d * 0.06, p + d * 0.17], [0.105, 0.075, 0.012], HAIR, None, 8)
+    attach("rambut_jabrik", h, "head")
+    h = Geo().shell(HEAD, big(1.09), lambda a: rad(146 + (56 - 146) * front(a) ** 2.2), HAIR, None, 22, 9)
+    for s in (1, -1): h.ball((s * 0.3, 0.02, 1.06), (0.1, 0.15, 0.14), HAIR, None, 10, 7)
+    attach("rambut_bob", h, "head")
+    h = cap(1.07, 57, 122); h.tube([(0, 0.3, 1.42), (0, 0.42, 1.42), (0, 0.5, 1.28), (0, 0.48, 1.08), (0, 0.42, 0.96)], [0.05, 0.1, 0.115, 0.085, 0.015], HAIR, None, 10); h.torus((0, 0.34, 1.42), 0.06, 0.022, ACCENT, None, "Y", 12, 6)
+    attach("rambut_kuncir", h, "head")
+    h = cap(1.05, 60, 120)
+    for k in range(20):
+        t = math.acos(1 - 1.25 * (k + 0.5) / 20); a = k * 2.39996
+        if front(a) > 0.75 and t > rad(62): continue
+        h.ball(HEAD + Vector((HR[0] * 1.05 * math.sin(t) * math.cos(a), HR[1] * 1.05 * math.sin(t) * math.sin(a), HR[2] * 1.05 * math.cos(t))), 0.115, HAIR, None, 8, 6)
+    attach("rambut_ikal", h, "head")
+
+    h = Geo().shell(HEAD, big(1.17), lambda a: rad(80), ACCENT, None, 20, 6); h.ball((0, 0, 1.638), 0.03, WHITE, None, 8, 6)
+    h.grid([[Vector((math.cos(a) * r, -0.1 + math.sin(a) * r * 1.35, z)) for a in [math.pi + math.pi * i / 10 for i in range(11)]] for r, z in ((0.32, 1.325), (0.37, 1.3), (0.32, 1.295))], ACCENT, None, close=False)
+    attach("topi_pet", h, "head")
+    h = Geo().shell(HEAD, big(1.17), lambda a: rad(82), ACCENT, None, 20, 6); h.torus((0, 0, 1.3), 0.378, 0.047, WHITE, None, "Z", 20, 8, 1.3); h.ball((0, 0, 1.65), 0.075, WHITE, None, 10, 8)
+    attach("topi_kupluk", h, "head")
+    h = Geo().shell(HEAD, big(1.2), lambda a: rad(132 + (62 - 132) * front(a) ** 3), ACCENT, None, 24, 9)
+    h.shell(HEAD, big(1.215), lambda a: rad(60) if abs(math.cos(a)) < 0.33 else rad(4), WHITE, None, 24, 6)
+    h.tube([(math.cos(a) * 0.36, math.sin(a) * 0.37, 1.415) for a in [math.pi * 1.12 + math.pi * 0.76 * i / 8 for i in range(9)]], [0.02] + [0.055] * 7 + [0.02], GLASS, None, 8, 0.5)
+    attach("topi_helm", h, "head")
+    h = Geo(); n = 10
+    h.grid([[Vector((0.21 * k * math.cos(2 * math.pi * i / (n * 2)), 0.21 * k * math.sin(2 * math.pi * i / (n * 2)), 1.53 + (0.17 if up and i % 2 == 0 else 0.07 if up else 0))) for i in range(n * 2)] for k, up in ((0.95, 0), (1.08, 1), (0.98, 1), (0.85, 0))], GOLD)
+    for i in range(5): h.ball((0.215 * math.cos(i * 1.2566 - 1.5708), 0.215 * math.sin(i * 1.2566 - 1.5708), 1.57), 0.025, PINK, None, 6, 5)
+    attach("topi_mahkota", h, "head")
+
+    h = Geo()
+    for s in (1, -1): h.torus((s * 0.125, -0.345, 1.265), 0.088, 0.014, ACCENT, None, "Y", 16, 6); h.tube([(s * 0.21, -0.335, 1.28), (s * 0.33, -0.18, 1.28), (s * 0.355, 0.02, 1.27)], [0.011] * 3, ACCENT, None, 5)
+    h.tube([(-0.038, -0.35, 1.275), (0.038, -0.35, 1.275)], [0.011] * 2, ACCENT, None, 5); attach("aksesori_kacamata", h, "head")
+    h = Geo().torus((0, 0, 0.95), 0.135, 0.055, ACCENT, None, "Z", 16, 8); h.box((0.09, -0.17, 0.82), (0.1, 0.045, 0.22), ACCENT, None, 0.02, Matrix.Rotation(rad(-6), 3, "X")); attach("aksesori_syal", h, "spine")
+    h = Geo().box((0, 0.23, 0.75), (0.28, 0.16, 0.32), ACCENT, None, 0.06); h.box((0, 0.32, 0.69), (0.19, 0.06, 0.14), WHITE, None, 0.025)
+    for s in (1, -1): h.tube([(s * 0.1, 0.17, 0.9), (s * 0.12, 0, 0.955), (s * 0.12, -0.13, 0.88), (s * 0.13, -0.155, 0.74), (s * 0.15, 0, 0.62), (s * 0.12, 0.16, 0.6)], [0.02] * 6, ACCENT, None, 6, 0.6)
+    attach("aksesori_ransel", h, "spine")
+    h = Geo(); cape = [[Vector((x * (1 + r * 0.55), 0.17 + r * 0.16 + (0.03 if abs(x) < 0.1 else 0), 0.93 - r * 0.55)) for x in (-0.18, -0.09, 0, 0.09, 0.18)] for r in (0, 0.33, 0.66, 1)]
+    h.grid(cape, ACCENT, None, close=False); h.grid([[p + Vector((0, 0.015, 0)) for p in r] for r in cape], ACCENT, None, close=False); h.torus((0, 0, 0.945), 0.13, 0.03, GOLD, None, "Z", 14, 6); attach("aksesori_jubah", h, "spine", 80)
+
+    # ---- animasi (30 fps). Angka: derajat (x = maju-mundur, y = putar, z = buka ke samping)
+    sc = bpy.context.scene; sc.render.fps = 30; arm.animation_data_create()
+    for b in arm.pose.bones: b.rotation_mode = "XYZ"
+    def clip(name, keys):
+        act = bpy.data.actions.new(name); act.use_fake_user = True; arm.animation_data.action = act
+        used = {k for _, pose in keys for k in pose}
+        for frame, pose in keys:
+            for b in arm.pose.bones:
+                rot, loc, sca = pose.get(b.name, (0, 0, 0)), pose.get(b.name + ".loc", (0, 0, 0)), pose.get(b.name + ".scale")
+                b.rotation_euler = [rad(x) for x in rot]; b.keyframe_insert("rotation_euler", frame=frame)
+                if b.name == "hips": b.location = (loc[0], loc[1], loc[2]); b.keyframe_insert("location", frame=frame)
+                if b.name == "eyes" and any(k == "eyes.scale" for k in used): b.scale = sca or (1, 1, 1); b.keyframe_insert("scale", frame=frame)
+        act.frame_range = (keys[0][0], keys[-1][0])
+        if name in ("idle", "run", "cheer", "ride", "slide", "jump"): act.use_cyclic = True
+    # lokasi hips dalam sumbu tulang: y = naik, z = maju
+    base = {"armL": (0, 0, 6), "armR": (0, 0, -6)}
+    i0 = {**base, "foreL": (-14, 0, 0), "foreR": (-14, 0, 0)}
+    i1 = {**i0, "hips.loc": (0, -0.014, 0), "spine": (2.5, 0, 0), "head": (-2, 5, 0), "armL": (0, 0, 10), "armR": (0, 0, -10), "legL": (-5, 0, 0), "legR": (-5, 0, 0), "shinL": (10, 0, 0), "shinR": (10, 0, 0)}
+    shut = (1, 0.08, 1)
+    clip("idle", [(0, i0), (24, i1), (44, i0), (48, {**i0, "eyes.scale": shut}), (52, i0), (72, {**i1, "head": (-2, -5, 0)}), (96, i0)])
+    def stride(k):  # k = +1 kaki kiri di depan
+        return {"hips.loc": (0, -0.03, 0), "hips": (6, 8 * k, 0), "spine": (8, -14 * k, 0), "head": (-10, 7 * k, 0), "legL": (-48 if k > 0 else 38, 0, 0), "legR": (38 if k > 0 else -48, 0, 0), "shinL": (18 if k > 0 else 42, 0, 0), "shinR": (42 if k > 0 else 18, 0, 0),
+                "armL": (46 * k, 0, 10), "armR": (-46 * k, 0, -10), "foreL": (-70, 0, 0), "foreR": (-70, 0, 0)}
+    def passing(k):
+        return {"hips.loc": (0, 0.05, 0), "hips": (6, 0, 0), "spine": (8, 0, 0), "head": (-10, 0, 0), "legL": (2 if k > 0 else -36, 0, 0), "legR": (-36 if k > 0 else 2, 0, 0), "shinL": (6 if k > 0 else 78, 0, 0), "shinR": (78 if k > 0 else 6, 0, 0), "armL": (0, 0, 14), "armR": (0, 0, -14), "foreL": (-70, 0, 0), "foreR": (-70, 0, 0)}
+    clip("run", [(0, stride(1)), (4, passing(1)), (8, stride(-1)), (12, passing(-1)), (16, stride(1))])
+    j = {"spine": (6, 0, 0), "head": (-8, 0, 0), "legL": (-58, 0, 6), "shinL": (72, 0, 0), "legR": (14, 0, -6), "shinR": (38, 0, 0), "armL": (-20, 0, 118), "armR": (-20, 0, -118), "foreL": (-22, 0, 0), "foreR": (-22, 0, 0)}
+    clip("jump", [(0, j), (6, {**j, "armL": (-20, 0, 128), "armR": (-20, 0, -128)}), (12, j)])
+    s = {"hips.loc": (0, -0.4, 0), "hips": (-28, 0, 0), "spine": (-16, 0, 0), "head": (34, 0, 0), "legL": (-62, 0, 4), "shinL": (6, 0, 0), "legR": (-42, 0, -4), "shinR": (62, 0, 0), "armL": (52, 0, 28), "armR": (-40, 0, -60), "foreL": (-8, 0, 0), "foreR": (-20, 0, 0)}
+    clip("slide", [(0, s), (6, {**s, "armR": (-46, 0, -70)}), (12, s)])
+    r = {"spine": (16, 0, 0), "head": (-14, 0, 0), "legL": (-74, 0, 14), "legR": (-74, 0, -14), "shinL": (82, 0, 0), "shinR": (82, 0, 0), "armL": (-62, 0, 2), "armR": (-62, 0, -2), "foreL": (-16, 0, 0), "foreR": (-16, 0, 0)}
+    clip("ride", [(0, r), (12, {**r, "hips.loc": (0, 0.008, 0), "spine": (17.5, 0, 0)}), (24, r)])
+    c0 = {"hips.loc": (0, -0.06, 0), "legL": (-24, 0, 4), "legR": (-24, 0, -4), "shinL": (46, 0, 0), "shinR": (46, 0, 0), "spine": (6, 0, 0), "armL": (0, 0, 70), "armR": (0, 0, -70), "foreL": (0, 0, 50), "foreR": (0, 0, -50)}
+    c1 = {"hips.loc": (0, 0.2, 0), "legL": (10, 0, 14), "legR": (10, 0, -14), "shinL": (18, 0, 0), "shinR": (18, 0, 0), "spine": (-6, 0, 0), "head": (-8, 0, 0), "armL": (0, 0, 150), "armR": (0, 0, -150), "foreL": (0, 0, 12), "foreR": (0, 0, -12)}
+    clip("cheer", [(0, c0), (9, c1), (18, c0)])
+    arm.animation_data.action = None
+    for b in arm.pose.bones: b.rotation_euler = (0, 0, 0); b.location = (0, 0, 0); b.scale = (1, 1, 1)
+    export("characters/anak.glb", True)
+
+
+# ---------------------------------------------------------------- kendaraan
+def wheel(name, loc, R, r, parent):
+    g = Geo().torus((0, 0, 0), R, r, DARK, None, "X", 20, 9, 1.15); g.torus((0, 0, 0), R * 0.68, r * 0.38, WHITE, None, "X", 16, 6)
+    for i in range(5): a = 2 * math.pi * i / 5; g.tube([(0, 0, 0), (0, math.cos(a) * R * 0.7, math.sin(a) * R * 0.7)], [0.03, 0.022], METAL, None, 6)
+    g.ball((0, 0, 0), (r * 0.9, 0.06, 0.06), ACCENT, None, 10, 6); o = g.object(name); o.location = loc; o.parent = parent
+
+def moto():
+    """Motor arcade. Titik asal di tanah, di tengah; dudukan pengendara = simpul `dudukan`."""
+    reset(); root = empty("motor")
+    g = Geo()
+    g.tube([(0, 0.62, 0.62), (0, 0.36, 0.64), (0, 0.1, 0.62), (0, -0.16, 0.72), (0, -0.4, 0.74), (0, -0.5, 0.66)], [0.05, 0.13, 0.16, 0.2, 0.17, 0.06], SHIRT, None, 14, 1.1)
+    g.box((0, 0.24, 0.735), (0.27, 0.56, 0.1), DARK, None, 0.045); g.box((0, 0.6, 0.78), (0.2, 0.22, 0.08), SHIRT, None, 0.035, Matrix.Rotation(rad(24), 3, "X"))
+    g.ball((0, 0.01, 0.42), (0.17, 0.25, 0.18), METAL, None, 14, 9)
+    for k in range(3): g.torus((0, 0.01, 0.38 + k * 0.06), 0.235, 0.014, DARK, None, "Z", 14, 5, 1)
+    g.tube([(0, 0.05, 0.4), (0, 0.62, 0.33)], [0.07, 0.055], DARK, None, 8)
+    for s in (1, -1):
+        g.tube([(s * 0.13, -0.1, 0.3), (s * 0.17, 0.2, 0.27), (s * 0.18, 0.5, 0.36), (s * 0.18, 0.76, 0.46)], [0.035, 0.04, 0.055, 0.065], METAL, None, 9); g.ball((s * 0.18, 0.765, 0.462), (0.045, 0.015, 0.045), DARK, None, 8, 6)
+        g.tube([(s * 0.12, 0.02, 0.3), (s * 0.27, 0.02, 0.29)], [0.02, 0.026], DARK, None, 6)
+        g.ball((s * 0.165, -0.2, 0.72), (0.03, 0.14, 0.06), WHITE, None, 10, 6)
+    g.ball((0, 0.71, 0.8), (0.07, 0.035, 0.035), PINK, None, 10, 6)
+    o = g.object("bodi"); o.parent = root
+    wheel("roda_belakang", (0, 0.62, 0.33), 0.25, 0.082, root)
+    fork = empty("setang", (0, -0.5, 0.72), root); f = Geo()
+    for s in (1, -1): f.tube([(s * 0.1, 0.05, 0.16), (s * 0.11, -0.16, -0.39)], [0.03, 0.026], METAL, None, 8); f.tube([(s * 0.05, 0.07, 0.2), (s * 0.2, 0.1, 0.27), (s * 0.33, 0.17, 0.25)], [0.02, 0.02, 0.028], DARK, None, 7); f.ball((s * 0.35, 0.18, 0.25), 0.036, ACCENT, None, 8, 6)
+    f.ball((0, -0.1, 0.13), (0.13, 0.11, 0.12), SHIRT, None, 14, 9); f.ball((0, -0.17, 0.13), (0.095, 0.06, 0.09), GOLD, None, 12, 7); f.box((0, -0.06, 0.3), (0.2, 0.03, 0.18), GLASS, None, 0.012, Matrix.Rotation(rad(-28), 3, "X"))
+    f.shell((0, -0.16, -0.39), (0.13, 0.39, 0.39), lambda a: rad(40), SHIRT, None, 14, 4)
+    o = f.object("setang_bentuk"); o.parent = fork
+    wheel("roda_depan", (0, -0.16, -0.39), 0.25, 0.08, fork); empty("dudukan", (0, 0.22, 0.78), root)
+    export("vehicles/motor.glb")
+
+def plane():
+    """Pesawat gemuk bergaya mainan; pilot terlihat dari luar."""
+    reset(); root = empty("pesawat"); g = Geo()
+    prof = [(-1.28, 0.3, 0), (-1.12, 0.4, 0), (-0.7, 0.47, 0), (-0.2, 0.47, 0.01), (0.4, 0.4, 0.04), (1.0, 0.26, 0.1), (1.5, 0.12, 0.17)]
+    g.grid([[Vector((r * math.cos(2 * math.pi * i / 18), y, z + r * 0.95 * math.sin(2 * math.pi * i / 18))) for i in range(18)] for y, r, z in prof], SHIRT, None, cap0=Vector((0, -1.3, 0)), cap1=Vector((0, 1.56, 0.18)))
+    g.torus((0, -1.26, 0), 0.3, 0.06, WHITE, None, "Y", 18, 7); g.torus((0, 0.12, 0.4), 0.27, 0.055, DARK, None, "Z", 18, 7, 1)
+    g.ball((0, 0.12, 0.36), (0.25, 0.25, 0.05), DARK, None, 14, 6)
+    g.shell((0, -0.16, 0.38), (0.25, 0.1, 0.27), lambda a: rad(88), GLASS, None, 14, 5)
+    def wing(cy, z, span, chord, thick, col, tip):
+        rows = []
+        for k in range(-6, 7):
+            t = k / 6; c = chord * (1 - 0.28 * t * t); q = 0.35 if abs(k) == 6 else 1
+            rows.append([Vector((span * t, cy + c * q * 0.5 * math.cos(a) + 0.08 * t * t, z + 0.07 * abs(t) * span * 0.6 + thick * q * math.sin(a))) for a in [2 * math.pi * i / 12 for i in range(12)]])
+        g.grid(rows[2:11], col, None, cap0=sum(rows[2], Vector()) / 12, cap1=sum(rows[10], Vector()) / 12)
+        g.grid(rows[:3], tip, None, cap0=sum(rows[0], Vector()) / 12); g.grid(rows[10:], tip, None, cap1=sum(rows[12], Vector()) / 12)
+    wing(-0.35, -0.12, 1.75, 0.78, 0.075, WHITE, ACCENT); wing(1.28, 0.17, 0.68, 0.42, 0.045, WHITE, ACCENT)
+    fin = [[Vector((0.045 * math.sin(a) * w, y0 + 0.5 * c * math.cos(a) + 0, z)) for a in [2 * math.pi * i / 10 for i in range(10)]] for z, y0, c, w in ((0.15, 1.2, 0.62, 1), (0.42, 1.3, 0.48, 1), (0.66, 1.4, 0.34, 0.9), (0.73, 1.42, 0.2, 0.5))]
+    g.grid(fin, ACCENT, None, cap1=Vector((0, 1.42, 0.745)))
+    for s in (1, -1): g.tube([(s * 0.25, -0.5, -0.35), (s * 0.36, -0.55, -0.62)], [0.035, 0.03], METAL, None, 7); g.torus((s * 0.38, -0.55, -0.67), 0.1, 0.055, DARK, None, "X", 14, 7)
+    o = g.object("bodi", 50); o.parent = root
+    p = Geo(); p.ball((0, -0.08, 0), (0.12, 0.17, 0.12), GOLD, None, 12, 8)
+    for i in range(3): p.box(Matrix.Rotation(rad(120 * i), 3, "Y") @ Vector((0, -0.03, 0.36)), (0.13, 0.03, 0.56), WOOD, None, 0.012, Matrix.Rotation(rad(120 * i), 3, "Y") @ Matrix.Rotation(rad(18), 3, "Z"))
+    o = p.object("baling"); o.location = (0, -1.34, 0); o.parent = root; empty("dudukan", (0, 0.16, 0.1), root)
+    export("aircraft/pesawat.glb")
+
+
+# ---------------------------------------------------------------- lingkungan (satu objek = satu instancing)
+def environment():
+    reset(); objs = {}
+    def put(name, geo, sharp=45): objs[name] = geo.object(name, sharp)
+    put("pohon", Geo().tube([(0, 0, -0.2), (0, 0, 0.5), (0.04, 0, 1.2)], [0.2, 0.15, 0.12], WOOD, None, 8).ball((0, 0, 1.9), (0.95, 0.95, 0.85), LEAF, None, 12, 8).ball((0.45, -0.25, 2.45), (0.6, 0.6, 0.52), LEAF2, None, 10, 7).ball((-0.5, 0.15, 2.3), (0.55, 0.55, 0.48), LEAF, None, 10, 7))
+    g = Geo().tube([(0, 0, -0.2), (0, 0, 0.7)], [0.17, 0.13], WOOD, None, 8)
+    for z, r, h, c in ((0.5, 0.95, 1.1, LEAF), (1.15, 0.75, 1.0, LEAF2), (1.75, 0.52, 0.95, LEAF)): g.tube([(0, 0, z), (0, 0, z + 0.12), (0, 0, z + h)], [r * 0.9, r, 0.03], c, None, 10)
+    put("cemara", g); put("batu", Geo().ball((0, 0, 0.18), (0.55, 0.45, 0.38), STONE, None, 7, 5).ball((0.42, -0.2, 0.08), (0.28, 0.26, 0.22), STONE, None, 6, 5), 25)
+    put("semak", Geo().ball((0, 0, 0.22), (0.45, 0.4, 0.36), LEAF, None, 9, 6).ball((0.38, 0.05, 0.16), (0.3, 0.3, 0.26), LEAF2, None, 8, 5).ball((-0.35, 0.1, 0.15), 0.26, LEAF2, None, 8, 5))
+    g = Geo().tube([(0, 0, -0.05), (0, 0, 0.3)], [0.018, 0.015], LEAF, None, 5).ball((0, 0, 0.32), (0.05, 0.05, 0.04), GOLD, None, 6, 4)
+    for i in range(5): a = 2 * math.pi * i / 5; g.ball((math.cos(a) * 0.085, math.sin(a) * 0.085, 0.32), (0.055, 0.055, 0.022), PINK, None, 6, 4)
+    put("bunga", g)
+    g = Geo().tube([(0, 0, -0.05), (0, 0, 0.4)], [0.13, 0.11], WHITE, None, 9).shell((0, 0, 0.34), (0.38, 0.38, 0.34), lambda a: rad(92), PINK, None, 14, 5)
+    for a, t in ((0.3, 35), (2.2, 48), (4.0, 40), (5.3, 62), (1.2, 66)): g.ball((0.37 * math.sin(rad(t)) * math.cos(a), 0.37 * math.sin(rad(t)) * math.sin(a), 0.34 + 0.33 * math.cos(rad(t))), (0.06, 0.06, 0.05), WHITE, None, 6, 5)
+    put("jamur", g)
+    put("awan", Geo().ball((0, 0, 0), (1.5, 0.9, 0.7), WHITE, None, 12, 7).ball((1.3, 0.1, -0.1), (0.95, 0.7, 0.52), WHITE, None, 10, 6).ball((-1.25, 0, -0.12), (1.0, 0.7, 0.5), WHITE, None, 10, 6).ball((0.4, 0, 0.5), (0.85, 0.65, 0.5), WHITE, None, 10, 6))
+    star = [Vector(((0.42 if i % 2 == 0 else 0.2) * math.sin(math.pi * i / 5), 0, (0.42 if i % 2 == 0 else 0.2) * math.cos(math.pi * i / 5))) for i in range(10)]
+    g = Geo(); g.grid([[p * 0.93 + Vector((0, -0.05, 0)) for p in star], star, [p * 0.93 + Vector((0, 0.05, 0)) for p in star]], GOLD, None, cap0=Vector((0, -0.14, 0)), cap1=Vector((0, 0.14, 0))); put("bintang", g, 30)
+    g = Geo().torus((0, 0, 0), 2.1, 0.16, GOLD, None, "Y", 28, 8); put("cincin", g)
+    export("environment/taman.glb")
+
+
+character(); moto(); plane(); environment()

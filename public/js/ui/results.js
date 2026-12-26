@@ -10,7 +10,7 @@ const DETAIL = {
   maze: (r) => `${r.team !== undefined ? `Tim ${r.team ? "Biru" : "Merah"} · ` : ""}${r.crystals} kristal · ${r.goals} misi · ${r.out ? `keluar ke-${r.out}` : "belum keluar"}`,
   naga: (r) => `${ROLES[r.role]?.icon ?? ""} ${ROLES[r.role]?.name ?? ""}`,
 };
-export function renderResults(room, uid) {
+export function renderResults(room, uid, again) {
   const list = room.data.results ?? [], top = list[0], solo = list.length === 1, game = room.game;
   $("winner").textContent = !top ? "Permainan selesai!" : solo ? "Permainan selesai!" : top.team !== undefined ? `Tim ${top.team ? "Biru" : "Merah"} menang!` : top.uid === uid ? "Kamu juaranya!" : `${top.name} juaranya!`;
   $("podium").replaceChildren(...[1, 0, 2].filter((i) => list[i]).map((i) => el("div", { class: `step s${i + 1}` },
@@ -33,7 +33,7 @@ export function renderResults(room, uid) {
   }
   const tab = (name) => { $("finalBoard").replaceChildren(...views[name]); for (const b of document.querySelectorAll("#resultTabs button")) b.setAttribute("aria-pressed", String(b.dataset.view === name)); };
   for (const b of document.querySelectorAll("#resultTabs button")) b.onclick = () => tab(b.dataset.view);
-  tab("round");
+  const open = again && document.querySelector('#resultTabs [aria-pressed="true"]')?.dataset.view; tab(open || "round");
   renderHostTools(room);
 }
 export function renderHostTools(room) {

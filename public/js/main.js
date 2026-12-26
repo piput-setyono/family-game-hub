@@ -13,6 +13,7 @@ import { FaceSession } from "./games/face/session.js";
 import { NagaSession } from "./games/naga/session.js";
 import { openBank, bankCounts } from "./games/face/bank.js";
 import { CHARACTER_IDS, ROOM } from "./shared/config.js";
+import { QUALITY, savedQuality, saveQuality } from "./core/performance-manager.js";
 import * as audio from "./audio/audio.js";
 
 const store = {
@@ -23,7 +24,8 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const randomName = () => `${pick(["Rubah", "Panda", "Naga", "Tupai", "Elang", "Koala", "Beruang", "Lumba"])} ${pick(["Kilat", "Ceria", "Turbo", "Pelangi", "Bintang", "Roket", "Awan"])}`.slice(0, ROOM.NAME_MAX);
 const loadMaze = () => import("./games/maze/session.js"); // Three.js hanya diunduh bila dimainkan
 
-let room = null, session = null, bank = null, char = store.get("char");
+const loadPark = () => import("./games/taman/session.js"); // begitu juga dunia 3D
+let room = null, session = null, park = null, bank = null, char = store.get("char");
 if (!CHARACTER_IDS.includes(char)) char = pick(CHARACTER_IDS);
 
 // ---- Beranda, profil, peringkat -------------------------------------------------
@@ -39,7 +41,7 @@ $("roomCode").onkeydown = (e) => { if (e.key === "Enter") $("joinRoom").click();
 $("roomCode").value = (new URLSearchParams(location.search).get("room") ?? "").toUpperCase().slice(0, ROOM.CODE_LENGTH);
 document.fonts.ready.then(drawCovers);
 
-const PAGES = { home: () => {}, ranks: () => openBoard(), profile: openProfile };
+const PAGES = { home: () => {}, ranks: () => openBoard(), profile: () => { $("gfx").value = savedQuality(); openProfile(); } };
 function go(page) { show(page); PAGES[page](); for (const b of document.querySelectorAll("#nav [data-go]")) b.setAttribute("aria-current", b.dataset.go === page ? "page" : "false"); }
 for (const b of document.querySelectorAll("[data-go]")) b.onclick = () => { audio.play("tap"); go(b.dataset.go); };
 
@@ -52,6 +54,17 @@ $("joinRoom").onclick = (e) => busy(e.currentTarget, async () => {
   if (code.length !== ROOM.CODE_LENGTH) return toast(`Kode room terdiri dari ${ROOM.CODE_LENGTH} huruf/angka.`);
   enter((await call("joinRoom", { ...profile(), code })).code);
 });
+
+// ---- Taman 3D -----------------------------------------------------------------
+async function openPark() {
+  closePark(); const { ParkSession } = await loadPark(); park = new ParkSession(); await park.open();
+}
+function closePark() { park?.destroy(); park = null; }
+$("openPark").onclick = (e) => { audio.play("tap"); busy(e.currentTarget, openPark); };
+$("w3Retry").onclick = (e) => busy(e.currentTarget, openPark);
+$("w3Back").onclick = () => { closePark(); go("home"); };
+$("gfx").replaceChildren(...Object.entries(QUALITY).map(([v, q]) => new Option(q.name, v)));
+$("gfx").onchange = () => { saveQuality($("gfx").value); audio.play("tap"); };
 
 // ---- Room --------------------------------------------------------------------
 function enter(code) {
@@ -88,7 +101,7 @@ function onRoom(key) {
     if (!room.playing) { lobby(); $("lobbyHint").textContent = "Permainan sedang berlangsung. Kamu ikut ronde berikutnya!"; return; }
     if (session?.round !== meta.round) beginGame(); else session.update?.(key);
   } else if (meta.status === "finished" && results) {
-    if (document.body.dataset.screen !== "results") { endGame(); call("recordResult", { code: room.code }).catch((e) => console.warn("profil", e.message)); renderResults(room, uid); show("results"); confetti($("confetti")); audio.play("mission"); } else if (key === "runs") renderResults(room, uid); else renderHostTools(room);
+    if (document.body.dataset.screen !== "results") { endGame(); call("recordResult", { code: room.code }).catch((e) => console.warn("profil", e.message)); renderResults(room, uid); show("results"); confetti($("confetti")); audio.play("mission"); } else if (key === "runs" || key === "session") renderResults(room, uid, true); // data ini bisa tiba setelah layar hasil tampil else renderHostTools(room);
   }
 }
 async function beginGame() {
@@ -149,7 +162,7 @@ $("controls").dataset.steer = store.get("steer") === "buttons" ? "buttons" : "st
 $("steerMode").onclick = () => { const m = $("controls").dataset.steer === "stick" ? "buttons" : "stick"; store.set("steer", m); session?.controls ? session.controls.setMode(m) : ($("controls").dataset.steer = m); };
 
 document.addEventListener("pointerdown", () => {
-  audio.unlock(); session?.resumeAudio?.();
+  audio.unlock(); session?.resumeAudio?.(); park?.resumeAudio();
   // Layar penuh + kunci landscape (Android). iPhone tidak mendukungnya; di sana tampil layar "putar HP".
   if (["game", "maze"].includes(document.body.dataset.screen) && matchMedia("(pointer: coarse)").matches && !document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).then(() => screen.orientation?.lock?.("landscape")).catch(() => {});
 }, { capture: true });
@@ -168,4 +181,4 @@ async function boot() {
   document.body.classList.remove("reconnect");
 }
 boot();
-if (isEmulator) window.__fk = { get room() { return room; }, get race() { return session; }, serverNow }; // hanya untuk uji otomatis
+if (isEmulator) window.__fk = { get room() { return room; }, get race() { return session; }, get park() { return park; }, serverNow }; // hanya untuk uji otomatis

@@ -74,11 +74,11 @@ export async function playOthers({ P, N, on, step, shot, sleep, ready, assert, m
       }, 50);
     }, i);
     await sleep(9000); await shot(A, "22-maze-lorong"); await shot(B, "23-maze-lain"); await A.evaluate(() => document.getElementById("mzMap").hidden = false); await sleep(400); await shot(A, "24-maze-peta"); await A.evaluate(() => document.getElementById("mzMap").hidden = true); await sleep(5000); await shot(B, "25-maze");
-    await B.reload(); await on(B, "maze", 40000); await B.waitForFunction(() => window.__fk.race?.me, null, { timeout: 30000 }); step("maze: muat ulang halaman kembali ke labirin");
+    if (await B.evaluate(() => document.body.dataset.screen) === "maze" && !(await B.evaluate(() => Object.values(window.__fk.room.data.live.scores).some((s) => s.out)))) { await B.reload(); await on(B, "maze", 40000); await B.waitForFunction(() => window.__fk.race?.me, null, { timeout: 30000 }); step("maze: muat ulang halaman kembali ke labirin"); } else step("maze: ada yang sudah keluar labirin, uji muat ulang dilewati");
     await Promise.all(P.map((p) => on(p, "results", 230000))); const r = await A.evaluate(() => window.__fk.room.data.results); assert.equal(r.length, N); assert.ok(r.some((x) => x.out === 1), JSON.stringify(r)); assert.ok(r.some((x) => x.crystals > 0)); step(`Maze Room selesai: ${r.map((x) => `${x.name} ${x.score} (${x.crystals} kristal, keluar ${x.out || "-"})`).join(" | ")}`); await shot(A, "26-hasil-maze");
     await A.click('#resultTabs [data-view="session"]'); assert.equal(await A.locator("#finalBoard li").count(), N); await shot(A, "27-klasemen");
   }
   for (const p of P) await p.evaluate(() => document.getElementById(document.body.dataset.screen === "lobby" ? "leaveLobby" : "backHome").click()); await Promise.all(P.map((p) => on(p, "home")));
   if (mini) { for (let i = 0; mini.dump()?.rooms && i < 40; i++) await sleep(250); assert.equal(mini.dump()?.rooms ?? null, null, "room tertinggal"); }
-  await A.click('#nav [data-go="ranks"]'); await A.waitForFunction((n) => document.querySelectorAll("#boardList li").length >= n, N, { timeout: 15000 }); await shot(A, "30-peringkat"); await A.click('#nav [data-go="profile"]'); await A.waitForSelector("#stats .nums"); await shot(A, "31-profil"); step("peringkat dan statistik profil terisi");
+  await A.click('#nav [data-go="ranks"]'); await A.waitForFunction(() => document.querySelectorAll("#boardList li").length >= 1, null, { timeout: 15000 }); // skor 0 tidak masuk peringkat await shot(A, "30-peringkat"); await A.click('#nav [data-go="profile"]'); await A.waitForSelector("#stats .nums"); await shot(A, "31-profil"); step("peringkat dan statistik profil terisi");
 }

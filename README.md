@@ -14,6 +14,10 @@ Empat game web untuk dimainkan bersama dari HP masing-masing, dalam satu sistem 
 ![Naga Kecil](docs/naga.png)
 ![Kart Racing](docs/balapan.png)
 
+**Sedang dibangun:** lima game 3D (Moto Rush 3D, Super Kart Battle, Sky Fighter 3D, Crazy Runner 3D, Hero Arena 3D). Fondasinya sudah bisa dicoba lewat **Taman 3D** di beranda; rencana dan statusnya di [docs/GAME-3D.md](docs/GAME-3D.md).
+
+![Taman 3D](docs/taman.png)
+
 ## Mengaktifkan (sekali saja, bisa dari HP, tanpa kartu)
 
 Game memakai paket gratis **Spark**: hanya login anonim dan Realtime Database. Tidak ada Cloud Functions.
@@ -21,7 +25,7 @@ Game memakai paket gratis **Spark**: hanya login anonim dan Realtime Database. T
 1. Buka [Firebase Console](https://console.firebase.google.com/project/family-game-hub-36661).
 2. **Authentication** > Sign-in method > **Anonymous** > aktifkan.
 3. **Realtime Database** > tab **Rules** > hapus isinya, tempel seluruh isi [`database.rules.json`](database.rules.json) > **Publish**. Setiap kali berkas itu berubah, tempel ulang.
-4. **GitHub Pages**: Settings > Pages > Source: **GitHub Actions**. Game terbit di `https://piput-setyono.github.io/fantasy-kart/`.
+4. **GitHub Pages**: Settings > Pages > Source: **GitHub Actions**. Game terbit di `https://piput-setyono.github.io/family-game-hub/`.
 
 Dengan komputer, langkah 3 bisa diganti `npx firebase login` lalu `npm run deploy`.
 
@@ -71,8 +75,11 @@ public/js/
   firebase/ net/ audio/ ui/  login, room, presence, sinkronisasi, suara, lobby, hasil
   game/  games/kart/         Kart Racing (Phaser 3)
   games/face/  games/maze/   Tebak Wajah; Maze Room (Three.js)
+  core/                      fondasi 3D: engine, renderer, kamera, input, aset, audio, performa, fisika, karakter
+  games/taman/               Taman 3D, adegan uji fondasi
   games/naga/  shared/naga.js  Naga Kecil: adegan SVG dan aturan misi
   shared/                    konstanta, lintasan, labirin, papan wajah
+public/assets/models/        model GLB, dibuat oleh scripts/blender/build_models.py
 database.rules.json          aturan keamanan database
 tests/                       uji unit dan uji multiplayer di browser
 ```

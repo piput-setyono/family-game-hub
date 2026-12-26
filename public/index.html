@@ -37,6 +37,11 @@
       <article class="gcard m"><canvas id="coverMaze" width="640" height="400" aria-hidden="true"></canvas><h2>Maze Room</h2><p>Labirin 3D penuh kristal, jebakan, dan pintu rahasia. 1-8 pemain.</p><button class="btn go" data-create="maze" type="button">Buat room</button></article>
       <article class="gcard n"><canvas id="coverNaga" width="640" height="400" aria-hidden="true"></canvas><h2>Naga Kecil</h2><p>Kerja sama tiga misi untuk mengantar naga pulang. 1-6 pemain.</p><button class="btn go" data-create="naga" type="button">Buat room</button></article>
     </div>
+    <div class="panel new3d">
+      <div><h2>Taman 3D</h2><p>Coba dunia 3D yang baru: jalan, naik motor, terbang, dan atur gaya karaktermu.</p></div>
+      <button id="openPark" class="btn go" type="button">Coba Taman 3D</button>
+      <p class="hint left"><b>Sedang dibuat:</b> Moto Rush 3D, Super Kart Battle, Sky Fighter 3D, Crazy Runner 3D, Hero Arena 3D.</p>
+    </div>
     <p class="rejoin">Menyambungkan lagi ke room-mu…</p>
   </section>
 
@@ -55,6 +60,8 @@
         <p class="hint left">Jangan pakai nama lengkap. Nama ini terlihat di peringkat.</p>
         <p class="label">Pilih karakter</p>
         <div id="homeChars" class="chars"></div>
+        <label for="gfx">Grafis game 3D</label>
+        <select id="gfx"></select>
       </div>
       <div class="panel" id="stats"></div>
     </div>
@@ -171,6 +178,15 @@
     <header><button id="nagaExit" class="round sm" type="button" aria-label="Tahan untuk keluar">✕</button><h2 id="nagaTitle"></h2><span id="nagaDots" aria-hidden="true"><i></i><i></i><i></i></span><b id="nagaTime">0:00</b><button id="nagaSay" class="round sm" type="button" aria-label="Ulangi petunjuk">💬</button><button class="round sm" data-mute type="button">🔊</button></header>
     <div id="nagaStage"></div>
     <div id="nagaPanel" aria-live="polite"></div>
+  </section>
+  <section id="world3d" class="screen" hidden>
+    <div id="w3View"></div>
+    <header><button id="w3Back" class="round sm" type="button" aria-label="Kembali ke beranda">✕</button><b id="w3Score" class="chip3d"></b><span class="grow"></span><b id="w3Fps" class="chip3d"></b><button id="w3Quality" class="chip3d" type="button" aria-label="Ganti tingkat grafis"></button><button class="round sm" data-mute type="button">🔊</button></header>
+    <nav id="w3Modes" aria-label="Cara bermain"></nav>
+    <p id="w3Tip"></p>
+    <div id="w3Style" class="panel" hidden><div id="w3Rows"></div><button id="w3Random" class="btn alt sm" type="button">Acak gaya</button></div>
+    <div id="w3Load"><b>Menyiapkan Taman 3D…</b><i><i id="w3Bar"></i></i></div>
+    <div id="w3Error" class="panel" hidden><p id="w3ErrorText"></p><button id="w3Retry" class="btn go" type="button">Coba lagi</button></div>
   </section>
   <section id="results" class="screen" hidden>
     <div id="confetti" aria-hidden="true"></div>
