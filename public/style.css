@@ -295,3 +295,4 @@ dialog{max-width:min(94vw,520px);max-height:92dvh;overflow:auto}
 @media (orientation:landscape){#w3Modes{top:var(--st)}#w3Tip{top:calc(var(--st) + 62px)}.look3d{inset:60px 0 0}#w3Style{left:auto;top:calc(var(--st) + 60px);width:340px;margin:0;max-height:none}}
 @media (orientation:landscape) and (max-width:760px){#w3Modes button{min-width:48px;padding:3px 4px}#w3Fps{display:none}}
 @media (max-width:420px){.key3d{width:58px;height:58px}.key3d.big{width:74px;height:74px}.keys3d{gap:9px}}
+.chip3d:empty,#w3Modes:empty,#w3Tip:empty{display:none!important}
