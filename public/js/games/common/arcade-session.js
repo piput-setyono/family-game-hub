@@ -14,7 +14,7 @@ export class ArcadeSession extends Session3D {
   hud(now) {
     const rows = this.rows(), team = rows.some((r) => r.team !== undefined), left = Math.ceil((this.race.endAt - Math.max(now, this.race.startAt)) / 1000), T = [0, 1].map((t) => rows.filter((r) => r.team === t).reduce((a, r) => a + r.score, 0)); this.time(mmss(Math.max(0, left) * 1000), left <= 15);
     if (left !== this.leftWas) { if (left <= 5 && left > 0 && this.leftWas) this.engine?.audio.play("count"); if (left === 0 && this.leftWas === 1) { this.msg("Waktu habis!", 2500, true); this.engine?.audio.play("finish"); } this.leftWas = left; }
-    rows.sort((a, b) => (team ? T[b.team] - T[a.team] || a.team - b.team : 0) || (this.survive ? (b.out ?? Infinity) - (a.out ?? Infinity) || 0 : 0) || b.score - a.score); const me = rows.find((r) => r.me); this.board(rows.map((r) => ({ ...r, note: r.out ? "💤" : this.survive && r.hp !== undefined ? `❤️${r.hp}` : String(r.score) })));
+    rows.sort((a, b) => (team ? T[b.team] - T[a.team] || a.team - b.team : 0) || (this.survive ? (b.out ?? Infinity) - (a.out ?? Infinity) || 0 : 0) || b.score - a.score); const me = rows.find((r) => r.me); this.board(rows.map((r) => ({ ...r, note: r.out ? "💤" : this.survive && r.hp !== undefined ? `❤️${r.hp}` : this.survive ? "🏃" : String(r.score) })));
     $("r3Place").textContent = me?.score ?? 0; $("r3Info").textContent = team ? T.map((v, i) => `${TEAM_NAMES[i]} ${v}`).join("  ·  ") : this.info?.(rows) ?? ""; this.stat?.(me, rows);
   }
 }

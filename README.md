@@ -1,6 +1,6 @@
 # Family Game Hub
 
-Lima game web untuk dimainkan bersama dari HP masing-masing, dalam satu sistem room:
+Sembilan game web untuk dimainkan bersama dari HP masing-masing, dalam satu sistem room:
 
 | Game | Pemain | Isi |
 |---|---|---|
@@ -9,15 +9,23 @@ Lima game web untuk dimainkan bersama dari HP masing-masing, dalam satu sistem r
 | **Maze Room** | 1-8 | Labirin 3D sudut pandang orang pertama: item, jebakan, pintu rahasia, empat mode |
 | **Naga Kecil** | 1-6 | Kerja sama usia campuran (sekitar 4-9 tahun): tiga misi beranimasi, waktu tim dicatat |
 | **Moto Rush 3D** | 1-6 | Balap motor 3D: tikungan, tanjakan, papan lompat, pemacu, tiga trek |
+| **Super Kart Battle** | 1-6 | Balap kart 3D: drift, item, jalan pintas, rintangan bergerak |
+| **Sky Fighter 3D** | 1-6 | Pesawat mainan: bintang, cincin, dan drone. Mode Tim dan Bertahan |
+| **Crazy Runner 3D** | 1-8 | Lomba lari rintangan dengan tiga kesulitan, atau Eliminasi di ubin runtuh |
+| **Hero Arena 3D** | 1-8 | Rebutan bintang, zona bonus, tiga kemampuan. Mode Bebas dan Tim |
 
 ![Tebak Wajah](docs/tebak-wajah.png)
 ![Maze Room](docs/maze.png)
 ![Naga Kecil](docs/naga.png)
 ![Kart Racing](docs/balapan.png)
 
-**Sedang dibangun:** empat game 3D berikutnya (Super Kart Battle, Sky Fighter 3D, Crazy Runner 3D, Hero Arena 3D). Fondasinya sudah bisa dicoba lewat **Taman 3D** di beranda; rencana dan statusnya di [docs/GAME-3D.md](docs/GAME-3D.md).
+Cara kerja game 3D dijelaskan di [docs/GAME-3D.md](docs/GAME-3D.md).
 
 ![Moto Rush 3D](docs/moto.png)
+![Super Kart Battle](docs/superkart.png)
+![Sky Fighter 3D](docs/sky.png)
+![Crazy Runner 3D](docs/runner.png)
+![Hero Arena 3D](docs/arena.png)
 ![Taman 3D](docs/taman.png)
 
 ## Mengaktifkan (sekali saja, bisa dari HP, tanpa kartu)

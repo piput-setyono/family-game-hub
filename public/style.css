@@ -329,3 +329,5 @@ body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webki
 
 .key3d.lit{background:var(--yellow)!important;animation:nudge .5s ease-in-out infinite alternate}#r3Info{color:#fff;font-weight:900;text-align:center;text-shadow:0 2px 4px #0009;font-size:.95rem}#r3Info:empty{display:none}#r3Map[hidden],#r3Dash[hidden],#r3Assist[hidden]{display:none}
 @media (max-width:900px) and (orientation:landscape){[data-game=superkart] .key3d{width:58px;height:58px}[data-game=superkart] .key3d.big{width:78px;height:78px}[data-game=superkart] .keys3d{gap:8px}}
+.rideicon{font-style:normal;font-size:2.4rem;line-height:1.35}@media (orientation:landscape){.games .new3d{grid-column:span 2}}
+@media (orientation:landscape) and (max-height:480px){.rideicon{font-size:1.9rem}}

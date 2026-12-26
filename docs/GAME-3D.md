@@ -5,8 +5,8 @@
 | 1. Fondasi | Engine 3D bersama, aset Blender, Taman 3D sebagai adegan uji | Selesai; HP fisik belum diuji |
 | 2. Multiplayer Core | Room, host, presence, reconnect, gaya karakter di room, sinkron posisi 3D sekitar 8x per detik dengan interpolasi, aturan database | Selesai |
 | 3. Moto Rush 3D | Tiga trek, checkpoint, lompatan, pemacu, bantuan mengemudi, peringkat, rekor | Selesai; HP fisik belum diuji |
-| 4. Empat game berikutnya | Super Kart Battle, Sky Fighter 3D, Crazy Runner 3D, Hero Arena 3D | Belum dimulai |
-| 5. Finalisasi | Integrasi, uji HP, optimasi, dokumentasi | Belum dimulai |
+| 4. Empat game berikutnya | Super Kart Battle, Sky Fighter 3D, Crazy Runner 3D, Hero Arena 3D | Selesai; HP fisik belum diuji |
+| 5. Finalisasi | Integrasi, optimasi, dokumentasi | Selesai; tersisa uji di HP dan tablet fisik |
 
 ## Letak berkas dibanding struktur acuan
 Folder situs tetap `public/`, karena game yang sudah berjalan, uji, dan alur penerbitan memakainya.
@@ -35,6 +35,7 @@ Sebuah adegan adalah kelas dengan `load(progress)`, `step(dt)` (tetap 60x per de
 | `players/$uid/ride` | Kendaraan yang dipilih (`shared/rides.js`) | Pemain itu |
 | `p3/$uid` | x, y, z, arah, laju; dalam meter | Pemain itu; lompatan jauh ditolak |
 | `live/scores/$uid` | Kemajuan (gerbang, putaran terbaik, waktu finis) | HP pemain itu, hanya saat ada kejadian |
+| `live/*` (bintang, item, dorongan) | Benda bersama: siapa yang mengambil dan kapan; lewat transaksi, jadi satu benda untuk satu pemain | Pemain di room |
 | `records/$game/$kunci` | Rekor waktu | Siapa pun yang login, hanya bila lebih cepat |
 
 Aturan database sudah mencakup kelima game (`moto`, `superkart`, `sky`, `runner`, `arena`). Tanpa server tepercaya, pemain yang paham pemrograman tetap bisa memalsukan waktunya; ini bukan sistem server-authoritative.

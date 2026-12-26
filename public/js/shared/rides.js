@@ -15,5 +15,10 @@ export const RIDES = {
     { name: "Jet", tag: "Paling kencang", part: "tipe_jet", top: 1.08, turn: 0.95, climb: 0.95 },
     { name: "Apung", tag: "Cepat naik turun", part: "tipe_apung", top: 1, turn: 1, climb: 1.25 },
   ] },
+  arena: { title: "Pilih kemampuanmu", items: [
+    { name: "Kilat", tag: "Melesat dan menabrak", part: "kilat", icon: "⚡", cool: 4 },
+    { name: "Magnet", tag: "Menarik bintang", part: "magnet", icon: "🧲", cool: 9 },
+    { name: "Dorong", tag: "Mementalkan lawan", part: "dorong", icon: "💥", cool: 6 },
+  ] },
 };
 export const rideOf = (game, v) => { const list = RIDES[game].items, i = Number(v); return list[Number.isInteger(i) && i >= 0 && i < list.length ? i : 0]; };

@@ -25,6 +25,16 @@ const GUIDES = {
     { i: ["🦊"], t: "Penjelajah", d: "Pilih gambar yang disebut Pemandu." },
     { i: ["🦉"], t: "Pemandu", d: "Lihat petunjuk rahasia, lalu ucapkan ke teman." },
     { i: ["🤝", "🐲"], t: "Kerja sama", d: "Selesaikan tiga misi untuk mengantar naga pulang." }],
+  runner: [
+    { i: ["🕹️"], t: "Lari", d: "Geser joystick untuk berlari." },
+    { i: ["⬆️", "🛝"], t: "Lompat dan luncur", d: "Lompati lubang dan batang merah. Luncur di bawah palang rendah." },
+    { i: ["🚩"], t: "Titik simpan", d: "Kalau jatuh, kamu kembali ke bendera terakhir." },
+    { i: ["🏁", "🧊"], t: "Menang", d: "Finis lebih dulu. Di mode Eliminasi, jangan sampai jatuh!" }],
+  arena: [
+    { i: ["🕹️", "⬆️"], t: "Bergerak", d: "Joystick untuk berlari, Lompat untuk naik." },
+    { i: ["⭐", "🌟"], t: "Bintang", d: "Rebut bintang. Bintang besar nilainya tiga kali." },
+    { i: ["🔵"], t: "Zona bonus", d: "Berdiri di lingkaran biru untuk menambah poin." },
+    { i: ["⚡", "💥"], t: "Kemampuan", d: "Tekan tombol kemampuan bila menyala. Yang terpental kehilangan poin." }],
   sky: [
     { i: ["🕹️"], t: "Terbang", d: "Geser joystick. Pesawat maju sendiri dan tidak bisa jatuh." },
     { i: ["⭐", "⭕"], t: "Kumpulkan", d: "Ambil bintang dan lewati cincin emas." },

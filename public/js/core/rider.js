@@ -10,7 +10,7 @@ export const SLOT_COLORS = ["#ff5a4d", "#2fb9e6", "#ffd23f", "#3ecf7a", "#a583f2
 /** Menampilkan satu tipe kendaraan (bagian bernama tipe_*). */
 export const showType = (root, part) => root.traverse((o) => { if (o.name.startsWith("tipe_")) o.visible = o.name === part; });
 
-function nameTag(text, color) {
+export function nameTag(text, color) {
   const cv = document.createElement("canvas"); cv.width = 256; cv.height = 64; const c = cv.getContext("2d"); c.font = "900 34px Nunito, sans-serif"; const w = Math.min(248, c.measureText(text).width + 34);
   c.fillStyle = "#0d1b4ce6"; c.beginPath(); c.roundRect(128 - w / 2, 6, w, 50, 22); c.fill(); c.lineWidth = 5; c.strokeStyle = color; c.stroke(); c.fillStyle = "#fff"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(text, 128, 33, 224);
   const map = new CanvasTexture(cv); map.colorSpace = SRGBColorSpace; const s = new Sprite(new SpriteMaterial({ map, depthWrite: false, fog: false })); s.scale.set(2.2, 0.55, 1); s.position.y = 2.35; return s;

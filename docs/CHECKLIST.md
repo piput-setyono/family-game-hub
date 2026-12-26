@@ -59,3 +59,11 @@
 - [x] Pemain baru dari tautan undangan: nama dan karakter diatur sekali lalu masuk room; panduan muncul sebelum tiap game baru dan tertutup saat permainan dimulai (E2E)
 - [x] Motor yang menabrak pagar atau papan miring dari arah mana pun jalan lagi dalam 1,6 detik (uji unit); tombol Gas tetap hidup saat sistem menyela sentuhan (E2E)
 - [ ] Kaca pembesar Safari dicegah lewat kode; perlu dipastikan di iPad asli
+
+## Tahap 4: Super Kart, Sky Fighter, Crazy Runner, Hero Arena
+
+- [x] Tiap game dimainkan 3 pemain di browser terpisah dari lobby sampai hasil, di semua mode; hasil sama di semua HP (E2E)
+- [x] Satu bintang, item, atau drone hanya didapat satu pemain (E2E)
+- [x] Crazy Runner: ketiga lintasan bisa diselesaikan lewat fisika asli (uji unit); yang jatuh kembali ke bendera terakhir (E2E)
+- [x] Hero Arena: Dorong mementalkan lawan di HP lain; bintang dan zona selalu bisa dicapai (E2E dan uji unit)
+- [ ] Belum diuji: FPS dan kenyamanan kontrol di HP dan tablet fisik, serta room 7-8 pemain

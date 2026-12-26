@@ -8,6 +8,8 @@ import { portrait } from "../game/kart-art.js";
 const raceText = (r) => `${r.ms ? "Finis" : `Belum finis, ${Math.round((100 * r.gates) / r.total)}%`}${r.lap ? ` · putaran terbaik ${clockText(r.lap, true)}` : ""}`;
 const mark = (r) => (r.team !== undefined ? `Tim ${r.team ? "Biru" : "Merah"} · ` : r.alive ? "Bertahan sampai akhir · " : r.lasted !== undefined ? `Bertahan ${clockText(r.lasted)} · ` : "");
 const DETAIL = {
+  runner: (r) => (r.total ? raceText(r) : mark(r).replace(" · ", "")),
+  arena: (r) => `${mark(r)}${r.stars} bintang · ${r.zone * 2} poin zona`,
   sky: (r) => `${mark(r)}${r.stars} bintang · ${r.rings} cincin · ${r.drones} drone`,
   kart: (r) => `${r.coins} koin · ${r.gems} kristal · ${r.laps} putaran${r.mission ? " · misi ✓" : ""}`,
   face: (r) => `${r.correct} jawaban benar · ${r.fast} kali tercepat`,
@@ -28,7 +30,7 @@ export function renderResults(room, uid, again) {
   const race = GAMES[game].d3 ? room.data.runs?.[`r${room.data.meta.round}`] : null; if (race?.record) $("winner").textContent = "Rekor baru!";
   const session = Object.entries(room.data.session ?? {}).map(([id, s]) => ({ id, ...s })).sort((a, b) => b.points - a.points || b.wins - a.wins);
   const views = {
-    round: list.map((r) => el("li", { class: r.uid === uid ? "me" : "" }, el("em", { textContent: r.rank }), el("b", { textContent: r.name }), el("small", { textContent: `${DETAIL[game](r)}${r.pts ? ` · +${r.pts} poin` : ""}` }), el("strong", { textContent: r.gates !== undefined ? (r.ms ? clockText(r.ms, true) : "–") : r.score }))),
+    round: list.map((r) => el("li", { class: r.uid === uid ? "me" : "" }, el("em", { textContent: r.rank }), el("b", { textContent: r.name }), el("small", { textContent: `${DETAIL[game](r)}${r.pts ? ` · +${r.pts} poin` : ""}` }), el("strong", { textContent: r.total ? (r.ms ? clockText(r.ms, true) : "–") : r.lasted !== undefined || r.alive ? (r.alive ? "🏆" : clockText(r.lasted)) : r.score }))),
     session: session.map((s, i) => el("li", { class: s.id === uid ? "me" : "" }, el("em", { textContent: i + 1 }), el("b", { textContent: s.name }), el("small", { textContent: `${s.wins} menang dari ${s.games} main · ${Object.keys(s.by ?? {}).map((g) => GAMES[g].name).join(", ")}` }), el("strong", { textContent: s.points }))),
   };
   if (run) {

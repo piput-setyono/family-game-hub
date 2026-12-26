@@ -16,9 +16,9 @@ export async function openBoard(game = tab) {
     if (tab !== game) return;
     $("boardList").replaceChildren(...rows.map((r, i) => el("li", { class: r.me ? "me" : "" }, el("em", { textContent: i + 1 }), el("img", { src: portrait(r.char, { head: true, px: 64 }), alt: "" }), el("b", { textContent: r.name }),
       el("small", { textContent: `${r.wins} menang · ${r.games} main${r.best !== null ? ` · skor terbaik ${r.best}` : ""}` }), el("strong", { textContent: r.points }))));
-    if (OPTIONS[game]?.track) {
+    if (OPTIONS[game]?.track || game === "runner") {
       const { records } = await call("getRecords", { game }); if (tab !== game) return; const opt = OPTIONS[game];
-      $("recordList").replaceChildren(...Object.entries(records).filter(([k]) => opt.track.choices[k.split("-")[0]]).map(([k, r]) => { const [t, n] = k.split("-"); return el("li", {}, el("b", { textContent: `Rekor ${opt.track.choices[t]}, ${n} putaran` }), el("small", { textContent: r.names }), el("strong", { textContent: clockText(r.ms, true) })); }));
+      $("recordList").replaceChildren(...Object.entries(records).filter(([k]) => (opt.track ?? opt.level).choices[k.split("-")[0]]).map(([k, r]) => { const [t, n] = k.split("-"); return el("li", {}, el("b", { textContent: `Rekor ${(opt.track ?? opt.level).choices[t]}${n ? `, ${n} putaran` : ""}` }), el("small", { textContent: r.names }), el("strong", { textContent: clockText(r.ms, true) })); }));
     }
     if (game === "naga") {
       const { records } = await call("getRecords", {}); if (tab !== game) return;
