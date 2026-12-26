@@ -6,7 +6,9 @@ import { show3d } from "./avatar-view.js";
 import { portrait } from "../game/kart-art.js";
 
 const raceText = (r) => `${r.ms ? "Finis" : `Belum finis, ${Math.round((100 * r.gates) / r.total)}%`}${r.lap ? ` · putaran terbaik ${clockText(r.lap, true)}` : ""}`;
+const mark = (r) => (r.team !== undefined ? `Tim ${r.team ? "Biru" : "Merah"} · ` : r.alive ? "Bertahan sampai akhir · " : r.lasted !== undefined ? `Bertahan ${clockText(r.lasted)} · ` : "");
 const DETAIL = {
+  sky: (r) => `${mark(r)}${r.stars} bintang · ${r.rings} cincin · ${r.drones} drone`,
   kart: (r) => `${r.coins} koin · ${r.gems} kristal · ${r.laps} putaran${r.mission ? " · misi ✓" : ""}`,
   face: (r) => `${r.correct} jawaban benar · ${r.fast} kali tercepat`,
   maze: (r) => `${r.team !== undefined ? `Tim ${r.team ? "Biru" : "Merah"} · ` : ""}${r.crystals} kristal · ${r.goals} misi · ${r.out ? `keluar ke-${r.out}` : "belum keluar"}`,

@@ -25,6 +25,11 @@ const GUIDES = {
     { i: ["🦊"], t: "Penjelajah", d: "Pilih gambar yang disebut Pemandu." },
     { i: ["🦉"], t: "Pemandu", d: "Lihat petunjuk rahasia, lalu ucapkan ke teman." },
     { i: ["🤝", "🐲"], t: "Kerja sama", d: "Selesaikan tiga misi untuk mengantar naga pulang." }],
+  sky: [
+    { i: ["🕹️"], t: "Terbang", d: "Geser joystick. Pesawat maju sendiri dan tidak bisa jatuh." },
+    { i: ["⭐", "⭕"], t: "Kumpulkan", d: "Ambil bintang dan lewati cincin emas." },
+    { i: ["🎯", "🛸"], t: "Drone", d: "Tahan Tembak ke arah drone. Bidikannya dibantu." },
+    { i: ["⛈️", "❤️"], t: "Hati-hati", d: "Di mode Bertahan, hindari awan badai. Nyawamu tiga." }],
   superkart: [
     { i: ["◀", "▶"], t: "Belok", d: "Tekan Kiri atau Kanan. Tahan Gas untuk melaju." },
     { i: ["💨"], t: "Drift", d: "Tahan Drift sambil belok, lalu lepas supaya terdorong kencang." },

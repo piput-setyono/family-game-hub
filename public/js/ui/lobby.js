@@ -49,7 +49,7 @@ export function renderLobby(room, act, bank) {
   $("missionTools").hidden = !host;
 
   const rides = RIDES[game]; $("rideBox").hidden = !rides;
-  if (rides) { const now = act.myRide(), sig = `${game}${now}`; if ($("rides").dataset.sig !== sig) { $("rides").dataset.sig = sig; $("rideTitle").textContent = rides.title; $("rides").replaceChildren(...rides.items.map((r, i) => el("button", { class: "ride", type: "button", "data-ride": String(i), "aria-pressed": String(now === String(i)), onclick: () => act.setRide(i) }, ride3d(el("img", { alt: "" }), rides.file, r.part), el("b", { textContent: r.name }), el("small", { textContent: r.tag })))); } }
+  if (rides) { const now = act.myRide(), sig = `${game}${now}`; if ($("rides").dataset.sig !== sig) { $("rides").dataset.sig = sig; $("rideTitle").textContent = rides.title; $("rides").replaceChildren(...rides.items.map((r, i) => el("button", { class: "ride", type: "button", "data-ride": String(i), "aria-pressed": String(now === String(i)), onclick: () => act.setRide(i) }, r.icon ? el("i", { class: "rideicon", textContent: r.icon }) : ride3d(el("img", { alt: "" }), rides.file, r.part), el("b", { textContent: r.name }), el("small", { textContent: r.tag })))); } }
   $("roleBox").hidden = game !== "naga";
   if (game === "naga") $("roleBox").replaceChildren(...ROLE_IDS.map((id) => { const r = ROLES[id], who = list.filter((p) => p.role === id).map((p) => p.name); return el("button", { class: "role", type: "button", "data-role": id, "aria-pressed": String(me?.role === id), onclick: () => act.setRole(id) }, el("i", { textContent: r.icon }), el("b", { textContent: r.name }), el("small", { textContent: r.age }), el("em", { textContent: who.join(", ") || "kosong" })); }));
   if (game !== "kart") {
