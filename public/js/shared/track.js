@@ -1,5 +1,5 @@
 // Geometri arena yang deterministik. Klien memakainya untuk menggambar dan
-// fisika; server memakainya untuk memeriksa klaim koin dan checkpoint.
+// fisika; logika skor memakainya untuk memeriksa klaim koin dan checkpoint.
 import { ITEM } from "./config.js";
 
 export const WORLD = { W: 2600, H: 1900, CX: 1300, CY: 950, RX: 1250, RY: 900 };
@@ -110,7 +110,7 @@ export function spawnPoint(slot) {
   return pointAt(-0.012 - row * 0.012, slot % 2 ? 42 : -42);
 }
 
-// Koin & kristal untuk satu balapan; ditentukan oleh seed dari server.
+// Koin & kristal untuk satu balapan; ditentukan oleh seed di room.
 export function generateItems(seed) {
   const rnd = mulberry32(seed), out = {}, placed = [];
   const total = ITEM.COINS + ITEM.GEMS;

@@ -6,7 +6,7 @@ const HAIR = { short: "pendek", spiky: "jabrik", curly: "keriting", long: "panja
 const COLOR = { black: "hitam", brown: "cokelat", blond: "pirang", red: "merah bata" };
 const SHIRT = { blue: "biru", yellow: "kuning", green: "hijau", purple: "ungu", red: "merah" };
 
-// Ciri -> pertanyaan ya/tidak. `test` dipakai server untuk menjawab dan klien untuk menutup kartu.
+// Ciri -> pertanyaan ya/tidak. `test` dipakai untuk menjawab dan menutup kartu.
 export const QUESTIONS = {
   glasses: { group: "Wajah", ask: "memakai kacamata", test: (f) => f.glasses },
   wink:    { group: "Wajah", ask: "mengedipkan sebelah mata", test: (f) => f.eyes === "wink" },

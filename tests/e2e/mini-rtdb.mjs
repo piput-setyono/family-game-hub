@@ -7,6 +7,15 @@ import { WebSocketServer } from "ws";
 import targaryen from "targaryen";
 import { loadRules } from "../rules-loader.mjs";
 
+// Kueri yang dipakai game: urut menurut anak, batas bawah/atas, dan jumlah.
+function filter(v, q) {
+  if (!q || !v || typeof v !== "object") return v;
+  const at = (x) => q.i.split("/").reduce((a, k) => a?.[k] ?? null, x), rows = Object.entries(v).map(([k, x]) => [k, x, at(x)]).filter(([, , n]) => (q.sp === undefined || (n !== null && n >= q.sp)) && (q.ep === undefined || (n ?? -Infinity) <= q.ep)).sort((a, b) => (a[2] ?? -Infinity) - (b[2] ?? -Infinity));
+  const cut = q.l === undefined ? rows : q.vf === "r" ? rows.slice(-q.l) : rows.slice(0, q.l);
+  return cut.length ? Object.fromEntries(cut) : null;
+}
+// targaryen tidak menilai variabel `query`; dua aturan daftar itu diperiksa di sini dan oleh emulator resmi.
+const mayList = (c, p, q) => !!c.uid && !!q && p.length === 1 && ((p[0] === "profiles" && q.l <= 50 && q.vf === "r") || (p[0] === "rooms" && q.i === "meta/expiresAt" && q.ep < Date.now() && q.l <= 5));
 const parts = (p) => p.split("/").filter(Boolean).map(decodeURIComponent);
 const get = (n, p) => p.reduce((a, k) => (a && typeof a === "object" ? a[k] ?? null : null), n) ?? null;
 const prune = (v) => {
@@ -42,7 +51,7 @@ export function startMiniRtdb(port) {
     if (!c.admin) {
       const db = rules.with({ data: root ?? {}, now }).as(authOf(c)), path = `/${p.join("/")}`;
       const r = merge ? db.update(path, val, now) : db.write(path, val, undefined, now);
-      if (!r.allowed) { stats.denied++; const k = path.replace(/^\/rooms\/\w+/, "").replace(/\/\w{20,}/, "/*"); stats.deniedPaths[k] = (stats.deniedPaths[k] ?? 0) + 1; return false; }
+      if (!r.allowed) { if (process.env.FK_DEBUG) console.log("DITOLAK", c.uid, path, JSON.stringify(raw)?.slice(0, 600));  stats.denied++; const k = path.replace(/^\/rooms\/\w+/, "").replace(/\/\w{20,}/, "/*"); stats.deniedPaths[k] = (stats.deniedPaths[k] ?? 0) + 1; return false; }
     }
     stats.writes++;
     const before = root;
@@ -73,9 +82,10 @@ export function startMiniRtdb(port) {
         else { const j = JSON.parse(Buffer.from(b.cred.split(".")[1], "base64url")); c.uid = j.user_id ?? j.sub ?? j.uid; }
         return ok({ auth: {} });
       }
+      if (b?.q && !Object.keys(b.q).length) delete b.q;
       if (a === "q" || a === "g") {
-        if (!canRead(c, p)) return no("permission_denied", "Permission denied");
-        const v = get(root, p);
+        if (!(b.q ? mayList(c, p, b.q) : canRead(c, p))) return no("permission_denied", "Permission denied");
+        const v = filter(get(root, p), b.q);
         if (a === "g") return ok(v);
         c.listens.set(p.join("/"), p); c.send({ t: "d", d: { a: "d", b: { p: p.join("/"), d: v } } }); return ok({});
       }

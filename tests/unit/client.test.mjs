@@ -74,8 +74,8 @@ test("pengirim posisi: maksimal 12,5/detik, hemat saat diam, menahan diri saat j
 });
 test("antrean klaim: diulang saat jaringan gagal, dibuang saat ditolak permanen", async () => {
   let calls = 0; const got = [];
-  const q = new EventQueue(async (b) => { if (++calls === 1) throw Object.assign(new Error(), { code: "functions/unavailable" }); return { accepted: b.map((e) => e.id), rejected: [] }; }, (b, r) => got.push(r));
+  const q = new EventQueue(async (b) => { if (++calls === 1) throw Object.assign(new Error(), { code: "game/unavailable" }); return { accepted: b.map((e) => e.id), rejected: [] }; }, (b, r) => got.push(r));
   q.add({ k: "i", id: "c1", t: 1000 }); await q.tick(1000, true); assert.equal(q.queue.length, 1); await q.tick(1500, true); assert.deepEqual(got[0].accepted, ["c1"]);
-  const bad = new EventQueue(async () => { throw Object.assign(new Error(), { code: "functions/failed-precondition" }); }, (b, r) => got.push(r));
+  const bad = new EventQueue(async () => { throw Object.assign(new Error(), { code: "game/failed-precondition" }); }, (b, r) => got.push(r));
   bad.add({ k: "i", id: "c2", t: 1000 }); await bad.tick(1000, true); assert.equal(bad.queue.length, 0); assert.equal(got[1].rejected[0].id, "c2");
 });

@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applyEvents, computeResults, initialScore, sanitizeEvents, isMissionDone } from "../../functions/src/race-logic.js";
-import { generateItems, CHECKPOINTS, SOLIDS, BUMPERS, DECOR, PATH, TRACK_HALF, inLake, insideIsland, spawnPoint } from "../../functions/shared/track.js";
-import { SCORE, ITEM } from "../../functions/shared/config.js";
+import { applyEvents, computeResults, initialScore, sanitizeEvents, isMissionDone } from "../../public/js/backend/race-logic.js";
+import { generateItems, CHECKPOINTS, SOLIDS, BUMPERS, DECOR, PATH, TRACK_HALF, inLake, insideIsland, spawnPoint } from "../../public/js/shared/track.js";
+import { SCORE, ITEM } from "../../public/js/shared/config.js";
 
 const items = generateItems(42), T0 = 1_000_000;
 const race = { startAt: T0, endAt: T0 + 120000 };

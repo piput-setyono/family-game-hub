@@ -5,7 +5,8 @@ import { renderResults, renderHostTools, confetti } from "./ui/results.js";
 import { openBoard, openProfile } from "./ui/stats.js";
 import { drawCovers } from "./ui/covers.js";
 import { portrait } from "./game/kart-art.js";
-import { connect, call, uid, serverNow, isEmulator } from "./firebase/client.js";
+import { connect, uid, serverNow, isEmulator } from "./firebase/client.js";
+import { call } from "./backend/index.js";
 import { Room } from "./net/room.js";
 import { KartSession, preload as preloadKart } from "./games/kart/session.js";
 import { FaceSession } from "./games/face/session.js";
@@ -43,9 +44,7 @@ for (const b of document.querySelectorAll("[data-go]")) b.onclick = () => { audi
 
 const profile = () => { const name = $("nickname").value.trim() || ($("nickname").value = randomName()); store.set("name", name); return { name, char }; };
 for (const b of document.querySelectorAll("[data-create]")) b.onclick = () => busy(b, async () => {
-  const game = b.dataset.create;
-  enter((await call("createRoom", { ...profile(), game })).code);
-  if (game === "kart") call("generateMission", { code: room.code, theme: $("theme").value }).catch(() => { /* misi cadangan tetap dipakai */ });
+  enter((await call("createRoom", { ...profile(), game: b.dataset.create })).code);
 });
 $("joinRoom").onclick = (e) => busy(e.currentTarget, async () => {
   const code = $("roomCode").value;
@@ -87,7 +86,7 @@ function onRoom(key) {
     if (!room.playing) { lobby(); $("lobbyHint").textContent = "Permainan sedang berlangsung. Kamu ikut ronde berikutnya!"; return; }
     if (session?.round !== meta.round) beginGame(); else session.update?.(key);
   } else if (meta.status === "finished" && results) {
-    if (document.body.dataset.screen !== "results") { endGame(); renderResults(room, uid); show("results"); confetti($("confetti")); audio.play("mission"); } else renderHostTools(room);
+    if (document.body.dataset.screen !== "results") { endGame(); call("recordResult", { code: room.code }).catch((e) => console.warn("profil", e.message)); renderResults(room, uid); show("results"); confetti($("confetti")); audio.play("mission"); } else renderHostTools(room);
   }
 }
 async function beginGame() {
@@ -118,7 +117,7 @@ $("shareLink").onclick = async () => {
   const text = `Ayo main bareng! Kode room: ${room.code}`;
   try { if (navigator.share) return await navigator.share({ title: "Family Game Hub", text, url: inviteUrl() }); await navigator.clipboard.writeText(`${text}\n${inviteUrl()}`); toast("Undangan disalin!"); } catch (e) { if (e.name !== "AbortError") toast(`Kode room: ${room.code}`); }
 };
-$("newMission").onclick = (e) => busy(e.currentTarget, async () => { const { mission } = await call("generateMission", { code: room.code, theme: $("theme").value }); toast(mission.source === "ai" ? "Misi baru dari AI siap!" : "Misi baru siap!"); });
+$("newMission").onclick = (e) => busy(e.currentTarget, () => call("newMission", { code: room.code }));
 $("readyBtn").onclick = () => room.setReady(!room.roster().find((p) => p.me)?.ready).catch(() => toast("Belum terkirim. Coba lagi."));
 $("openBank").onclick = () => openBank(() => { show("lobby"); refreshBank(); });
 let armed = 0;

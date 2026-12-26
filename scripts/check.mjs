@@ -11,7 +11,7 @@ const walk = (d) => readdirSync(d).flatMap((f) => {
 });
 let errors = 0;
 const bad = (m) => { console.error("GAGAL:", m); errors++; };
-const code = ["public/js", "functions", "scripts", "tests"].flatMap((d) => walk(join(root, d))).filter((f) => /\.m?js$/.test(f));
+const code = ["public/js", "scripts", "tests"].flatMap((d) => walk(join(root, d))).filter((f) => /\.m?js$/.test(f));
 for (const f of code) {
   try { execFileSync(process.execPath, ["--check", f], { stdio: "pipe" }); } catch (e) { bad(`${f}\n${e.stderr}`); }
   for (const m of readFileSync(f, "utf8").matchAll(/from\s+"(\.[^"]+)"/g)) if (!existsSync(resolve(dirname(f), m[1]))) bad(`${f}: impor ${m[1]} tidak ada`);
@@ -23,6 +23,6 @@ const ids = [...readFileSync(join(root, "public/index.html"), "utf8").matchAll(/
 for (const id of new Set(ids.filter((v, i) => ids.indexOf(v) !== i))) bad(`index.html: id ganda "${id}"`);
 for (const f of walk(join(root, "public/js"))) for (const m of readFileSync(f, "utf8").matchAll(/\$\("([\w-]+)"\)/g)) if (!ids.includes(m[1])) bad(`${f}: elemen #${m[1]} tidak ada`);
 // Kunci Gemini (AIza... selain konfigurasi web Firebase, atau AQ....) tidak boleh masuk repo.
-for (const f of [...walk(join(root, "public")), ...walk(join(root, "functions")), ...walk(join(root, "scripts"))].filter((f) => /\.(js|mjs|json|html|md|example)$/.test(f))) if (/AQ\.[A-Za-z0-9_-]{30,}/.test(readFileSync(f, "utf8"))) bad(`${f}: berisi kunci API rahasia`);
+for (const f of [...walk(join(root, "public")), ...walk(join(root, "scripts"))].filter((f) => /\.(js|mjs|json|html|md|example)$/.test(f))) if (/AQ\.[A-Za-z0-9_-]{30,}/.test(readFileSync(f, "utf8"))) bad(`${f}: berisi kunci API rahasia`);
 if (errors) process.exit(1);
 console.log(`Pemeriksaan statis lolos (${code.length} berkas).`);

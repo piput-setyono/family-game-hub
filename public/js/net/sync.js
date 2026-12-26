@@ -19,17 +19,17 @@ export class EventQueue {
   add(ev) { this.queue.push(ev); if (this.queue.length === 1) this.nextAt = Math.max(this.nextAt, performance.now() + this.delay); }
   async tick(serverNow, force = false) {
     if (this.busy || !this.queue.length || (!force && performance.now() < this.nextAt)) return;
-    this.queue = this.queue.filter((e) => serverNow - e.t < 7500); // terlalu tua: server pasti menolak
+    this.queue = this.queue.filter((e) => serverNow - e.t < 7500); // terlalu tua: pasti ditolak
     const batch = this.queue.splice(0, 20);
     if (!batch.length) return;
     this.busy = true;
     try {
       this.onResult(batch, await this.send(batch));
     } catch (e) {
-      const retry = !["functions/failed-precondition", "functions/not-found", "functions/invalid-argument", "functions/unauthenticated"].includes(e.code);
+      const retry = !["game/failed-precondition", "game/not-found", "game/invalid-argument", "game/unauthenticated"].includes(e.code);
       if (retry) this.queue.unshift(...batch); else this.onResult(batch, { accepted: [], rejected: batch.map((b) => ({ id: b.k === "i" ? b.id : `cp${b.n}` })) });
     }
     this.busy = false;
-    this.nextAt = performance.now() + this.gap; // <= 86 panggilan/menit, di bawah batas server 120
+    this.nextAt = performance.now() + this.gap;
   }
 }

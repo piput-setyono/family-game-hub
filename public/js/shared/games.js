@@ -1,4 +1,4 @@
-// Daftar game dan pengaturan host. Dipakai klien (membuat formulir) dan server (memvalidasi).
+// Daftar game dan pengaturan host. Dipakai untuk formulir lobby dan validasinya.
 export const GAMES = {
   kart: { name: "Kart Racing", tag: "Balapan di pulau ajaib", min: 2, max: 6 },
   face: { name: "Tebak Wajah", tag: "Tanya, singkirkan, lalu tebak!", min: 1, max: 20 },

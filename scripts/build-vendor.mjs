@@ -10,8 +10,7 @@ await build({
     contents: `
       export { initializeApp } from "firebase/app";
       export { getAuth, signInAnonymously, connectAuthEmulator } from "firebase/auth";
-      export { getDatabase, connectDatabaseEmulator, ref, set, get, onValue, onDisconnect, serverTimestamp, goOffline, goOnline } from "firebase/database";
-      export { getFunctions, httpsCallable, connectFunctionsEmulator } from "firebase/functions";
+      export { getDatabase, connectDatabaseEmulator, ref, child, set, get, update, remove, push, runTransaction, onValue, onDisconnect, serverTimestamp, query, orderByChild, startAt, endAt, limitToFirst, limitToLast, goOffline, goOnline } from "firebase/database";
       export { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";`,
     resolveDir: new URL("..", import.meta.url).pathname,
   },

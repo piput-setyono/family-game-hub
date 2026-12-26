@@ -26,7 +26,6 @@
 - [ ] Ganti game di lobby tanpa ada pemain yang keluar
 - [ ] QR dipindai dengan kamera HP
 
-## Produksi
-- [ ] App Check aktif dan `ENFORCE_APP_CHECK=true`
-- [ ] Misi AI muncul dengan pesan "Misi baru dari AI siap!"
-- [ ] Budget alert terpasang di Google Cloud Billing
+## Sebelum dibagikan
+- [ ] Login Anonymous aktif dan aturan database terbaru sudah ditempel
+- [ ] App Check aktif bila tautan disebar luas

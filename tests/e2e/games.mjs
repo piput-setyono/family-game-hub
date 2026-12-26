@@ -16,8 +16,8 @@ export async function playOthers({ P, N, on, step, shot, sleep, ready, assert, m
     for (let n = 0; n < 3; n++) {
       await Promise.all(P.map((p) => p.waitForFunction((k) => window.__fk.room.data.face?.n === k && window.__fk.room.data.face.phase === "play" && document.querySelectorAll("#faceBoard .card[data-i]").length === 20, n, { timeout: 30000 })));
       if (n === 0) {
-        const leak = await B.evaluate(async (code) => { const { fb, db, uid } = await import("./js/firebase/client.js"); const f = window.__fk.room.data.face, r = [JSON.stringify(f).includes("pick")]; for (const path of [`secret/${code}`, "profiles", "banks"]) { try { await fb.get(fb.ref(db, path)); r.push(path); } catch { r.push(false); } } try { await fb.set(fb.ref(db, `rooms/${code}/live/scores/${uid}/score`), 999); r.push("skor"); } catch { r.push(false); } return r; }, c2);
-        assert.ok(leak.every((x) => x === false), JSON.stringify(leak)); step("wajah rahasia, bank soal, dan skor tidak bisa diakses klien");
+        const leak = await B.evaluate(async () => { const { fb, db } = await import("./js/firebase/client.js"), host = window.__fk.room.data.meta.hostId, r = [JSON.stringify(window.__fk.room.data).includes('"pick"')]; for (const path of [`banks/${host}`, `profiles/${host}`]) { try { await fb.get(fb.ref(db, path)); r.push(path); } catch { r.push(false); } } return r; });
+        assert.ok(leak.every((x) => x === false), JSON.stringify(leak)); step("wajah rahasia tidak ikut terkirim ke layar; bank soal dan profil orang lain tertutup");
       }
       for (let q = 0; q < 4; q++) { // pemain yang mendapat giliran bertanya lewat tombol
         if (await A.locator("#faceBoard .card:not(.out)").count() < 2) break;
@@ -79,5 +79,6 @@ export async function playOthers({ P, N, on, step, shot, sleep, ready, assert, m
     await A.click('#resultTabs [data-view="session"]'); assert.equal(await A.locator("#finalBoard li").count(), N); await shot(A, "27-klasemen");
   }
   for (const p of P) await p.evaluate(() => document.getElementById(document.body.dataset.screen === "lobby" ? "leaveLobby" : "backHome").click()); await Promise.all(P.map((p) => on(p, "home")));
+  if (mini) { for (let i = 0; mini.dump()?.rooms && i < 40; i++) await sleep(250); assert.equal(mini.dump()?.rooms ?? null, null, "room tertinggal"); }
   await A.click('#nav [data-go="ranks"]'); await A.waitForFunction((n) => document.querySelectorAll("#boardList li").length >= n, N, { timeout: 15000 }); await shot(A, "30-peringkat"); await A.click('#nav [data-go="profile"]'); await A.waitForSelector("#stats .nums"); await shot(A, "31-profil"); step("peringkat dan statistik profil terisi");
 }

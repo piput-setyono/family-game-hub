@@ -1,5 +1,7 @@
 # Audit MVP awal
 
+> Audit ini membahas MVP awal. Perbaikan yang menyebut Cloud Functions kini berjalan di browser dengan aturan database (paket gratis Firebase).
+
 | # | Temuan di MVP | Dampak | Perbaikan |
 |---|---|---|---|
 | 1 | Posisi koin, pohon, dan spawn memakai `Math.random()` di tiap HP | Setiap pemain melihat arena berbeda | Arena tetap; koin dihasilkan dari `seed` server |

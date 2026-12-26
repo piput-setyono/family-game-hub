@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Maze, LEVEL, CELL, MAZE, MAZE_SCORE, doorOpen } from "../../functions/shared/maze.js";
-import { applyMazeEvents, initialMaze, mazeResults, sanitizeMazeEvents, everyoneOut } from "../../functions/src/maze-logic.js";
-import { cleanOptions, matchPoints, OPTIONS } from "../../functions/shared/games.js";
-import { isCorrect, answerPoints, nextDue, normalize } from "../../functions/shared/face.js";
-import { STARTER } from "../../functions/shared/faces-starter.js";
-import { cleanImage, cleanQuestion, faceResults } from "../../functions/src/face-logic.js";
-import { mergeStats } from "../../functions/src/match.js";
+import { Maze, LEVEL, CELL, MAZE, MAZE_SCORE, doorOpen } from "../../public/js/shared/maze.js";
+import { applyMazeEvents, initialMaze, mazeResults, sanitizeMazeEvents, everyoneOut } from "../../public/js/backend/maze-logic.js";
+import { cleanOptions, matchPoints, OPTIONS } from "../../public/js/shared/games.js";
+import { isCorrect, answerPoints, nextDue, normalize } from "../../public/js/shared/face.js";
+import { STARTER } from "../../public/js/shared/faces-starter.js";
+import { cleanImage, cleanQuestion, faceResults } from "../../public/js/backend/face-logic.js";
+import { mergeStats } from "../../public/js/backend/helpers.js";
 
 test("labirin: sama dari seed yang sama, selalu bisa diselesaikan tanpa kunci, kunci cukup", () => {
   for (const n of [7, 9, 13, 21]) for (const lv of Object.keys(LEVEL)) for (let s = 1; s <= 25; s++) {
@@ -89,8 +89,8 @@ test("soal dan foto divalidasi; petunjuk yang membocorkan jawaban dibuang", () =
 });
 
 import { stepWalker, blocked } from "../../public/js/games/maze/physics.js";
-import { makeBoard, QUESTIONS, QUESTION_IDS, remaining, BOARD } from "../../functions/shared/cartoon.js";
-import { nextAsker } from "../../functions/src/face.js";
+import { makeBoard, QUESTIONS, QUESTION_IDS, remaining, BOARD } from "../../public/js/shared/cartoon.js";
+import { nextAsker } from "../../public/js/backend/helpers.js";
 test("pejalan maze tidak pernah menembus dinding atau pintu, dan tidak melebihi batas kecepatan", () => {
   let s = 3; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   for (let n = 0; n < 12; n++) {

@@ -1,6 +1,7 @@
 // Sesi Tebak Wajah: papan wajah kartun (tanya & singkirkan) atau foto yang terbuka bertahap.
 import { $, el, show, toast, busy, friendly } from "../../ui/dom.js";
-import { uid, serverNow, call } from "../../firebase/client.js";
+import { uid, serverNow } from "../../firebase/client.js";
+import { call } from "../../backend/index.js";
 import { FACE, nextDue } from "../../shared/face.js";
 import { QUESTIONS, QUESTION_IDS, makeBoard, remaining } from "../../shared/cartoon.js";
 import { CATEGORIES } from "../../shared/games.js";

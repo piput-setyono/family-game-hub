@@ -1,4 +1,4 @@
-// Aturan waktu dan penilaian Tebak Wajah, dipakai klien dan server.
+// Aturan waktu dan penilaian Tebak Wajah, dipakai layar dan logika permainan.
 export const FACE = { TILES: 16, STAGES: 5, REVEAL_MS: 7000, START_MS: 4000, GAP_MS: 600, HINT_COST: 0.15, FIRST_BONUS: 0.25, MAX_BANK: 60, TURN_MS: 15000, TRIES: 3, WRONG: 10 };
 // Kapan (bagian dari durasi) tiap tahap foto dibuka.
 const REVEAL = { easy: [0, 0.1, 0.25, 0.4, 0.55], medium: [0, 0.18, 0.36, 0.55, 0.75], hard: [0, 0.25, 0.5, 0.7, 0.88] };

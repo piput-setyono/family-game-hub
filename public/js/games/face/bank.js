@@ -1,6 +1,7 @@
-// Bank soal foto milik host: unggah, URL, pencarian Wikipedia, dan bantuan AI.
+// Bank soal foto milik host: unggah, URL, dan pencarian Wikipedia.
 import { $, el, show, toast, busy, friendly } from "../../ui/dom.js";
-import { fb, db, uid, call, connect } from "../../firebase/client.js";
+import { fb, db, uid, connect } from "../../firebase/client.js";
+import { call } from "../../backend/index.js";
 import { CATEGORIES } from "../../shared/games.js";
 import { FACE } from "../../shared/face.js";
 
@@ -67,10 +68,6 @@ $("qSave").onclick = (e) => busy(e.currentTarget, async () => {
   await call("saveQuestion", { id: editing, question: { answer: $("qAnswer").value, aliases: $("qAlias").value.split(","), cat: $("qCat").value, clues: [0, 1, 2].map((i) => $(`qClue${i}`).value), explain: $("qExplain").value, credit: $("qCredit").value }, image: crop ? sliceImage(crop.img, crop) : undefined });
   $("qDialog").close(); toast("Soal tersimpan."); await load(); list();
 });
-$("qAi").onclick = (e) => busy(e.currentTarget, async () => {
-  const name = $("qAnswer").value.trim(); if (name.length < 2) return toast("Tulis nama tokohnya dulu.");
-  const q = (await call("draftQuestions", { name })).questions[0]; [0, 1, 2].forEach((i) => { $(`qClue${i}`).value = q.clues[i] ?? ""; }); $("qExplain").value = q.explain; if (!$("qAlias").value) $("qAlias").value = (q.aliases ?? []).join(", "); toast("Diisi AI. Periksa dulu kebenarannya ya.");
-});
 
 // ---- Wikipedia: hanya gambar berlisensi bebas (pilicense=free), kredit ikut disimpan ----
 async function wiki(host, params) { const u = new URL(`https://${host}/w/api.php`); for (const [k, v] of Object.entries({ action: "query", format: "json", origin: "*", ...params })) u.searchParams.set(k, v); const r = await fetch(u); if (!r.ok) throw new Error("Wikipedia belum bisa dihubungi."); return r.json(); }
@@ -97,12 +94,12 @@ $("qWiki").onclick = (e) => busy(e.currentTarget, guard(async () => {
 
 /** Isi cepat: usulan soal + foto untuk satu kategori. Host memeriksa sebelum disimpan. */
 async function fill() {
-  const cat = $("fillCat").value, { questions, source } = await call("draftQuestions", { cat }), have = new Set(Object.values(items).map((q) => q.answer.toLowerCase()));
+  const cat = $("fillCat").value, { questions } = await call("draftQuestions", { cat }), have = new Set(Object.values(items).map((q) => q.answer.toLowerCase()));
   const rows = questions.filter((q) => !have.has(q.answer.toLowerCase())).map((q) => ({ q, on: false, hit: null }));
   if (!rows.length) return toast("Semua usulan sudah ada di bank soalmu.");
   const render = () => $("fillList").replaceChildren(...rows.map((r) => el("li", {}, r.hit ? el("img", { src: r.hit.thumb, alt: "" }) : el("i", { textContent: r.done ? "✕" : "…" }), el("b", { textContent: r.q.answer }), el("small", { textContent: r.hit ? r.hit.title : r.done ? "Foto bebas tidak ditemukan" : "Mencari foto…" }),
     r.hit && el("label", {}, el("input", { type: "checkbox", checked: r.on, onchange: (e) => { r.on = e.target.checked; } }), "Pakai"))));
-  $("fillNote").textContent = `${source === "ai" ? "Usulan AI" : "Daftar bawaan"}. Periksa apakah foto dan namanya cocok.`; render(); $("fillDialog").showModal();
+  $("fillNote").textContent = `Daftar bawaan. Periksa apakah foto dan namanya cocok.`; render(); $("fillDialog").showModal();
   $("fillClose").onclick = () => $("fillDialog").close();
   $("fillSave").onclick = (e) => busy(e.currentTarget, async () => {
     let ok = 0; for (const r of rows.filter((x) => x.on)) { try { const img = await readUrl(r.hit.thumb); await call("saveQuestion", { question: { ...r.q, cat, credit: await creditOf(r.hit.file) }, image: sliceImage(img, START) }); r.on = false; ok++; } catch (err) { console.warn(err); } }

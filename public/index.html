@@ -75,9 +75,6 @@
         <p id="missionStory"></p>
         <p id="missionGoal" class="goal"></p>
         <div id="missionTools" class="row">
-          <select id="theme" aria-label="Tema misi">
-            <option value="pulau">Pulau kristal</option><option value="hutan">Hutan jamur</option><option value="langit">Kerajaan awan</option><option value="laut">Laguna cahaya</option><option value="permen">Negeri permen</option>
-          </select>
           <button id="newMission" class="btn alt" type="button">Misi baru</button>
         </div>
       </div>
@@ -101,7 +98,6 @@
       <div id="wikiHits"></div>
       <div class="row"><input id="qUrl" type="url" placeholder="atau alamat gambar https://" aria-label="Alamat gambar"><button id="qUrlBtn" class="btn alt sm" type="button">Ambil</button></div>
       <div id="cropBox" hidden><canvas id="crop" width="320" height="320"></canvas><label>Geser foto, atur zoom<input id="cropZoom" type="range" min="1" max="3" step="0.05" value="1"></label></div>
-      <button id="qAi" class="btn plain sm" type="button">Bantu isi petunjuk dengan AI</button>
       <label>Petunjuk 1 (paling sulit)<input id="qClue0" maxlength="120" autocomplete="off"></label><label>Petunjuk 2<input id="qClue1" maxlength="120" autocomplete="off"></label><label>Petunjuk 3<input id="qClue2" maxlength="120" autocomplete="off"></label>
       <label>Penjelasan setelah terjawab<input id="qExplain" maxlength="240" autocomplete="off"></label><label>Sumber foto<input id="qCredit" maxlength="160" autocomplete="off"></label>
       <div class="row"><button id="qCancel" class="btn plain" type="button">Batal</button><button id="qSave" class="btn go" type="button">Simpan</button></div></div></dialog>

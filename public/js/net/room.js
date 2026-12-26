@@ -1,5 +1,6 @@
 // Satu room dari sudut pandang klien: langganan data, presence, dan pemulihan host.
-import { fb, db, uid, call, serverNow } from "../firebase/client.js";
+import { fb, db, uid, serverNow } from "../firebase/client.js";
+import { call } from "../backend/index.js";
 import { ROOM, RACE } from "../shared/config.js";
 
 const KEYS = ["meta", "players", "presence", "options", "race", "face", "mission", "live", "results", "session"];
@@ -41,7 +42,8 @@ export class Room {
     this.busy = true;
     try {
       const hostGone = !this.data.players[meta.hostId] || (host?.online === false && now - host.at > ROOM.HOST_OFFLINE_MS + 500);
-      if (hostGone && this.roster().find((p) => p.online)?.me) await call("claimHost", { code: this.code });
+      const first = this.roster().find((p) => p.online)?.me && !this.isHost; // roster urut dari yang paling awal masuk
+      if (first && (hostGone || this.data.players[uid].joinedAt < this.data.players[meta.hostId].joinedAt)) await call("claimHost", { code: this.code });
       // Host menutup balapan tepat waktu; pemain lain menjadi cadangan 3 detik kemudian.
       const allOut = this.game === "maze" && Object.entries(this.data.live?.scores ?? {}).every(([id, s]) => s.out || !this.data.players[id] || (!this.isOnline(id) && now - (this.data.presence?.[id]?.at ?? 0) > 15500));
       if (meta.status === "racing" && this.data.live && allOut && this.playing) await call("finishRace", { code: this.code });

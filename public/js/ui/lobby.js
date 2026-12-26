@@ -27,7 +27,7 @@ export function renderLobby(room, act, bank) {
   const list = room.roster(), online = list.filter((p) => p.online), game = room.game, spec = GAMES[game], opt = room.data.options ?? {}, host = room.isHost;
   $("lobbyCode").textContent = room.code;
   $("playerCount").textContent = `${list.length}/${spec.max}`;
-  const mode = (p) => (p.host ? "Host" : !p.online ? "Terputus" : p.ready ? "Siap ✓" : "Belum siap");
+  const mode = (p) => (p.host ? "Pengatur" : !p.online ? "Terputus" : p.ready ? "Siap ✓" : "Belum siap");
   const slots = list.map((p) => el("li", { class: `seat${p.online ? "" : " off"}${p.me ? " me" : ""}${p.ready || p.host ? " ready" : ""}` },
     el("img", { src: portrait(p.char), alt: CHARACTERS[p.char].animal }), el("b", { textContent: p.name }), el("small", { textContent: mode(p) }),
     p.host && el("i", { class: "crown", textContent: "👑" }),
@@ -60,6 +60,6 @@ export function renderLobby(room, act, bank) {
   $("startRace").hidden = !host; $("readyBtn").hidden = host;
   $("readyBtn").textContent = me?.ready ? "Batal siap" : "Aku siap!"; $("readyBtn").classList.toggle("go", !me?.ready); $("readyBtn").classList.toggle("plain", !!me?.ready);
   $("startRace").disabled = online.length < spec.min || $("startRace").classList.contains("busy");
-  $("lobbyHint").textContent = online.length < spec.min ? `Butuh minimal ${spec.min} pemain untuk mulai.` : host ? (waiting ? `${waiting} pemain belum siap.` : online.length === 1 ? "Main sendiri bisa, tetapi tidak menambah poin peringkat." : "Semua siap? Tekan mulai!") : "Menunggu host memulai permainan…";
+  $("lobbyHint").textContent = online.length < spec.min ? `Butuh minimal ${spec.min} pemain untuk mulai.` : host ? (waiting ? `${waiting} pemain belum siap.` : online.length === 1 ? "Main sendiri bisa, tetapi tidak menambah poin peringkat." : "Semua siap? Tekan mulai!") : `Menunggu ${list.find((p) => p.host)?.name ?? "host"} memulai permainan…`;
   return waiting;
 }

@@ -14,7 +14,7 @@ export const ROOM = {
 export const RACE = {
   COUNTDOWN_MS: 5000,
   DURATION_MS: 120000,
-  GRACE_MS: 1500, // waktu tambahan bagi klaim terakhir untuk tiba di server
+  GRACE_MS: 1500, // waktu tambahan bagi klaim terakhir untuk tercatat
 };
 
 export const SCORE = { COIN: 10, GEM: 30, LAP: 50, MISSION: 50 };
@@ -30,7 +30,7 @@ export const PHYSICS = {
   BASE_SPEED: 330,
   BOOST_FACTOR: 1.45,
   KART_RADIUS: 24,
-  MAX_SPEED: 520, // batas mutlak; dipakai server & security rules untuk menolak teleport
+  MAX_SPEED: 520, // batas mutlak; dipakai penilaian & aturan database untuk menolak teleport
 };
 
 // Karakter = pengemudi + kart. Selisih statistik kecil supaya adil untuk anak.

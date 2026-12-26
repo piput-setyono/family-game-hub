@@ -1,4 +1,4 @@
-// Labirin prosedural yang deterministik dari seed: sama di semua HP dan di server.
+// Labirin prosedural yang deterministik dari seed: sama di semua HP.
 import { mulberry32 } from "./track.js";
 
 export const CELL = 3.2; // meter

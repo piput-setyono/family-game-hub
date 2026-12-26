@@ -2,7 +2,8 @@
 import { $, el } from "./dom.js";
 import { GAMES, GAME_IDS } from "../shared/games.js";
 import { portrait } from "../game/kart-art.js";
-import { call, fb, db, uid, connect } from "../firebase/client.js";
+import { fb, db, uid, connect } from "../firebase/client.js";
+import { call } from "../backend/index.js";
 
 let tab = "all";
 export async function openBoard(game = tab) {

@@ -1,0 +1,35 @@
+// Penutupan permainan: hasil, klasemen room, dan profil pemain. Berlaku untuk ketiga game.
+import { fb } from "../firebase/client.js";
+import { GAME_IDS, matchPoints } from "../shared/games.js";
+import { TIMESTAMP, fail, find, ref, roomCode } from "./db.js";
+import { mergeStats } from "./helpers.js";
+
+export async function closeMatch(room$, room, rows, extra = {}) {
+  const game = room.meta.game ?? "kart", round = room.meta.round;
+  const pts = matchPoints(rows), results = rows.map((r, i) => ({ ...r, pts: pts[i], win: rows.length > 1 && r.rank === 1 && r.score > 0 }));
+  // Kunci per ronde: walau beberapa HP menutup bersamaan, hasil hanya dicatat sekali.
+  const lock = await room$.child("meta/awarded").transaction((v) => (v === round ? undefined : round));
+  if (!lock.committed) return;
+  const session = { ...(room.session ?? {}) };
+  for (const r of results) session[r.uid] = mergeStats(session[r.uid], game, r);
+  await room$.update({ results, session, ...extra, "meta/status": "finished" });
+}
+
+/** Tiap HP mencatat hasilnya sendiri ke profil; `last` mencegah pencatatan ganda setelah muat ulang. */
+export async function recordResult(data, uid) {
+  const code = roomCode(data), room$ = ref(`rooms/${code}`), [meta, results] = await Promise.all([room$.child("meta").val(), room$.child("results").val()]);
+  const mine = Object.values(results ?? {}).find((r) => r.uid === uid), last = `${code}-${meta?.createdAt}-${meta?.round}`;
+  if (!mine || meta.status !== "finished") return { ok: false };
+  await ref(`profiles/${uid}`).transaction((cur) => (cur?.last === last ? undefined : { ...mergeStats(cur, meta.game ?? "kart", mine), at: TIMESTAMP, last }));
+  return { ok: true };
+}
+
+export async function getLeaderboard(data, uid) {
+  const game = data.game === "all" || GAME_IDS.includes(data.game) ? data.game : fail("invalid-argument", "Game tidak dikenal.");
+  const rows = [];
+  (await find("profiles", fb.orderByChild(game === "all" ? "points" : `by/${game}/points`), fb.startAt(1), fb.limitToLast(50))).forEach((s) => {
+    const p = s.val(), v = game === "all" ? p : p.by[game];
+    rows.push({ name: p.name, char: p.char, points: v.points, wins: v.wins, games: v.games, best: v.best ?? null, me: s.key === uid });
+  });
+  return { rows: rows.reverse() };
+}

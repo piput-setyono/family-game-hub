@@ -13,7 +13,6 @@ const ROOT = new URL("../../", import.meta.url), OUT = new URL("../output/", imp
 const N = Math.max(2, Math.min(6, Number(process.env.FK_PLAYERS ?? 3))), MINI = process.env.FK_DB === "mini", SHOTS = process.env.FK_SHOTS === "1";
 const URL0 = "http://localhost:5050/", sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 mkdirSync(OUT, { recursive: true });
-const secret = new URL("functions/.secret.local", ROOT); if (!existsSync(secret)) writeFileSync(secret, "GEMINI_API_KEY=kosong\n");
 
 let mini = null, emu, browser, cfgFile = null, log = "";
 const stop = (sig) => { try { process.kill(process.platform === "win32" ? emu.pid : -emu.pid, sig); } catch { /* sudah berhenti */ } }, alive = () => { try { process.kill(-emu.pid, 0); return true; } catch { return false; } };
@@ -26,7 +25,7 @@ async function boot() {
     mini = await startMiniRtdb(9000);
     const cfg = JSON.parse(readFileSync(new URL("firebase.json", ROOT))); delete cfg.emulators.database; cfg.emulators.ui = { enabled: false };
     cfgFile = new URL("firebase.mini.json", ROOT).pathname; writeFileSync(cfgFile, JSON.stringify(cfg));
-    args.push("--config", cfgFile, "--only", "auth,functions,hosting"); env.FIREBASE_DATABASE_EMULATOR_HOST = "127.0.0.1:9000";
+    args.push("--config", cfgFile, "--only", "auth,hosting");
   }
   emu = spawn("npx", args, { cwd: ROOT.pathname, env, detached: process.platform !== "win32" });
   await new Promise((ok, no) => {
@@ -83,12 +82,12 @@ try {
   if (process.env.FK_SKIP_KART !== "1") {
   // Serangan langsung dari konsol browser pemain biasa
   var attack = await P[1].evaluate(async (code) => {
-    const { fb, db, uid, call } = await import("./js/firebase/client.js"); const r = {};
-    const tryIt = async (k, f) => { try { await f(); r[k] = "LOLOS"; } catch (e) { r[k] = "ditolak"; } };
+    const { fb, db, uid } = await import("./js/firebase/client.js"), { call } = await import("./js/backend/index.js"), r = {};
+    const tryIt = async (k, f) => { try { await f(); r[k] = "LOLOS"; } catch { r[k] = "ditolak"; } }, host = window.__fk.room.data.meta.hostId;
     const w = (p, v) => () => fb.set(fb.ref(db, `rooms/${code}/${p}`), v);
-    await tryIt("status", w("meta/status", "racing")); await tryIt("hostId", w("meta/hostId", uid)); await tryIt("skor", w(`live/scores/${uid}/score`, 999));
-    await tryIt("start", () => call("startRace", { code })); await tryIt("misi", () => call("generateMission", { code }));
-    await tryIt("room lain", () => fb.get(fb.ref(db, "rooms"))); return r;
+    await tryIt("status", w("meta/status", "racing")); await tryIt("hostId", w("meta/hostId", uid)); await tryIt("pengaturan", w("options/size", 1)); await tryIt("keluarkan host", w(`players/${host}`, null));
+    await tryIt("start", () => call("startRace", { code })); await tryIt("daftar room", () => fb.get(fb.ref(db, "rooms"))); await tryIt("semua profil", () => fb.get(fb.ref(db, "profiles")));
+    await tryIt("poin palsu", () => fb.set(fb.ref(db, `profiles/${uid}`), { name: "X", char: "fox", points: 9999, games: 1, wins: 1, at: fb.serverTimestamp() })); return r;
   }, code);
   assert.deepEqual([...new Set(Object.values(attack))], ["ditolak"], JSON.stringify(attack)); step(`klien nakal ditolak: ${Object.keys(attack).join(", ")}`);
 
@@ -100,7 +99,7 @@ try {
   await sleep(14000); await shot(P[0], "4-balapan"); await shot(P[1], "4b-balapan");
   const seeds = await Promise.all(P.map((p) => p.evaluate(() => JSON.stringify(Object.values(window.__fk.race.game.scene.items).map((i) => [i.id, i.x, i.y]))))); assert.equal(new Set(seeds).size, 1); step("letak koin identik di semua HP");
   const s1 = JSON.parse(await scores(P[0])); assert.ok(s1.some((s) => s[1] > 0), "belum ada skor"); step(`skor dari server berjalan: ${s1.map((s) => s[1]).join(", ")}`);
-  const cheat = await P[1].evaluate(async () => { const r = window.__fk.room, t = Date.now(); const far = Object.values(window.__fk.race.game.scene.items).map((i) => ({ k: "i", id: i.id, t })); const before = r.data.live.scores; const res = await r.submit(far); return { ok: res.accepted.length, no: res.rejected.length, before: !!before }; });
+  const cheat = await P[1].evaluate(async () => { const r = window.__fk.room, t = window.__fk.serverNow(); const far = Object.values(window.__fk.race.game.scene.items).map((i) => ({ k: "i", id: i.id, t })); const before = r.data.live.scores; const res = await r.submit(far); return { ok: res.accepted.length, no: res.rejected.length, before: !!before }; });
   assert.ok(cheat.ok <= 2 && cheat.no >= 20, JSON.stringify(cheat)); step(`klaim semua koin sekaligus: ${cheat.no} ditolak`);
 
   const jumps = await Promise.all(P.map((p) => p.evaluate(() => Math.round(window.__fk.maxJump)))); console.log(`  gerak terbesar kart remote per frame (px): ${jumps.join(", ")}`);
@@ -116,7 +115,7 @@ try {
   await P[0].evaluate(async () => { const { fb, db } = await import("./js/firebase/client.js"); fb.goOffline(db); });
   await P[1].waitForFunction(() => window.__fk.room.isHost, null, { timeout: 30000 }); step("host terputus: host berpindah otomatis");
   await P[0].evaluate(async () => { const { fb, db } = await import("./js/firebase/client.js"); fb.goOnline(db); });
-  await P[1].waitForFunction(() => window.__fk.room.roster().every((p) => p.online), null, { timeout: 40000 }); step("pemain yang terputus tersambung lagi");
+  await P[1].waitForFunction(() => window.__fk.room.roster().every((p) => p.online), null, { timeout: 40000 }); await P[0].waitForFunction(() => window.__fk.room.isHost, null, { timeout: 20000 }); step("pemain pertama tersambung lagi dan kembali menjadi pengatur");
   await sleep(9000); await shot(P[N - 1], "5-balapan-lanjut");
   const fps = await P[0].evaluate(() => Math.round(window.__fk.race.game.scene.game.loop.actualFps)); console.log(`  fps di mesin uji (tanpa GPU): ${fps}`);
 
@@ -126,9 +125,9 @@ try {
   assert.ok(board.every((r) => r.score > 0), "ada pemain tanpa skor"); assert.ok(board.some((r) => r.laps > 0), "tidak ada putaran sah");
   await sleep(600); await shot(P[1], "6-hasil");
 
-  await P[1].click("#rematch"); await Promise.all(P.map((p) => on(p, "lobby"))); step("rematch: semua kembali ke lobby");
-  await ready(P.filter((_, i) => i !== 1)); await P[1].click("#startRace"); await Promise.all(P.map((p) => on(p, "game"))); await P[1].waitForFunction(() => window.__fk.room.data.meta.round === 2); step("ronde kedua dimulai");
-  await P[1].waitForFunction(() => window.__fk.race?.hud, null, { timeout: 30000 }); await P[1].evaluate(() => document.getElementById("exitRace").click()); await P[1].click("#exitEnd"); await Promise.all(P.map((p) => on(p, "results"))); step("host mengakhiri lebih awal");
+  await P[0].click("#rematch"); await Promise.all(P.map((p) => on(p, "lobby"))); step("rematch: semua kembali ke lobby");
+  await ready(P.slice(1)); await P[0].click("#startRace"); await Promise.all(P.map((p) => on(p, "game"))); await P[0].waitForFunction(() => window.__fk.room.data.meta.round === 2); step("ronde kedua dimulai");
+  await P[0].waitForFunction(() => window.__fk.race?.hud, null, { timeout: 30000 }); await P[0].evaluate(() => document.getElementById("exitRace").click()); await P[0].click("#exitEnd"); await Promise.all(P.map((p) => on(p, "results"))); step("host mengakhiri lebih awal");
   }
   for (const p of P) await p.evaluate(() => document.getElementById(document.body.dataset.screen === "lobby" ? "leaveLobby" : "backHome").click()); await Promise.all(P.map((p) => on(p, "home"))); for (let i = 0; mini && mini.dump()?.rooms && i < 60; i++) await sleep(250);
   if (mini) { assert.equal(mini.dump()?.rooms ?? null, null, "room kosong harus terhapus"); step("room kosong terhapus"); console.log("  penulisan:", mini.stats.writes, "| ditolak:", JSON.stringify(mini.stats.deniedPaths)); }

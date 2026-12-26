@@ -25,8 +25,8 @@ export async function busy(btn, fn) {
 export function friendly(e) {
   if (e?.name === "ConfigError") return e.message;
   const code = String(e?.code ?? "");
-  if (/failed-precondition|not-found|invalid-argument|permission-denied|resource-exhausted/.test(code) && e.message && e.message !== "not-found") return e.message.replace(/ \[\d+\]$/, "");
-  if (code === "functions/not-found" || code === "functions/internal" || code === "functions/unavailable") return "Server game belum bisa dihubungi. Coba lagi sebentar.";
+  if (code.startsWith("game/")) return e.message;
+  if (/permission.denied/i.test(code + e?.message)) return "Database menolak. Pastikan aturan database terbaru sudah dipasang (README).";
   if (code.startsWith("auth/")) return "Login anonim gagal. Pastikan sudah diaktifkan di Firebase.";
   return "Koneksi bermasalah. Coba lagi ya.";
 }
