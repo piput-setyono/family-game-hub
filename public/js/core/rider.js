@@ -17,8 +17,8 @@ function nameTag(text, color) {
 }
 export class Rider {
   /** opt: { vehicle, character } hasil GLB; seat: tinggi duduk; wheel: jari-jari roda. */
-  constructor(opt, { look, name, slot = 0, tag = true, part = null }) {
-    this.color = SLOT_COLORS[slot % SLOT_COLORS.length]; this.mat = paletteMaterial({ shirt: this.color, accent: "#ffffff" }, { glossy: true }); this.root = AssetManager.copy(opt.vehicle, this.mat); this.root.rotation.order = "YXZ"; this.wheel = opt.wheel;
+  constructor(opt, { look, name, slot = 0, color, tag = true, part = null }) {
+    this.color = color ?? SLOT_COLORS[slot % SLOT_COLORS.length]; this.mat = paletteMaterial({ shirt: this.color, accent: "#ffffff" }, { glossy: true }); this.root = AssetManager.copy(opt.vehicle, this.mat); this.root.rotation.order = "YXZ"; this.wheel = opt.wheel;
     showType(this.root, part); const get = (n) => this.root.getObjectByName(n); this.parts = { front: get("roda_depan"), back: get("roda_belakang"), bar: get("setang") };
     this.char = new Character(opt.character, unpackAvatar(look)); this.char.root.position.y = opt.seat; get("dudukan").add(this.char.root); this.char.play("ride", 0);
     if (tag) { this.tag = nameTag(name, this.color); this.root.add(this.tag); }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ASSIST, MOTO, TRACKS, VEHICLE_MOTO, advance, assistInput, distance, fence, gridSpot, motoSpec, motoOver, motoResults, motoTrack, newProgress, onRoadFactor, standings, unstick } from "../../public/js/shared/moto.js";
+import { ASSIST, MOTO, TRACKS, VEHICLE_MOTO, advance, assistInput, distance, fence, gridSpot, motoSpec, raceOver, raceResults, motoTrack, newProgress, onRoadFactor, standings, unstick } from "../../public/js/shared/moto.js";
 import { ArcadeWorld, newVehicle, stepVehicle } from "../../public/js/core/arcade-physics.js";
 
 const DT = 1 / 60;
@@ -8,7 +8,7 @@ const DT = 1 / 60;
 function drive(id, laps, level, slot = 0, inp = { steer: 0, gas: false, brake: false }) {
   const t = motoTrack(id), g = gridSpot(t, slot), b = newVehicle(g.x, g.z, g.a, g.y), w = new ArcadeWorld({ height: (x, z) => t.height(x, z), boxes: t.ramps }), pr = newProgress(g.s); let time = 0, air = 0, hits = 0, off = 0, top = 0; const lapT = [];
   while (pr.n < laps * MOTO.GATES && time < 300) {
-    const q0 = t.near(b.x, b.z), k = { ...VEHICLE_MOTO, top: VEHICLE_MOTO.top * onRoadFactor(t, q0.d) }; stepVehicle(b, assistInput(t, b, inp, level, slot % 2 ? -1 : 1), w, DT, k); const f = fence(t, b); hits += f.hit; off += Math.abs(f.q.d) > t.half; time += DT; if (!b.onGround) air += DT; top = Math.max(top, b.v); const e = advance(t, pr, f.q.s, time); if (e?.lap) lapT.push(time);
+    const q0 = t.near(b.x, b.z), k = { ...VEHICLE_MOTO, top: VEHICLE_MOTO.top * onRoadFactor(t, q0) }; stepVehicle(b, assistInput(t, b, inp, level, slot % 2 ? -1 : 1), w, DT, k); const f = fence(t, b); hits += f.hit; off += Math.abs(f.q.d) > t.half; time += DT; if (!b.onGround) air += DT; top = Math.max(top, b.v); const e = advance(t, pr, f.q.s, time); if (e?.lap) lapT.push(time);
   } return { time, air, hits, off: off * DT, lapT, top, t };
 }
 test("trek: tertutup rapi, ruas berbeda tidak berdekatan, dan ada tanjakan", () => {
@@ -33,14 +33,14 @@ test("gerbang: harus berurutan; mundur atau berpindah jauh tidak dihitung", () =
 });
 test("hasil: finis lebih dulu menang; yang belum finis diurutkan menurut jarak", () => {
   assert.deepEqual(standings([{ id: "a", dist: 90 }, { id: "b", dist: 10, fin: 50 }, { id: "c", dist: 95 }]).map((r) => r.id), ["b", "c", "a"]);
-  const t = motoTrack("hijau"), P = { a: { name: "A", char: "fox", look: "00000000" }, b: { name: "B", char: "fox" } }, r = motoResults({ ...P }, { a: { n: 5, s: 1 }, b: { n: 16, s: 1, fin: 61000, lap: 29000 }, hilang: { n: 9 } }, t, 2, 1000); assert.deepEqual(r.map((x) => x.uid), ["b", "a"]); assert.equal(r[0].ms, 60000); assert.equal(r[0].score, 100); assert.ok(r[1].score < 30 && !("ms" in r[1])); assert.ok(!JSON.stringify(r).includes("null"));
+  const t = motoTrack("hijau"), P = { a: { name: "A", char: "fox", look: "00000000" }, b: { name: "B", char: "fox" } }, r = raceResults({ ...P }, { a: { n: 5, s: 1 }, b: { n: 16, s: 1, fin: 61000, lap: 29000 }, hilang: { n: 9 } }, t, 2, 1000); assert.deepEqual(r.map((x) => x.uid), ["b", "a"]); assert.equal(r[0].ms, 60000); assert.equal(r[0].score, 100); assert.ok(r[1].score < 30 && !("ms" in r[1])); assert.ok(!JSON.stringify(r).includes("null"));
 });
 test("akhir balapan: semua finis, sisa 45 detik, atau waktu maksimum; yang terputus tidak ditunggu", () => {
-  const race = { startAt: 0, endAt: 200000 }, L = (scores) => ({ scores }), all = () => true; assert.equal(motoOver(L({ a: { fin: 1000 }, b: {} }), race, 30000, all), false); assert.equal(motoOver(L({ a: { fin: 1000 }, b: {} }), race, 46001, all), true); assert.equal(motoOver(L({ a: { fin: 1000 }, b: {} }), race, 6000, (id) => id === "a"), true); assert.equal(motoOver(L({ a: { fin: 1000 } }), race, 2000, all), false); assert.equal(motoOver(L({ a: {} }), race, 200000, all), true);
+  const race = { startAt: 0, endAt: 200000 }, L = (scores) => ({ scores }), all = () => true; assert.equal(raceOver(L({ a: { fin: 1000 }, b: {} }), race, 30000, all), false); assert.equal(raceOver(L({ a: { fin: 1000 }, b: {} }), race, 46001, all), true); assert.equal(raceOver(L({ a: { fin: 1000 }, b: {} }), race, 6000, (id) => id === "a"), true); assert.equal(raceOver(L({ a: { fin: 1000 } }), race, 2000, all), false); assert.equal(raceOver(L({ a: {} }), race, 200000, all), true);
 });
 
 test("tipe motor: terasa beda tetapi adil; pilihan asing memakai bawaan", () => {
-  const time = (ride) => ["hijau", "gurun", "permen"].reduce((sum, id) => { const t = motoTrack(id), g = gridSpot(t, 0), b = newVehicle(g.x, g.z, g.a, g.y), w = new ArcadeWorld({ height: (x, z) => t.height(x, z), boxes: t.ramps }), pr = newProgress(g.s), k = motoSpec(ride), top = k.top; let n = 0; while (pr.n < 2 * MOTO.GATES && n < 20000) { k.top = top * onRoadFactor(t, t.near(b.x, b.z).d, k.rough); stepVehicle(b, assistInput(t, b, { steer: 0, gas: false, brake: false }, "penuh"), w, DT, k); advance(t, pr, fence(t, b).q.s, 0); n++; } return sum + n * DT; }, 0);
+  const time = (ride) => ["hijau", "gurun", "permen"].reduce((sum, id) => { const t = motoTrack(id), g = gridSpot(t, 0), b = newVehicle(g.x, g.z, g.a, g.y), w = new ArcadeWorld({ height: (x, z) => t.height(x, z), boxes: t.ramps }), pr = newProgress(g.s), k = motoSpec(ride), top = k.top; let n = 0; while (pr.n < 2 * MOTO.GATES && n < 20000) { k.top = top * onRoadFactor(t, t.near(b.x, b.z), k.rough); stepVehicle(b, assistInput(t, b, { steer: 0, gas: false, brake: false }, "penuh"), w, DT, k); advance(t, pr, fence(t, b).q.s, 0); n++; } return sum + n * DT; }, 0);
   const t = [0, 1, 2].map(time); assert.ok(Math.max(...t) / Math.min(...t) < 1.05, t.join()); assert.deepEqual(motoSpec("99"), motoSpec("0")); assert.deepEqual(motoSpec(undefined), motoSpec("0"));
 });
 test("motor tidak pernah tersangkut: menabrak pagar tegak lurus atau masuk papan miring dari arah salah tetap bisa jalan lagi", () => {

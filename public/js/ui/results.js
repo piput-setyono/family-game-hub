@@ -5,11 +5,13 @@ import { MISSION_NAMES, ROLES, clockText } from "../shared/naga.js";
 import { show3d } from "./avatar-view.js";
 import { portrait } from "../game/kart-art.js";
 
+const raceText = (r) => `${r.ms ? "Finis" : `Belum finis, ${Math.round((100 * r.gates) / r.total)}%`}${r.lap ? ` · putaran terbaik ${clockText(r.lap, true)}` : ""}`;
 const DETAIL = {
   kart: (r) => `${r.coins} koin · ${r.gems} kristal · ${r.laps} putaran${r.mission ? " · misi ✓" : ""}`,
   face: (r) => `${r.correct} jawaban benar · ${r.fast} kali tercepat`,
   maze: (r) => `${r.team !== undefined ? `Tim ${r.team ? "Biru" : "Merah"} · ` : ""}${r.crystals} kristal · ${r.goals} misi · ${r.out ? `keluar ke-${r.out}` : "belum keluar"}`,
-  moto: (r) => `${r.ms ? "Finis" : `Belum finis, ${Math.round((100 * r.gates) / r.total)}%`}${r.lap ? ` · putaran terbaik ${clockText(r.lap, true)}` : ""}`,
+  moto: raceText,
+  superkart: raceText,
   naga: (r) => `${ROLES[r.role]?.icon ?? ""} ${ROLES[r.role]?.name ?? ""}`,
 };
 export function renderResults(room, uid, again) {
@@ -24,7 +26,7 @@ export function renderResults(room, uid, again) {
   const race = GAMES[game].d3 ? room.data.runs?.[`r${room.data.meta.round}`] : null; if (race?.record) $("winner").textContent = "Rekor baru!";
   const session = Object.entries(room.data.session ?? {}).map(([id, s]) => ({ id, ...s })).sort((a, b) => b.points - a.points || b.wins - a.wins);
   const views = {
-    round: list.map((r) => el("li", { class: r.uid === uid ? "me" : "" }, el("em", { textContent: r.rank }), el("b", { textContent: r.name }), el("small", { textContent: `${DETAIL[game](r)}${r.pts ? ` · +${r.pts} poin` : ""}` }), el("strong", { textContent: game === "moto" ? (r.ms ? clockText(r.ms, true) : "–") : r.score }))),
+    round: list.map((r) => el("li", { class: r.uid === uid ? "me" : "" }, el("em", { textContent: r.rank }), el("b", { textContent: r.name }), el("small", { textContent: `${DETAIL[game](r)}${r.pts ? ` · +${r.pts} poin` : ""}` }), el("strong", { textContent: r.gates !== undefined ? (r.ms ? clockText(r.ms, true) : "–") : r.score }))),
     session: session.map((s, i) => el("li", { class: s.id === uid ? "me" : "" }, el("em", { textContent: i + 1 }), el("b", { textContent: s.name }), el("small", { textContent: `${s.wins} menang dari ${s.games} main · ${Object.keys(s.by ?? {}).map((g) => GAMES[g].name).join(", ")}` }), el("strong", { textContent: s.points }))),
   };
   if (run) {

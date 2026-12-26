@@ -39,10 +39,11 @@
     </div>
     <div class="games">
       <article class="gcard r"><img class="cover" src="./assets/covers/moto.webp" alt="" width="640" height="366"><h2>Moto Rush 3D</h2><p>Balap motor 3D: tikungan, tanjakan, dan lompatan. 1-6 pemain.</p><button class="btn go" data-create="moto" type="button">Buat room</button></article>
+      <article class="gcard r"><img class="cover" src="./assets/covers/superkart.webp" alt="" width="640" height="366"><h2>Super Kart Battle</h2><p>Balap kart 3D dengan drift, item, dan jalan pintas. 1-6 pemain.</p><button class="btn go" data-create="superkart" type="button">Buat room</button></article>
       <div class="panel new3d">
       <div><h2>Taman 3D</h2><p>Coba dunia 3D yang baru: jalan, naik motor, terbang, dan atur gaya karaktermu.</p></div>
       <button id="openPark" class="btn go" type="button">Coba Taman 3D</button>
-      <p class="hint left"><b>Sedang dibuat:</b> Super Kart Battle, Sky Fighter 3D, Crazy Runner 3D, Hero Arena 3D.</p>
+      <p class="hint left"><b>Sedang dibuat:</b> Sky Fighter 3D, Crazy Runner 3D, Hero Arena 3D.</p>
     </div>
     </div>
     <p class="rejoin">Menyambungkan lagi ke room-mu…</p>
@@ -195,8 +196,8 @@
   </section>
   <section id="race3d" class="screen" hidden>
     <div id="r3View"></div>
-    <div class="hud tl"><div class="stat place"><small>Posisi</small><b id="r3Place">-</b></div><div class="stat"><small>Putaran</small><b id="r3Lap">-</b></div></div>
-    <div class="hud tc"><b id="r3Time" class="timer">0:00</b></div>
+    <div class="hud tl"><div class="stat place"><small id="r3PlaceL">Posisi</small><b id="r3Place">-</b></div><div class="stat"><small id="r3LapL">Putaran</small><b id="r3Lap">-</b></div></div>
+    <div class="hud tc"><b id="r3Time" class="timer">0:00</b><p id="r3Info"></p></div>
     <div class="hud tr"><div class="tools"><button id="r3Assist" class="chip3d" type="button" aria-label="Ganti bantuan mengemudi"></button><button class="round sm" data-mute type="button">🔊</button><button class="round sm" data-exit type="button" aria-label="Keluar permainan">✕</button></div><ol id="r3Board" class="mini"></ol></div>
     <div id="r3Dash"><canvas id="r3Map" width="220" height="160"></canvas><p><b id="r3Speed">0</b> km/jam</p></div>
     <div id="r3Msg" aria-live="polite"></div>

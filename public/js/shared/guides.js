@@ -25,6 +25,11 @@ const GUIDES = {
     { i: ["🦊"], t: "Penjelajah", d: "Pilih gambar yang disebut Pemandu." },
     { i: ["🦉"], t: "Pemandu", d: "Lihat petunjuk rahasia, lalu ucapkan ke teman." },
     { i: ["🤝", "🐲"], t: "Kerja sama", d: "Selesaikan tiga misi untuk mengantar naga pulang." }],
+  superkart: [
+    { i: ["◀", "▶"], t: "Belok", d: "Tekan Kiri atau Kanan. Tahan Gas untuk melaju." },
+    { i: ["💨"], t: "Drift", d: "Tahan Drift sambil belok, lalu lepas supaya terdorong kencang." },
+    { i: ["🎁", "🚀"], t: "Item", d: "Ambil kotak tanda tanya, lalu tekan tombol Item." },
+    { i: ["🟨", "🏁"], t: "Jalan pintas", d: "Garis kuning di peta adalah jalan pintas. Awas bola dan lumpur!" }],
   moto: [
     { i: ["◀", "▶"], t: "Belok", d: "Tekan Kiri atau Kanan di sebelah kiri layar." },
     { i: ["🔥", "✋"], t: "Melaju", d: "Tahan Gas. Tekan Rem sebelum tikungan tajam." },

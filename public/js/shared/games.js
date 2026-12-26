@@ -5,6 +5,7 @@ export const GAMES = {
   maze: { name: "Maze Room", tag: "Jelajahi labirin, rebut kristal", min: 1, max: 8 },
   naga: { name: "Naga Kecil", tag: "Kerja sama menyelamatkan naga", min: 1, max: 6 },
   moto: { name: "Moto Rush 3D", tag: "Balap motor, lompat, dan melaju", min: 1, max: 6, d3: true },
+  superkart: { name: "Super Kart", tag: "Balap kart dengan item dan drift", min: 1, max: 6, d3: true },
 };
 export const GAME_IDS = Object.keys(GAMES);
 
@@ -40,6 +41,10 @@ export const OPTIONS = {
   },
   moto: {
     track: pick("Trek", "hijau", { hijau: "Pulau Hijau", gurun: "Gurun Jingga", permen: "Bukit Permen" }),
+    laps: num("Putaran", 2, [1, "1 putaran"], [2, "2 putaran"], [3, "3 putaran"], [5, "5 putaran"]),
+  },
+  superkart: {
+    track: pick("Trek", "jamur", { jamur: "Kebun Jamur", salju: "Lembah Salju", pantai: "Pantai Pelangi" }),
     laps: num("Putaran", 2, [1, "1 putaran"], [2, "2 putaran"], [3, "3 putaran"], [5, "5 putaran"]),
   },
 };

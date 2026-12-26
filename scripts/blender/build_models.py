@@ -329,6 +329,17 @@ def plane():
     p = Geo(); p.ball((0, -0.08, 0), (0.12, 0.17, 0.12), GOLD, None, 12, 8)
     for i in range(3): p.box(Matrix.Rotation(rad(120 * i), 3, "Y") @ Vector((0, -0.03, 0.36)), (0.13, 0.03, 0.56), WOOD, None, 0.012, Matrix.Rotation(rad(120 * i), 3, "Y") @ Matrix.Rotation(rad(18), 3, "Z"))
     o = p.object("baling"); o.location = (0, -1.34, 0); o.parent = root; empty("dudukan", (0, 0.16, 0.1), root)
+    t = Geo()  # tipe pesawat: hanya satu bagian tipe_* yang ditampilkan
+    rows = [[Vector((1.6 * k / 5, -0.42 + 0.34 * (0.4 if abs(k) == 5 else 1) * math.cos(a), 0.98 + 0.05 * math.sin(a))) for a in [2 * math.pi * i / 10 for i in range(10)]] for k in range(-5, 6)]
+    t.grid(rows, SHIRT, None, cap0=sum(rows[0], Vector()) / 10, cap1=sum(rows[-1], Vector()) / 10)
+    for sx in (1, -1): t.tube([(sx * 1.15, -0.5, 0.06), (sx * 1.15, -0.5, 0.96)], [0.03, 0.03], METAL, None, 6); t.tube([(sx * 0.32, -0.6, 0.32), (sx * 0.4, -0.55, 0.96)], [0.03, 0.03], METAL, None, 6)
+    t.object("tipe_ganda").parent = root
+    t = Geo()
+    for sx in (1, -1): t.tube([(sx * 0.85, -0.75, -0.2), (sx * 0.85, -0.6, -0.2), (sx * 0.85, 0.25, -0.18), (sx * 0.85, 0.42, -0.18)], [0.13, 0.17, 0.16, 0.11], METAL, None, 12); t.ball((sx * 0.85, -0.76, -0.2), (0.1, 0.03, 0.1), DARK, None, 10, 6); t.tube([(sx * 0.85, 0.42, -0.18), (sx * 0.85, 0.75, -0.18)], [0.09, 0.01], GOLD, None, 9)
+    t.object("tipe_jet").parent = root
+    t = Geo()
+    for sx in (1, -1): t.tube([(sx * 0.46, -1.15, -0.78), (sx * 0.46, -0.95, -0.86), (sx * 0.46, 0.4, -0.86), (sx * 0.46, 0.85, -0.76)], [0.05, 0.15, 0.14, 0.04], SHIRT, None, 11); t.tube([(sx * 0.3, -0.5, -0.3), (sx * 0.46, -0.5, -0.78)], [0.035, 0.035], METAL, None, 6); t.tube([(sx * 0.28, 0.15, -0.28), (sx * 0.46, 0.15, -0.78)], [0.035, 0.035], METAL, None, 6)
+    t.object("tipe_apung").parent = root
     export("aircraft/pesawat.glb")
 
 
@@ -387,4 +398,87 @@ def racing():
     export("environment/lintasan.glb")
 
 
-character(); moto(); plane(); environment(); racing()
+def kart():
+    """Kart gemuk; satu poros = dua roda. Tipe dibedakan bagian tipe_*."""
+    reset(); root = empty("kart"); g = Geo()
+    g.box((0, 0.02, 0.24), (0.86, 1.5, 0.16), DARK, None, 0.06)
+    for s in (1, -1): g.tube([(s * 0.5, -0.42, 0.32), (s * 0.55, -0.1, 0.36), (s * 0.55, 0.3, 0.38), (s * 0.48, 0.62, 0.36)], [0.08, 0.17, 0.18, 0.09], SHIRT, None, 12); g.tube([(s * 0.71, -0.22, 0.38), (s * 0.71, 0.36, 0.4)], [0.025, 0.025], WHITE, None, 6); g.tube([(s * 0.2, 0.72, 0.42), (s * 0.2, 0.95, 0.46)], [0.06, 0.075], METAL, None, 9)
+    g.box((0, 0.42, 0.56), (0.46, 0.14, 0.5), DARK, None, 0.06, Matrix.Rotation(rad(-14), 3, "X")); g.box((0, 0.16, 0.36), (0.44, 0.46, 0.1), DARK, None, 0.04); g.box((0, 0.7, 0.4), (0.62, 0.3, 0.26), METAL, None, 0.06)
+    g.tube([(0, -0.42, 0.42), (0, -0.27, 0.6)], [0.025, 0.025], METAL, None, 6); g.object("bodi").parent = root
+    def axle(name, y, R, w, half):
+        a = Geo().tube([(-half, 0, 0), (half, 0, 0)], [0.04, 0.04], METAL, None, 7)
+        for s in (1, -1):
+            a.torus((s * half, 0, 0), R * 0.68, R * 0.34, DARK, None, "X", 18, 9, w); a.torus((s * (half + 0.06), 0, 0), R * 0.42, 0.035, WHITE, None, "X", 14, 5); a.ball((s * (half + 0.05), 0, 0), (0.07, 0.1, 0.1), ACCENT, None, 9, 6)
+            for i in range(4): q = math.pi * i / 2; a.ball((s * (half + 0.075), math.cos(q) * R * 0.42, math.sin(q) * R * 0.42), 0.035, GOLD, None, 6, 4)
+        o = a.object(name); o.location = (0, y, R); o.parent = root
+    axle("roda_depan", -0.58, 0.25, 1.25, 0.56); axle("roda_belakang", 0.62, 0.31, 1.45, 0.62)
+    w = Geo().torus((0, 0, 0), 0.14, 0.028, DARK, None, "Y", 16, 6); w.box((0, 0, 0), (0.24, 0.03, 0.05), METAL, None, 0.01); o = w.object("setang_bentuk"); st = empty("setang", (0, -0.25, 0.62), root); o.parent = st
+    t = Geo().ball((0, -0.72, 0.36), (0.42, 0.42, 0.24), SHIRT, None, 18, 11); t.ball((0, -1.1, 0.36), (0.14, 0.05, 0.08), WHITE, None, 10, 6)
+    for s in (1, -1): t.ball((s * 0.22, -1.02, 0.47), (0.09, 0.07, 0.09), GOLD, None, 10, 7)
+    t.object("tipe_bulat").parent = root
+    t = Geo().tube([(0, -0.45, 0.36), (0, -0.8, 0.34), (0, -1.2, 0.29), (0, -1.36, 0.27)], [0.24, 0.21, 0.12, 0.02], SHIRT, None, 14, 0.8); t.box((0, -1.12, 0.2), (0.95, 0.22, 0.04), ACCENT, None, 0.015); t.box((0, 0.9, 0.92), (0.95, 0.24, 0.05), ACCENT, None, 0.02)
+    for s in (1, -1): t.box((s * 0.34, 0.84, 0.72), (0.05, 0.14, 0.38), SHIRT, None, 0.015); t.tube([(s * 0.3, 0.6, 0.62), (s * 0.3, 1.0, 0.62)], [0.11, 0.13], WHITE, None, 11); t.tube([(s * 0.3, 1.0, 0.62), (s * 0.3, 1.26, 0.62)], [0.09, 0.01], GOLD, None, 9)
+    t.object("tipe_roket").parent = root
+    t = Geo().box((0, -0.72, 0.4), (0.6, 0.55, 0.2), SHIRT, None, 0.06, Matrix.Rotation(rad(8), 3, "X")); t.tube([(-0.44, -1.06, 0.36), (0.44, -1.06, 0.36)], [0.045, 0.045], METAL, None, 8)
+    for s in (1, -1): t.tube([(s * 0.36, -0.42, 0.42), (s * 0.35, -0.1, 1.42), (s * 0.33, 0.45, 1.46), (s * 0.36, 0.72, 0.5)], [0.032] * 4, METAL, None, 7); t.ball((s * 0.2, -1.0, 0.52), (0.085, 0.05, 0.085), GOLD, None, 9, 6)
+    t.tube([(-0.35, -0.1, 1.42), (0.35, -0.1, 1.42)], [0.032, 0.032], METAL, None, 7); t.tube([(-0.33, 0.45, 1.46), (0.33, 0.45, 1.46)], [0.032, 0.032], METAL, None, 7); t.torus((0, 0.98, 0.62), 0.19, 0.09, DARK, None, "Y", 16, 7); t.object("tipe_buggy").parent = root
+    empty("dudukan", (0, 0.2, 0.42), root); export("vehicles/kart.glb")
+
+def props():
+    """Benda untuk Super Kart, Sky Fighter, Crazy Runner, dan Hero Arena."""
+    reset()
+    g = Geo().box((0, 0, 0), (0.95, 0.95, 0.95), GLASS, None, 0.1)
+    for ax in ("X", "Y"):
+        for s in (1, -1):
+            R = Matrix.Rotation(rad(90 if ax == "X" else 0), 3, "Z"); pts = [(-0.17, 0.14), (-0.1, 0.25), (0.08, 0.26), (0.17, 0.14), (0.1, 0.02), (0.0, -0.05), (0, -0.14)]
+            g.tube([R @ Vector((x * s, s * 0.49, z)) for x, z in pts], [0.05] * 7, WHITE, None, 6); g.ball(R @ Vector((0, s * 0.49, -0.27)), 0.06, WHITE, None, 7, 5)
+    g.object("kotak")
+    g = Geo().ball((0, 0, 0), 1, ACCENT, None, 20, 13); g.torus((0, 0, 0), 0.99, 0.09, WHITE, None, "X", 26, 5, 2.4); g.torus((0, 0, 0), 0.99, 0.09, WHITE, None, "Y", 26, 5, 2.4); g.object("bola")
+    g = Geo().tube([(0, 0, -0.2), (0.12, 0, 0.9), (0.34, 0, 1.9), (0.66, 0, 2.75)], [0.2, 0.15, 0.12, 0.1], WOOD, None, 8)
+    for i in range(7):
+        a = 2 * math.pi * i / 7; d = Vector((math.cos(a), math.sin(a), 0)); T = Vector((0.66, 0, 2.75)); g.tube([T, T + d * 0.6 + Vector((0, 0, 0.22)), T + d * 1.15 + Vector((0, 0, 0.02)), T + d * 1.5 + Vector((0, 0, -0.42))], [0.07, 0.24, 0.2, 0.02], LEAF if i % 2 else LEAF2, None, 6, 0.22)
+    for a in (0.5, 2.6, 4.6): g.ball((0.66 + 0.16 * math.cos(a), 0.16 * math.sin(a), 2.62), 0.12, WOOD, None, 8, 6)
+    g.object("palem")
+    g = Geo().tube([(0, 0, -0.2), (0, 0, 1.9)], [0.045, 0.045], WHITE, None, 7)
+    for k in range(8): a0, a1 = [2 * math.pi * (k + j) / 8 for j in (0, 1)]; rows = [[Vector((r * math.cos(a0 + (a1 - a0) * i / 3), r * math.sin(a0 + (a1 - a0) * i / 3), 2.0 - r * r * 0.32)) for i in range(4)] for r in (0.02, 0.55, 1.15)]; g.grid(rows, PINK if k % 2 else WHITE, None, close=False); g.grid([[p - Vector((0, 0, 0.03)) for p in r] for r in rows][::-1], PINK if k % 2 else WHITE, None, close=False)
+    g.object("payung", 70)
+    g = Geo().ball((0, 0, 0.5), (0.62, 0.62, 0.56), WHITE, None, 14, 9).ball((0, 0, 1.28), (0.44, 0.44, 0.41), WHITE, None, 13, 9).ball((0, 0, 1.86), (0.31, 0.31, 0.3), WHITE, None, 12, 8)
+    g.tube([(0, -0.28, 1.86), (0, -0.62, 1.83)], [0.06, 0.01], GOLD, None, 7); g.torus((0, 0, 1.6), 0.27, 0.08, PINK, None, "Z", 14, 6); g.tube([(0, 0, 2.08), (0, 0, 2.12), (0, 0, 2.12), (0, 0, 2.46)], [0.36, 0.36, 0.23, 0.21], DARK, None, 12)
+    for s in (1, -1): g.ball((s * 0.11, -0.27, 1.95), 0.04, DARK, None, 6, 5); g.tube([(s * 0.38, 0, 1.36), (s * 0.95, 0, 1.68)], [0.04, 0.025], WOOD, None, 6)
+    for z in (1.16, 1.36): g.ball((0, -0.44, z), 0.045, DARK, None, 6, 5)
+    g.object("boneka_salju")
+    export("environment/kart.glb")
+
+    reset()
+    g = Geo().grid([[Vector((r * math.cos(2 * math.pi * i / 16) * (1 + 0.07 * math.sin(i * 2.3)), r * math.sin(2 * math.pi * i / 16) * (1 + 0.07 * math.cos(i * 1.9)), z)) for i in range(16)] for z, r in ((-5.2, 0.5), (-3.8, 1.7), (-2.0, 3.3), (-0.6, 4.6), (-0.1, 5.0))], WOOD, None, cap0=Vector((0.2, 0, -6)))
+    g.grid([[Vector((r * math.cos(2 * math.pi * i / 16) * (1 + 0.07 * math.sin(i * 2.3)), r * math.sin(2 * math.pi * i / 16) * (1 + 0.07 * math.cos(i * 1.9)), z)) for i in range(16)] for z, r in ((-0.35, 5.05), (0.05, 5.1), (0.45, 4.2), (0.9, 2.2))], LEAF, None, cap1=Vector((0, 0, 1.05)))
+    for x, y, k in ((1.8, 0.8, 1), (-1.6, 1.4, 0.8), (-0.4, -2.0, 0.9)): g.tube([(x, y, 0.6), (x, y, 1.6 * k + 0.6)], [0.16, 0.12], WOOD, None, 7); g.ball((x, y, 2.3 * k + 0.6), (0.95 * k, 0.95 * k, 0.85 * k), LEAF2, None, 10, 7)
+    g.object("pulau", 35)
+    g = Geo()
+    for k in range(10): a0, a1 = [2 * math.pi * (k + j) / 10 for j in (0, 1)]; g.grid([[Vector((r * math.cos(a0 + (a1 - a0) * i / 3), r * math.sin(a0 + (a1 - a0) * i / 3), z)) for i in range(4)] for z, r in ((0.6, 0.55), (1.3, 1.35), (2.3, 2.1), (3.4, 2.25), (4.4, 1.8), (5.1, 0.9), (5.35, 0.02))], (PINK, WHITE)[k % 2], None, close=False)
+    g.box((0, 0, -1.0), (0.9, 0.9, 0.7), WOOD, None, 0.12)
+    for x in (1, -1):
+        for y in (1, -1): g.tube([(x * 0.4, y * 0.4, -0.7), (x * 0.42, y * 0.42, 0.65)], [0.03, 0.03], DARK, None, 5)
+    g.object("balon", 60)
+    g = Geo().ball((0, 0, 0), (1.7, 1.3, 0.9), STONE, None, 14, 8).ball((1.4, 0.1, -0.15), (1.1, 0.95, 0.7), STONE, None, 11, 7).ball((-1.4, 0, -0.1), (1.15, 0.95, 0.7), STONE, None, 11, 7).ball((0.3, 0, 0.7), (1.05, 0.9, 0.7), STONE, None, 11, 7)
+    for x in (-0.7, 0.8): g.tube([(x, 0, -0.7), (x - 0.35, 0, -1.4), (x + 0.12, 0, -1.4), (x - 0.25, 0, -2.3)], [0.2, 0.16, 0.14, 0.01], GOLD, None, 5)
+    for s in (1, -1): g.ball((s * 0.42, -1.2, 0.08), (0.16, 0.08, 0.2), WHITE, None, 9, 6); g.ball((s * 0.4, -1.27, 0.04), (0.09, 0.05, 0.12), DARK, None, 8, 5); g.box((s * 0.42, -1.24, 0.34), (0.38, 0.06, 0.07), DARK, None, 0.02, Matrix.Rotation(rad(s * -20), 3, "Y"))
+    g.object("badai")
+    g = Geo().ball((0, 0, 0), (0.7, 0.7, 0.6), SHIRT, None, 16, 10); g.torus((0, 0, -0.05), 0.72, 0.1, WHITE, None, "Z", 20, 7); g.ball((0, -0.52, 0.08), (0.36, 0.24, 0.28), DARK, None, 14, 8)
+    for s in (1, -1): g.ball((s * 0.14, -0.72, 0.1), (0.08, 0.04, 0.11), GLASS, None, 8, 6); g.tube([(s * 0.6, 0, 0.1), (s * 1.05, 0, 0.45)], [0.06, 0.05], METAL, None, 6); g.ball((s * 1.05, 0, 0.52), (0.55, 0.55, 0.04), WHITE, None, 14, 5); g.ball((s * 1.05, 0, 0.55), 0.09, GOLD, None, 7, 5)
+    g.tube([(0, 0, 0.55), (0, 0, 0.85)], [0.03, 0.03], METAL, None, 5); g.ball((0, 0, 0.92), 0.1, PINK, None, 8, 6); g.object("drone")
+    export("environment/langit.glb")
+
+    reset()
+    g = Geo().tube([(0, 0, -0.1), (0, 0, 0.3), (0, 0, 0.35), (0, 0, 2.4), (0, 0, 2.45), (0, 0, 2.8)], [0.75, 0.75, 0.52, 0.48, 0.7, 0.7], WHITE, None, 14); g.torus((0, 0, 1.4), 0.5, 0.09, ACCENT, None, "Z", 16, 6); g.ball((0, 0, 3.2), 0.45, ACCENT, None, 14, 9); g.object("pilar", 35)
+    g = Geo()
+    for x, y, h, t in ((0, 0, 1.5, 0), (0.42, 0.1, 0.95, 18), (-0.38, 0.16, 1.05, -16), (0.05, -0.4, 0.8, 4)): R = Matrix.Rotation(rad(t), 3, "Y"); b = Vector((x, y, 0)); g.tube([b + R @ Vector((0, 0, -0.1)), b + R @ Vector((0, 0, h * 0.7)), b + R @ Vector((0, 0, h))], [0.2, 0.26, 0.01], GLASS if t <= 0 else ACCENT, None, 6)
+    g.object("kristal", 20)
+    g = Geo().tube([(0, 0, -0.1), (0, 0, 3.4)], [0.06, 0.05], WHITE, None, 7); g.ball((0, 0, 3.45), 0.11, GOLD, None, 8, 6); rows = [[Vector((0.05 + 1.5 * i / 6, 0.12 * math.sin(i * 1.1), z - 0.04 * i * (0.5 if z > 2.9 else -0.5))) for i in range(7)] for z in (2.35, 3.3)]; g.grid(rows, ACCENT, None, close=False); g.grid([[p + Vector((0, 0.03, 0)) for p in r] for r in rows][::-1], ACCENT, None, close=False); g.object("bendera", 80)
+    g = Geo().tube([(0, 0, 0), (0, 0, -3.6)], [0.09, 0.09], METAL, None, 8); g.tube([(-0.85, 0, -4.1), (-0.8, 0, -4.1), (0.8, 0, -4.1), (0.85, 0, -4.1)], [0.5, 0.58, 0.58, 0.5], PINK, None, 16)
+    for s in (1, -1): g.torus((s * 0.5, 0, -4.1), 0.58, 0.05, WHITE, None, "X", 18, 5, 1.6)
+    g.object("palu")
+    export("environment/arena.glb")
+
+
+character(); moto(); plane(); environment(); racing(); kart(); props()

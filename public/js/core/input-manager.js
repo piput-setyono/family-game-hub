@@ -57,6 +57,8 @@ export class InputManager {
     const h = (this.holders[id] ??= new Set()); if (down) { if (!repeat && !h.size) this.queue.add(id); h.add(source); } else h.delete(source);
     this.root.querySelector(`[data-key="${id}"]`)?.classList.toggle("on", h.size > 0);
   }
+  /** Mengganti gambar/tulisan tombol saat bermain, misalnya item yang didapat. */
+  setButton(id, { icon, label, lit }) { const b = this.root.querySelector(`[data-key="${id}"]`); if (!b) return; if (icon) b.firstElementChild.textContent = icon; if (label) b.lastElementChild.textContent = label; b.classList.toggle("lit", !!lit); }
   held(id) { return this.enabled && (this.holders[id]?.size ?? 0) > 0; }
   /** true sekali saja untuk tiap ketukan, walau langkah fisika berjalan beberapa kali per bingkai. */
   take(id) { return this.queue.delete(id) && this.enabled; }

@@ -19,6 +19,7 @@ import { show3d, styleRows } from "./ui/avatar-view.js";
 import { closeGuide, firstSetup, guideOnce, openGuide } from "./ui/start.js";
 import { autoFullscreen, guardTouch } from "./ui/touch-guard.js";
 import { RIDES } from "./shared/rides.js";
+import { GAMES } from "./shared/games.js";
 import * as audio from "./audio/audio.js";
 
 const store = {
@@ -29,7 +30,8 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const randomName = () => `${pick(["Rubah", "Panda", "Naga", "Tupai", "Elang", "Koala", "Beruang", "Lumba"])} ${pick(["Kilat", "Ceria", "Turbo", "Pelangi", "Bintang", "Roket", "Awan"])}`.slice(0, ROOM.NAME_MAX);
 const loadMaze = () => import("./games/maze/session.js"); // Three.js hanya diunduh bila dimainkan
 
-const loadMoto = () => import("./games/moto/session.js");
+/** Kelima game 3D memakai pola berkas yang sama: preload() dan kelas GameSession. */
+const load3d = (game) => import(`./games/${game}/session.js`);
 const loadPark = () => import("./games/taman/session.js"); // begitu juga dunia 3D
 let room = null, session = null, park = null, bank = null, char = store.get("char");
 if (!CHARACTER_IDS.includes(char)) char = pick(CHARACTER_IDS);
@@ -113,7 +115,7 @@ function lobby() {
   if (document.body.dataset.screen === "lobby") guideOnce(store, room.game, room.data.options);
   if (lastGame !== `${room.game}${room.isHost}`) { // siapkan game yang dipilih selagi menunggu
     lastGame = `${room.game}${room.isHost}`;
-    if (room.game === "kart") preloadKart().catch(() => {}); else if (room.game === "maze") loadMaze().catch(() => {}); else if (room.game === "moto") loadMoto().then((m) => m.preload()).catch(() => {}); else if (room.game === "face" && room.isHost) refreshBank();
+    if (room.game === "kart") preloadKart().catch(() => {}); else if (room.game === "maze") loadMaze().catch(() => {}); else if (GAMES[room.game].d3) load3d(room.game).then((m) => m.preload()).catch(() => {}); else if (room.game === "face" && room.isHost) refreshBank();
   }
 }
 function onRoom(key) {
@@ -134,7 +136,7 @@ async function beginGame() {
   if (game === "kart") session = new KartSession(room);
   else if (game === "face") session = new FaceSession(room);
   else if (game === "naga") session = new NagaSession(room);
-  else if (game === "moto") await lazy(round, loadMoto, "MotoSession");
+  else if (GAMES[game].d3) await lazy(round, () => load3d(game), "GameSession");
   else await lazy(round, loadMaze, "MazeSession");
 }
 /** Game berat dimuat saat diperlukan; dibatalkan bila pemain sudah keluar. */

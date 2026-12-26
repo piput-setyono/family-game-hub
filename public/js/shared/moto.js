@@ -30,7 +30,7 @@ export const standings = (rows) => [...rows].sort((a, b) => (a.fin ?? Infinity) 
 /** Bantuan mengemudi untuk anak: "tanpa", "ringan" (belok dibantu), "penuh" (gas dan belok sendiri). */
 export const ASSIST = { ringan: "Bantuan ringan", penuh: "Bantuan penuh", tanpa: "Tanpa bantuan" };
 export function assistInput(track, b, inp, level, lane = 0) {
-  if (level === "tanpa") return inp; const q = track.near(b.x, b.z), look = 5 + Math.max(0, b.v) * 0.5, t = track.at(q.s + look, lane), want = Math.max(-1, Math.min(1, -wrapA(Math.atan2(t.x - b.x, t.z - b.z) - b.a) * 2.4)), own = Math.min(1, Math.abs(inp.steer));
+  if (level === "tanpa") return inp; const q = track.near(b.x, b.z), look = 5 + Math.max(0, b.v) * 0.5, t = track.ahead(q, look, lane), want = Math.max(-1, Math.min(1, -wrapA(Math.atan2(t.x - b.x, t.z - b.z) - b.a) * 2.4)), own = Math.min(1, Math.abs(inp.steer));
   if (level === "ringan") return { ...inp, steer: Math.max(-1, Math.min(1, inp.steer + want * 0.5 * (1 - own * 0.75) * (b.v > 2 ? 1 : 0))) };
   let bend = 0; for (let o = 4; o < 22; o += 6) bend = Math.max(bend, Math.abs(track.at(q.s + o).k)); const safe = bend > 0.02 ? Math.sqrt(16 / bend) : 99;
   return { ...inp, steer: Math.max(-1, Math.min(1, inp.steer * 0.8 + want * (1 - own * 0.8))), gas: !inp.brake && (inp.gas || b.v < safe), brake: inp.brake || b.v > safe + 4 };
@@ -42,21 +42,30 @@ export function unstick(track, b, gas, q, dt) {
 }
 /** Pagar lembut: pemain tidak bisa keluar jauh dari jalan. */
 export function fence(track, b) {
-  const q = track.near(b.x, b.z), over = Math.abs(q.d) - track.limit + 0.7; if (over <= 0) return { q, hit: false };
+  const q = track.near(b.x, b.z), over = Math.abs(q.d) - q.limit + 0.7; if (over <= 0) return { q, hit: false };
   b.a = turnTo(b.a, q.a, 0.05); // moncong diarahkan menyusuri pagar, jadi motor meluncur dan tidak tersangkut
   const g = Math.sign(q.d), nx = -Math.cos(q.a) * g, nz = Math.sin(q.a) * g; b.x += nx * over; b.z += nz * over; const out = b.vx * nx + b.vz * nz; if (out < 0) { b.vx -= nx * out * 1.2; b.vz -= nz * out * 1.2; } return { q: track.near(b.x, b.z), hit: out < -3 };
 }
-export const onRoadFactor = (track, d, rough = 1) => (Math.abs(d) > track.half + 0.8 ? 0.55 * rough : 1);
+export const onRoadFactor = (track, q, rough = 1) => (q.cut ? 0.84 : Math.abs(q.d) > track.half + 0.8 ? 0.55 * rough : 1);
 /** Angka fisika untuk tipe motor yang dipilih. */
 export const motoSpec = (ride) => { const r = rideOf("moto", ride); return { ...VEHICLE_MOTO, top: VEHICLE_MOTO.top * r.top, accel: VEHICLE_MOTO.accel * r.accel, turn: VEHICLE_MOTO.turn * r.turn, rough: r.rough }; };
 
 /** Hasil akhir. scores: { id: { n, s, fin, lap } } */
-export function motoResults(players, scores, track, laps, startAt) {
+export function raceResults(players, scores, track, laps, startAt) {
   const rows = standings(Object.entries(scores).filter(([id]) => players[id]).map(([id, v]) => ({ id, ...v, dist: distance(track, v.n ?? 0, v.s ?? 0) })));
   const total = laps * MOTO.GATES; return rows.map((r, i) => { const p = players[r.id]; return { uid: r.id, name: p.name, char: p.char, ...(p.look ? { look: p.look } : {}), rank: i + 1, ms: r.fin ? r.fin - startAt : null, lap: r.lap ?? null, gates: Math.min(total, r.n ?? 0), total, score: r.fin ? [100, 85, 70, 60, 50, 40][i] ?? 40 : Math.round((30 * (r.n ?? 0)) / total) }; }).map((r) => Object.fromEntries(Object.entries(r).filter(([, v]) => v !== null)));
 }
 /** Selesai bila semua yang online sudah finis, atau 45 detik setelah pemain pertama finis. */
-export function motoOver(live, race, now, active) {
+export function raceOver(live, race, now, active) {
   const list = Object.entries(live.scores), fins = list.map(([, s]) => s.fin).filter(Boolean); if (list.every(([id, s]) => s.fin || !active(id))) return fins.length ? now >= Math.max(...fins) + MOTO.END_MS : now > race.startAt + 15000;
   return now >= Math.min(race.endAt, fins.length ? Math.min(...fins) + MOTO.LATE_MS : Infinity);
 }
+
+const r2 = (n) => Math.round(n * 100) / 100;
+/** Aturan balapan untuk registri game 3D (g3.js). trackOf(id) memberi treknya. */
+export const raceRules = (trackOf) => ({
+  setup: (active, options) => { const track = trackOf(options.track), scores = {}, p3 = {}; active.forEach(([id], slot) => { const g = gridSpot(track, slot); scores[id] = { score: 0, n: 0, s: r2(g.s), slot }; p3[id] = { x: g.x, y: g.y, z: g.z, a: g.a }; }); return { scores, p3, lasts: MOTO.MAX_MS }; },
+  over: (room, now, active) => raceOver(room.live, room.race, now, active),
+  results: ({ players, live, race, options, p3 }) => { const track = trackOf(options.track), scores = Object.fromEntries(Object.entries(live.scores).map(([id, s]) => [id, !s.fin && p3?.[id] ? { ...s, s: track.near(p3[id].x, p3[id].z).s } : s])); return raceResults(players, scores, track, options.laps, race.startAt); },
+  record: ({ options }, rows) => (rows[0]?.ms ? { key: `${options.track}-${options.laps}`, ms: rows[0].ms, names: rows[0].name } : null),
+});
