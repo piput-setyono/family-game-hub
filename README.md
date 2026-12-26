@@ -6,7 +6,7 @@ Game balap kart di pulau ajaib untuk 2-6 pemain, masing-masing dari HP sendiri l
 
 ## Coba di komputer sendiri (tanpa akun Firebase)
 
-Perlu [Node.js 22](https://nodejs.org) dan [Java 21](https://adoptium.net) (untuk emulator database).
+Perlu [Node.js 22](https://nodejs.org) dan [Java 25](https://adoptium.net) (untuk emulator database).
 
 ```bash
 npm install
