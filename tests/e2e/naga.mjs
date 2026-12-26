@@ -22,7 +22,7 @@ export async function playNaga({ P, N, on, step, shot, sleep, ready, assert, min
       if (breakAt && g.m === breakAt && !broke) { broke = true; await B.reload(); await on(B, "naga", 40000); step("naga: muat ulang halaman kembali ke misi yang sama"); continue; }
       const need = (g.m === 1 ? g.hits : g.m === 2 ? g.feed : g.pump) || 0;
       if (need) { await snap(`ketuk${g.m}`); for (const p of live) await tap(p, ".bigtap.ready[data-tap]"); await sleep(140); continue; }
-      if (g.land) { await snap("mendarat"); await Promise.all(live.map((p) => tap(p, "#nLandBtn"))); await sleep(600); continue; }
+      if (g.land) { await snap("mendarat"); await Promise.all(live.map((p) => p.tap("#nLandBtn", { timeout: 3000 }).catch(() => {}))); await sleep(600); continue; }
       await snap(`pilih${g.m}`);
       if (g.m === 1) {
         const id = g.plan.bridge[g.i];

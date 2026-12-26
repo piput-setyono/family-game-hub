@@ -57,3 +57,5 @@
 - [x] Grafis Rendah dengan 6 pemain: sekitar 35 draw call dan 135 ribu segitiga
 - [ ] Belum diuji: FPS dan kenyamanan kontrol di HP fisik, jaringan seluler yang buruk
 - [x] Pemain baru dari tautan undangan: nama dan karakter diatur sekali lalu masuk room; panduan muncul sebelum tiap game baru dan tertutup saat permainan dimulai (E2E)
+- [x] Motor yang menabrak pagar atau papan miring dari arah mana pun jalan lagi dalam 1,6 detik (uji unit); tombol Gas tetap hidup saat sistem menyela sentuhan (E2E)
+- [ ] Kaca pembesar Safari dicegah lewat kode; perlu dipastikan di iPad asli

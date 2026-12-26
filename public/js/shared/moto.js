@@ -35,9 +35,15 @@ export function assistInput(track, b, inp, level, lane = 0) {
   let bend = 0; for (let o = 4; o < 22; o += 6) bend = Math.max(bend, Math.abs(track.at(q.s + o).k)); const safe = bend > 0.02 ? Math.sqrt(16 / bend) : 99;
   return { ...inp, steer: Math.max(-1, Math.min(1, inp.steer * 0.8 + want * (1 - own * 0.8))), gas: !inp.brake && (inp.gas || b.v < safe), brake: inp.brake || b.v > safe + 4 };
 }
+const turnTo = (a, t, k) => { const d = wrapA(t - a); return wrapA(a + Math.max(-k, Math.min(k, d))); };
+/** Gas ditekan tetapi motor diam (menempel pagar atau papan miring): putar ke arah jalan. true = sudah terlalu lama, kembalikan ke jalan. */
+export function unstick(track, b, gas, q, dt) {
+  b.still = gas && Math.hypot(b.vx, b.vz) < 1 ? (b.still ?? 0) + dt : 0; if (b.still > 0.3) b.a = turnTo(b.a, q.a, 3.2 * dt); return b.still > 2.2;
+}
 /** Pagar lembut: pemain tidak bisa keluar jauh dari jalan. */
 export function fence(track, b) {
   const q = track.near(b.x, b.z), over = Math.abs(q.d) - track.limit + 0.7; if (over <= 0) return { q, hit: false };
+  b.a = turnTo(b.a, q.a, 0.05); // moncong diarahkan menyusuri pagar, jadi motor meluncur dan tidak tersangkut
   const g = Math.sign(q.d), nx = -Math.cos(q.a) * g, nz = Math.sin(q.a) * g; b.x += nx * over; b.z += nz * over; const out = b.vx * nx + b.vz * nz; if (out < 0) { b.vx -= nx * out * 1.2; b.vz -= nz * out * 1.2; } return { q: track.near(b.x, b.z), hit: out < -3 };
 }
 export const onRoadFactor = (track, d, rough = 1) => (Math.abs(d) > track.half + 0.8 ? 0.55 * rough : 1);

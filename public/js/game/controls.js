@@ -9,7 +9,7 @@ export class Controls {
     const on = (el, type, fn) => el.addEventListener(type, fn, { signal: this.abort.signal, passive: false });
     on(window, "keydown", (e) => { if (KEYS[e.code] && this.enabled) { e.preventDefault(); this.keys.add(KEYS[e.code]); } });
     on(window, "keyup", (e) => { if (KEYS[e.code]) this.keys.delete(KEYS[e.code]); });
-    on(window, "blur", () => this.reset());
+    on(window, "blur", () => this.keys.clear()); // jari yang masih menekan tetap berlaku
     on(document, "visibilitychange", () => this.reset());
 
     // Area pedal: satu ibu jari boleh bergeser dari GAS ke DRIFT tanpa diangkat.

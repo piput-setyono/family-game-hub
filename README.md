@@ -76,6 +76,8 @@ Setelah terkena gangguan, pemain kebal 7 detik supaya tidak dikeroyok.
 
 **Peringkat.** Skor mentah tidak dicampur. Tiap permainan bernilai 0-100 poin: 60% dari urutan, 40% dari perbandingan dengan skor tertinggi. Main sendiri tidak memberi poin.
 
+**iPad dan iPhone.** Layar penuh otomatis hanya dipakai di Android; Safari menambahkan tombol dan peringatan yang mengganggu. Untuk tampilan penuh: Bagikan > Tambahkan ke Layar Utama, lalu buka dari ikonnya.
+
 ## Struktur
 ```
 public/js/

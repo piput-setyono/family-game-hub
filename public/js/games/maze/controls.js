@@ -9,7 +9,7 @@ export class MazeControls {
       if (KEYS[e.code]) { this.keys.add(KEYS[e.code]); e.preventDefault(); } else if (e.repeat) return;
       else if (e.code === "KeyE") act.use(); else if (e.code === "Tab" || e.code === "KeyM") { e.preventDefault(); act.map(); } else if (/^Digit[1-3]$/.test(e.code)) act.item(Number(e.code[5]) - 1); else if (e.code === "KeyQ") act.item(0);
     });
-    on(window, "keyup", (e) => this.keys.delete(KEYS[e.code])); on(window, "blur", () => this.reset()); on(document, "visibilitychange", () => this.reset()); on(root, "contextmenu", (e) => e.preventDefault());
+    on(window, "keyup", (e) => this.keys.delete(KEYS[e.code])); on(window, "blur", () => this.keys.clear()); on(document, "visibilitychange", () => this.reset()); on(root, "contextmenu", (e) => e.preventDefault());
     // Mouse: klik sekali untuk mengunci penunjuk; bila tidak didukung, tahan lalu geser.
     const view = $("#mazeView"); let held = false;
     on(view, "pointerdown", (e) => { if (e.pointerType !== "mouse") return; held = true; view.requestPointerLock?.()?.catch?.(() => {}); });
@@ -18,7 +18,7 @@ export class MazeControls {
     on(document, "pointerlockchange", () => act.locked(document.pointerLockElement === view));
     // Sentuh
     const area = $(".look"), base = $(".stick"), knob = $(".stick-knob"); this.knob = knob; let lookId = null, last = null, stickId = null;
-    on(area, "pointerdown", (e) => { e.preventDefault(); if (lookId === null) { lookId = e.pointerId; last = e; area.setPointerCapture(e.pointerId); } });
+    on(area, "pointerdown", (e) => { e.preventDefault(); if (lookId === null || e.isPrimary) { lookId = e.pointerId; last = e; area.setPointerCapture(e.pointerId); } });
     on(area, "pointermove", (e) => { if (e.pointerId !== lookId) return; this.turn((e.clientX - last.clientX) * 0.0062, (e.clientY - last.clientY) * 0.0048); last = e; });
     for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) on(area, t, (e) => { if (e.pointerId === lookId) lookId = null; });
     const move = (e) => { const r = base.getBoundingClientRect(), m = r.width / 2, dx = e.clientX - r.left - m, dy = e.clientY - r.top - m, d = Math.hypot(dx, dy), k = Math.min(1, (m * 0.62) / (d || 1)); knob.style.transform = `translate(${dx * k}px,${dy * k}px)`; const g = d < m * 0.16 ? 0 : Math.min(1, d / (m * 0.6)) / (d || 1); this.stick = { f: -dy * g, s: dx * g }; };

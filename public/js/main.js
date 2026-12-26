@@ -17,6 +17,7 @@ import { QUALITY, savedQuality, saveQuality } from "./core/performance-manager.j
 import { packAvatar, randomAvatar, savedAvatar, saveAvatar } from "./core/avatar.js";
 import { show3d, styleRows } from "./ui/avatar-view.js";
 import { closeGuide, firstSetup, guideOnce, openGuide } from "./ui/start.js";
+import { autoFullscreen, guardTouch } from "./ui/touch-guard.js";
 import { RIDES } from "./shared/rides.js";
 import * as audio from "./audio/audio.js";
 
@@ -187,10 +188,13 @@ paintMute();
 $("controls").dataset.steer = store.get("steer") === "buttons" ? "buttons" : "stick";
 $("steerMode").onclick = () => { const m = $("controls").dataset.steer === "stick" ? "buttons" : "stick"; store.set("steer", m); session?.controls ? session.controls.setMode(m) : ($("controls").dataset.steer = m); };
 
-document.addEventListener("pointerdown", () => {
+guardTouch();
+document.addEventListener("pointerdown", () => { audio.unlock(); }, { capture: true });
+// Layar penuh diminta saat jari diangkat: bila diminta selagi menekan, sebagian HP membatalkan tekanan pada tombol gas.
+document.addEventListener("pointerup", (e) => {
   audio.unlock(); session?.resumeAudio?.(); park?.resumeAudio();
   // Layar penuh + kunci landscape (Android). iPhone tidak mendukungnya; di sana tampil layar "putar HP".
-  if (["game", "maze", "race3d"].includes(document.body.dataset.screen) && matchMedia("(pointer: coarse)").matches && !document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).then(() => screen.orientation?.lock?.("landscape")).catch(() => {});
+  if (["game", "maze", "race3d"].includes(document.body.dataset.screen) && e.isPrimary && autoFullscreen()) document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).then(() => screen.orientation?.lock?.("landscape")).catch(() => {});
 }, { capture: true });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && room) navigator.wakeLock?.request("screen").catch(() => {}); });
 

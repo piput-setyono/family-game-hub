@@ -6,7 +6,7 @@ import { Rider } from "../../core/rider.js";
 import { BlobShadows, Sparks } from "../../core/scenery.js";
 import { TRACK_FILES, TrackWorld } from "../../core/track-world.js";
 import { rideOf } from "../../shared/rides.js";
-import { MOTO, advance, assistInput, fence, gridSpot, motoSpec, motoTrack, newProgress, onRoadFactor } from "../../shared/moto.js";
+import { MOTO, advance, assistInput, fence, gridSpot, motoSpec, motoTrack, newProgress, onRoadFactor, unstick } from "../../shared/moto.js";
 
 export const FILES = [CHARACTER_FILE, "vehicles/motor.glb", ...TRACK_FILES];
 export const LAYOUT = { look: true, buttons: [
@@ -15,7 +15,7 @@ export const LAYOUT = { look: true, buttons: [
 
 export class MotoScene {
   /** p: { trackId, slot, look, name, progress, onGate(ev), onEvent(nama) } */
-  constructor(engine, p) { this.e = engine; this.p = p; this.root = new Scene(); this.others = new Map(); this.running = false; this.finished = false; this.assist = "ringan"; this.time = 0; this.pull = 1; this.boost = 0; this.stuck = 0; }
+  constructor(engine, p) { this.e = engine; this.p = p; this.root = new Scene(); this.others = new Map(); this.running = false; this.finished = false; this.assist = "ringan"; this.time = 0; this.pull = 1; this.boost = 0; }
   async load(progress) {
     const g = (this.gltf = await this.e.assets.loadAll(FILES, progress)), { trackId, slot } = this.p, track = (this.track = motoTrack(trackId));
     this.kit = { vehicle: g[FILES[1]], character: g[FILES[0]], seat: -0.5, wheel: 0.33 }; this.world = new ArcadeWorld({ height: (x, z) => track.height(x, z), boxes: track.ramps });
@@ -33,7 +33,7 @@ export class MotoScene {
   removeOther(id) { this.others.get(id)?.rider.destroy(); this.others.delete(id); }
   setOther(id, s, online) { const o = this.others.get(id); if (o) { o.s = s; o.online = online; } }
 
-  reset() { const s = this.track.at(this.pr.s, Math.max(-2, Math.min(2, this.q.d))); Object.assign(this.b, newVehicle(s.x, s.z, s.a, s.y)); this.prev = { ...this.b }; this.boost = 0; this.stuck = 0; this.e.audio.play("whoosh"); this.sparks.burst(s.x, s.y + 0.4, s.z, 8); }
+  reset() { const s = this.track.at(this.pr.s, Math.max(-2, Math.min(2, this.q.d))); Object.assign(this.b, newVehicle(s.x, s.z, s.a, s.y)); this.prev = { ...this.b }; this.boost = 0; this.b.still = 0; this.e.audio.play("whoosh"); this.sparks.burst(s.x, s.y + 0.4, s.z, 8); }
   step(dt) {
     const { input, audio, cameras } = this.e, b = this.b, t = this.track; this.prev = { x: b.x, y: b.y, z: b.z, a: b.a, pitch: b.pitch, lean: b.lean }; this.time += dt;
     let inp = { steer: (input.held("right") ? 1 : 0) - (input.held("left") ? 1 : 0), gas: input.held("gas"), brake: input.held("brake") };
@@ -46,7 +46,7 @@ export class MotoScene {
     if (this.running && b.onGround) for (const p of t.boosts) if (this.boost < MOTO.BOOST_S - 0.3 && Math.abs(this.q.d - p.d) < 2 && Math.abs(this.q.s - p.s) < 2.8) { this.boost = MOTO.BOOST_S; audio.play("boost", { gap: 500 }); this.sparks.burst(b.x, b.y + 0.3, b.z, 12, ["#2fd3e6", "#ffffff"]); this.p.onEvent?.("boost"); }
     for (const ev of b.ev) { audio.play(ev, { gap: 180 }); if (ev === "hit") cameras.shake(0.22); if (ev === "land") { cameras.shake(0.12); this.sparks.burst(b.x, b.y + 0.1, b.z, 7, ["#ffffff", "#ffe9b8"], 2); } }
     if (!this.running || this.finished) return;
-    this.stuck = inp.gas && Math.abs(b.v) < 0.8 ? this.stuck + dt : 0; if (this.stuck > 2.5) this.reset();
+    if (unstick(t, b, inp.gas && !inp.brake, this.q, dt)) this.reset();
     this.wrong = Math.cos(b.a - this.q.a) < -0.25 && b.v > 2 ? (this.wrong ?? 0) + dt : 0; const ev = advance(t, this.pr, this.q.s); if (ev) this.p.onGate(ev);
   }
   frame(alpha, dt) {

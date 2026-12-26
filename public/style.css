@@ -321,3 +321,8 @@ dialog{max-width:min(94vw,520px);max-height:92dvh;overflow:auto}
 @media (orientation:landscape) and (max-height:480px){.ride img{max-width:64px}#optionBox{padding:8px 12px}#rideBox{padding:6px 12px 8px}#guideDialog{padding:10px 14px}}
 @media (orientation:landscape) and (max-height:480px){.ride small{display:none}.ride{padding-bottom:3px}#rides{margin-top:2px}#rideBox~#optionBox .opt select{height:40px}#rideBox:not([hidden])~#optionBox #optionNote{display:none}}
 .gcard,.new3d{min-width:0}@media (orientation:portrait){.games .new3d{grid-template-columns:1fr}}
+
+/* iPad/iPhone: tanpa kaca pembesar, pilihan teks, atau zoom ketuk ganda selama bermain */
+body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}input,select,textarea,.codebox b{-webkit-user-select:text;user-select:text}
+#game,#maze,#race3d,#world3d,#naga{touch-action:none}#nagaPanel{touch-action:pan-y}.pad3d *,.key3d *{pointer-events:none}.pad3d .look3d,.pad3d .stick3d,.pad3d .key3d{pointer-events:auto}
+@media (min-width:1000px) and (min-height:700px){.key3d{width:92px;height:92px}.key3d.big{width:120px;height:120px}.key3d i{font-size:2.1rem}.key3d span{font-size:.95rem}.keys3d{gap:20px;bottom:calc(var(--sb) + 26px)}.keys3d.left{left:calc(var(--sl) + 18px)}.keys3d.right{right:calc(var(--sr) + 18px)}#r3Map{width:190px;height:138px}#r3Dash{bottom:calc(var(--sb) + 14px)}#race3d .chip3d{font-size:1rem;min-height:48px;padding:4px 14px}}

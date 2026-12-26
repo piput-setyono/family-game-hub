@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ASSIST, MOTO, TRACKS, VEHICLE_MOTO, advance, assistInput, distance, fence, gridSpot, motoSpec, motoOver, motoResults, motoTrack, newProgress, onRoadFactor, standings } from "../../public/js/shared/moto.js";
+import { ASSIST, MOTO, TRACKS, VEHICLE_MOTO, advance, assistInput, distance, fence, gridSpot, motoSpec, motoOver, motoResults, motoTrack, newProgress, onRoadFactor, standings, unstick } from "../../public/js/shared/moto.js";
 import { ArcadeWorld, newVehicle, stepVehicle } from "../../public/js/core/arcade-physics.js";
 
 const DT = 1 / 60;
@@ -42,4 +42,11 @@ test("akhir balapan: semua finis, sisa 45 detik, atau waktu maksimum; yang terpu
 test("tipe motor: terasa beda tetapi adil; pilihan asing memakai bawaan", () => {
   const time = (ride) => ["hijau", "gurun", "permen"].reduce((sum, id) => { const t = motoTrack(id), g = gridSpot(t, 0), b = newVehicle(g.x, g.z, g.a, g.y), w = new ArcadeWorld({ height: (x, z) => t.height(x, z), boxes: t.ramps }), pr = newProgress(g.s), k = motoSpec(ride), top = k.top; let n = 0; while (pr.n < 2 * MOTO.GATES && n < 20000) { k.top = top * onRoadFactor(t, t.near(b.x, b.z).d, k.rough); stepVehicle(b, assistInput(t, b, { steer: 0, gas: false, brake: false }, "penuh"), w, DT, k); advance(t, pr, fence(t, b).q.s, 0); n++; } return sum + n * DT; }, 0);
   const t = [0, 1, 2].map(time); assert.ok(Math.max(...t) / Math.min(...t) < 1.05, t.join()); assert.deepEqual(motoSpec("99"), motoSpec("0")); assert.deepEqual(motoSpec(undefined), motoSpec("0"));
+});
+test("motor tidak pernah tersangkut: menabrak pagar tegak lurus atau masuk papan miring dari arah salah tetap bisa jalan lagi", () => {
+  for (const id of Object.keys(TRACKS)) {
+    const t = motoTrack(id), w = new ArcadeWorld({ height: (x, z) => t.height(x, z), boxes: t.ramps }), cases = [];
+    for (let s = 5; s < t.length; s += 17) for (const side of [1, -1]) cases.push([s, side * (t.limit - 2), Math.PI / 2 * side]); for (const r of t.ramps) cases.push([r.s + 5, 0, Math.PI], [r.s + 4, 3, Math.PI]);
+    for (const [s, d, turn] of cases) for (const steer of [0, 1, -1]) { const p = t.at(s, d), b = newVehicle(p.x, p.z, p.a + turn, p.y); let stop = 0, worst = 0, q = t.near(b.x, b.z); for (let i = 0; i < 360; i++) { stepVehicle(b, { steer, gas: true, brake: false }, w, DT, motoSpec("0")); q = fence(t, b).q; unstick(t, b, true, q, DT); stop = Math.hypot(b.vx, b.vz) < 1 && i > 20 ? stop + DT : 0; worst = Math.max(worst, stop); } assert.ok(worst < 1.6, `${id} s=${s} d=${d} steer=${steer}: diam ${worst.toFixed(1)} dtk`); }
+  }
 });
