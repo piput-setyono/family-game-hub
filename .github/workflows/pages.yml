@@ -1,16 +1,17 @@
+# Menerbitkan folder public/ ke https://<akun>.github.io/fantasy-kart/
+# Syarat: Settings > Pages > Source = "GitHub Actions".
 name: Terbitkan ke GitHub Pages
 on:
-  push: { branches: [main], paths: ["public/**", ".github/workflows/pages.yml"] }
+  push: { branches: [main] }
   workflow_dispatch:
 permissions: { contents: read, pages: write, id-token: write }
 concurrency: { group: pages, cancel-in-progress: true }
 jobs:
-  pages:
+  deploy:
     runs-on: ubuntu-latest
     environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: public }
       - id: d

@@ -1,15 +1,25 @@
-import { $, h, status } from "./dom.js";
+import { $, el } from "./dom.js";
+import { CHARACTERS } from "../shared/config.js";
 import { portrait } from "../game/kart-art.js";
 
 export function renderResults(room, uid) {
-  const list = Object.values(room.data.results ?? {}).sort((a, b) => a.rank - b.rank), win = list[0];
-  $("winnerText").textContent = !win ? "Balapan selesai" : win.uid === uid ? "Kamu juara!" : `${win.name} juara!`;
-  $("podium").replaceChildren(...[[1, "p2"], [0, "p1"], [2, "p3"]].map(([i, cls]) => (list[i] ? h("div", { class: `step ${cls}` }, h("img", { src: portrait(list[i].char), alt: "" }), h("b", {}, list[i].name), h("div", {}, String(i + 1))) : h("span"))));
-  $("finalBoard").replaceChildren(...list.map((r) => h("li", { class: r.uid === uid ? "me" : "" }, h("b", {}, String(r.rank)), h("img", { src: portrait(r.char, { head: true, px: 64 }), alt: "" }), h("span", {}, r.name, h("small", {}, `${r.coins} koin, ${r.gems} kristal, ${r.laps} putaran${r.mission ? ", misi selesai" : ""}`)), h("b", {}, String(r.score)))));
-  $("confetti").replaceChildren(...Array.from({ length: 34 }, (_, i) => h("i", { style: `left:${(i * 37) % 100}%;background:${["#ffd23f", "#ff6f5e", "#2fd3e6", "#3ecf7a", "#fff"][i % 5]};animation-duration:${3 + (i % 7) * 0.45}s;animation-delay:${-(i % 11) * 0.5}s` })));
-  updateRematch(room);
+  const list = room.data.results ?? [], top = list[0];
+  $("winner").textContent = !top ? "Balapan selesai!" : top.uid === uid ? "Kamu juaranya!" : `${top.name} juaranya!`;
+  $("podium").replaceChildren(...[1, 0, 2].filter((i) => list[i]).map((i) => el("div", { class: `step s${i + 1}` },
+    el("img", { src: portrait(list[i].char), alt: CHARACTERS[list[i].char].animal }), el("b", { textContent: list[i].name }), el("span", { textContent: i + 1 }))));
+  $("finalBoard").replaceChildren(...list.map((r) => el("li", { class: r.uid === uid ? "me" : "" },
+    el("em", { textContent: r.rank }), el("b", { textContent: r.name }),
+    el("small", { textContent: `${r.coins} koin · ${r.gems} kristal · ${r.laps} putaran${r.mission ? " · misi ✓" : ""}` }), el("strong", { textContent: r.score }))));
+  renderHostTools(room);
 }
-export function updateRematch(room) {
+export function renderHostTools(room) {
   $("rematch").hidden = !room.isHost;
-  status("resultStatus", room.isHost ? "Semua pemain akan kembali ke lobby." : "Menunggu host untuk main lagi…");
+  $("resultHint").textContent = room.isHost ? "" : "Menunggu host mengajak main lagi…";
+}
+export function confetti(root) {
+  const colors = ["#ffd23f", "#ff6f5e", "#2fd3e6", "#3ecf7a", "#ffffff"];
+  root.replaceChildren(...Array.from({ length: 46 }, (_, i) => {
+    const e = el("i"); e.style.cssText = `left:${(i * 37) % 100}%;background:${colors[i % 5]};animation-delay:${(i % 12) * -0.35}s;animation-duration:${3 + (i % 5) * 0.5}s`;
+    return e;
+  }));
 }

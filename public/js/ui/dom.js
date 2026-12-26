@@ -1,16 +1,32 @@
-// Pembantu DOM. Teks selalu lewat textContent sehingga nama pemain tidak bisa menyisipkan HTML.
+// Pembantu DOM kecil. Teks dari pemain selalu lewat textContent, tidak pernah innerHTML.
 export const $ = (id) => document.getElementById(id);
-export function h(tag, props = {}, ...children) {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (k === "class") el.className = v; else if (k === "style") el.style.cssText = v; else if (k in el && k !== "role") el[k] = v; else el.setAttribute(k, v);
-  }
-  el.append(...children.filter((c) => c !== null && c !== undefined && c !== false));
-  return el;
+export function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) k === "class" ? (e.className = v) : k.startsWith("data-") || k.startsWith("aria-") ? e.setAttribute(k, v) : (e[k] = v);
+  e.append(...kids.filter((k) => k !== null && k !== undefined && k !== false));
+  return e;
 }
-const SCREENS = ["home", "lobby", "game", "results"];
-export function show(name) { for (const s of SCREENS) $(s).hidden = s !== name; if (name !== "game") scrollTo(0, 0); }
-export const current = () => SCREENS.find((s) => !$(s).hidden);
-let toastTimer;
-export function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2800); }
-export function status(id, msg, bad = false) { $(id).textContent = msg; $(id).classList.toggle("bad", bad); }
+export function show(screen) {
+  for (const s of document.querySelectorAll(".screen")) s.hidden = s.id !== screen;
+  document.body.dataset.screen = screen;
+}
+let timer;
+export function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(timer); timer = setTimeout(() => t.classList.remove("on"), 3200);
+}
+export const mmss = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+/** Jalankan aksi async sambil menonaktifkan tombolnya. */
+export async function busy(btn, fn) {
+  if (btn.disabled) return;
+  btn.disabled = true; btn.classList.add("busy");
+  try { return await fn(); } catch (e) { console.warn(e); toast(friendly(e)); } finally { btn.disabled = false; btn.classList.remove("busy"); }
+}
+export function friendly(e) {
+  if (e?.name === "ConfigError") return e.message;
+  const code = String(e?.code ?? "");
+  if (/failed-precondition|not-found|invalid-argument|permission-denied|resource-exhausted/.test(code) && e.message && e.message !== "not-found") return e.message;
+  if (code === "functions/not-found" || code === "functions/internal" || code === "functions/unavailable") return "Server game belum bisa dihubungi. Coba lagi sebentar.";
+  if (code.startsWith("auth/")) return "Login anonim gagal. Pastikan sudah diaktifkan di Firebase.";
+  return "Koneksi bermasalah. Coba lagi ya.";
+}

@@ -1,157 +1,171 @@
-// Pengatur alur: beranda -> lobby -> balapan -> hasil -> lobby.
-import { $, show, current, toast, status } from "./ui/dom.js";
-import { charPicker, drawIsland, randomName } from "./ui/home.js";
-import { initLobby, renderLobby, setMissionBusy } from "./ui/lobby.js";
-import { Hud, pop, bigText } from "./ui/hud.js";
-import { renderResults, updateRematch } from "./ui/results.js";
-import * as audio from "./audio/audio.js";
-import { connect, call, uid, serverNow, isEmulator, fb, db, ConfigError } from "./firebase/client.js";
+// Pengatur alur: beranda -> lobby -> balapan -> hasil -> main lagi.
+import { $, show, toast, busy, friendly } from "./ui/dom.js";
+import { characterPicker, markPicked, renderLobby } from "./ui/lobby.js";
+import { Hud, banner } from "./ui/hud.js";
+import { renderResults, renderHostTools, confetti } from "./ui/results.js";
+import { connect, call, uid, serverNow, isEmulator } from "./firebase/client.js";
 import { Room } from "./net/room.js";
+import { StateSender, EventQueue } from "./net/sync.js";
 import { Controls } from "./game/controls.js";
-import { createRace, loadPhaser } from "./game/race-scene.js";
-import { ROOM, CHARACTERS, CHARACTER_IDS } from "./shared/config.js";
+import { createRace } from "./game/race-scene.js";
+import { paintIsland } from "./game/world-art.js";
+import { CHARACTER_IDS, ROOM } from "./shared/config.js";
+import * as audio from "./audio/audio.js";
 
 const store = {
-  get(k) { try { return localStorage.getItem(`fk.${k}`); } catch { return null; } },
-  set(k, v) { try { v === null ? localStorage.removeItem(`fk.${k}`) : localStorage.setItem(`fk.${k}`, v); } catch { /* mode privat */ } },
+  get: (k) => { try { return localStorage.getItem(`fk.${k}`); } catch { return null; } },
+  set: (k, v) => { try { v === null ? localStorage.removeItem(`fk.${k}`) : localStorage.setItem(`fk.${k}`, v); } catch { /* penyimpanan diblokir */ } },
 };
-const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-let room = null, race = null, busy = false, missionBusy = false, wake = null;
-let char = CHARACTERS[store.get("char")] ? store.get("char") : CHARACTER_IDS[Math.floor(Math.random() * CHARACTER_IDS.length)];
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const randomName = () => `${pick(["Rubah", "Panda", "Naga", "Tupai", "Elang", "Koala", "Beruang", "Lumba"])} ${pick(["Kilat", "Ceria", "Turbo", "Pelangi", "Bintang", "Roket", "Awan"])}`.slice(0, ROOM.NAME_MAX);
 
-const MESSAGES = {
-  "functions/internal": "Server sedang bermasalah. Coba lagi sebentar.", "functions/unavailable": "Tidak ada koneksi. Periksa internetmu.",
-  "functions/deadline-exceeded": "Koneksi lambat. Coba lagi.", "auth/network-request-failed": "Tidak ada koneksi. Periksa internetmu.",
-  "auth/operation-not-allowed": "Login Anonymous belum diaktifkan di Firebase (README langkah 2).", "auth/admin-restricted-operation": "Login Anonymous belum diaktifkan di Firebase (README langkah 2).",
-};
-const explain = (e) => (e instanceof ConfigError ? e.message : MESSAGES[e.code] ?? (e.code?.startsWith("functions/") ? e.message : "Terjadi kesalahan. Coba lagi."));
-/** Jalankan aksi tombol satu per satu dan tampilkan galat dengan bahasa yang jelas. */
-async function act(fn, statusId) {
-  if (busy) return;
-  busy = true; document.body.classList.add("busy");
-  try { await fn(); } catch (e) { console.warn(e); const m = explain(e); statusId ? status(statusId, m, true) : toast(m); }
-  busy = false; document.body.classList.remove("busy");
-}
+let room = null, race = null, char = store.get("char");
+if (!CHARACTER_IDS.includes(char)) char = pick(CHARACTER_IDS);
 
-// ---- Beranda ----
-function profile() { const name = $("nickname").value.trim() || randomName(); $("nickname").value = name; store.set("name", name); store.set("char", char); return { name, char }; }
-const enter = (fn) => act(async () => { status("homeStatus", "Menyambungkan…"); const { code } = await fn(profile()); status("homeStatus", ""); openRoom(code); }, "homeStatus");
-const joinCode = (code) => enter((p) => call("joinRoom", { ...p, code }));
-
-function openRoom(code) {
-  store.set("room", code);
-  room = new Room(code, onRoom, (reason) => { toast(reason); toHome(); }).open();
-  loadPhaser().catch(() => {}); // unduh mesin game selagi menunggu di lobby
-  keepAwake();
-}
-function toHome() {
-  store.set("room", null); stopRace(); room = null;
-  history.replaceState(null, "", location.pathname);
-  wake?.release?.().catch(() => {}); wake = null;
-  show("home");
-}
-async function leave() { const r = room; toHome(); await r?.leave(); }
-async function keepAwake() { try { wake = await navigator.wakeLock?.request("screen"); } catch { /* tidak wajib */ } }
-
-// ---- Perubahan data room ----
-function onRoom(key) {
-  if (!room?.data.meta) return;
-  const { status: st } = room.data.meta, screen = current();
-  $("netWarn").hidden = room.connected;
-  if (key === "connected" && !room.connected && screen !== "game") toast("Koneksi terputus. Menyambung ulang…");
-  if (st === "waiting") { stopRace(); renderLobby(room, missionBusy); if (screen !== "lobby") show("lobby"); }
-  else if (st === "racing" && room.data.race && room.data.live) { if (room.playing) startRace(); else { show("lobby"); renderLobby(room); status("lobbyStatus", "Balapan sedang berlangsung. Kamu ikut ronde berikutnya."); $("startRace").hidden = true; } }
-  else if (st === "finished" && room.data.results) {
-    if (screen !== "results") { stopRace(); renderResults(room, uid); show("results"); audio.play("finish"); } else if (key === "results") renderResults(room, uid); else updateRematch(room);
-  }
-}
-
-// ---- Balapan ----
-async function startRace() {
-  if (race && race.round === room.data.meta.round) return;
-  stopRace();
-  const mine = (race = { round: room.data.meta.round, seconds: null, missionDone: !!room.data.live.scores[uid].mission }), r = room;
-  show("game"); bigText("…");
-  const controls = (mine.controls = new Controls($("game"))); controls.setMode(store.get("steer") ?? "stick");
-  const hud = new Hud(r);
-  try {
-    const saved = (await fb.get(r.base(`state/${uid}`))).val();
-    if (race !== mine) return;
-    const view = await createRace({
-      parent: $("stage"), controls, reducedMotion,
-      net: { uid, race: r.data.race, initialState: saved, now: serverNow, players: () => r.data.players ?? {}, live: () => r.data.live, online: (id) => r.isOnline(id), canWrite: () => r.connected, writeState: (s) => r.writeState(s), submit: (ev) => r.submit(ev), onStates: (cb) => r.onStates(cb) },
-      hooks: { sfx: audio.play, engine: audio.setEngine, pop, hud: (info) => { hud.update(info, uid); tick(mine, r); } },
-    });
-    if (race !== mine) { view.destroy(); return; }
-    mine.view = view; mine.hud = hud;
-    audio.startEngine(); audio.startMusic();
-  } catch (e) { console.error(e); if (race === mine) { toast("Game gagal dimuat. Muat ulang halaman."); } }
-}
-function tick(mine, r) {
-  const now = serverNow(), { startAt, endAt } = r.data.race ?? {};
-  if (!startAt) return;
-  const n = now < startAt ? Math.ceil((startAt - now) / 1000) : now < startAt + 900 ? 0 : now >= endAt ? -2 : -1;
-  if (n !== mine.seconds) {
-    mine.seconds = n;
-    if (n > 3) bigText("Siap?", "ready"); else if (n > 0) { bigText(String(n)); audio.play("count"); } else if (n === 0) { bigText("GAS!", "go"); audio.play("go"); }
-    else if (n === -2) { bigText("Finish!"); mine.view?.finish(); audio.stopRaceAudio(); audio.play("finish"); } else bigText("");
-  }
-  if (!mine.missionDone && r.data.live?.scores?.[uid]?.mission) { mine.missionDone = true; pop("MISI SELESAI +50", "mission-done"); audio.play("mission"); }
-}
-function stopRace() { if (!race) return; race.controls?.destroy(); race.view?.destroy(); race = null; audio.stopRaceAudio(); bigText(""); $("exitDialog").close(); }
-
-// ---- Tombol ----
-const SPEAKER = (on) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>${on ? '<path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/>' : '<path d="m17 9.5 5 5m0-5-5 5"/>'}</svg>`;
-const drawMute = () => { $("mute").innerHTML = SPEAKER(!audio.isMuted()); $("mute").setAttribute("aria-pressed", audio.isMuted()); $("mute").setAttribute("aria-label", audio.isMuted() ? "Nyalakan suara" : "Matikan suara"); };
-$("mute").onclick = () => { audio.setMuted(!audio.isMuted()); drawMute(); };
-drawMute();
-const drawSteer = () => { $("steerMode").textContent = $("game").dataset.steer === "stick" ? "◀▶" : "◉"; };
-$("steerMode").onclick = () => { const m = $("game").dataset.steer === "stick" ? "arrows" : "stick"; store.set("steer", m); race?.controls.setMode(m); drawSteer(); };
-$("game").dataset.steer = store.get("steer") ?? "stick"; drawSteer();
-
-addEventListener("pointerdown", (e) => {
-  audio.unlock();
-  if (race?.view) { audio.startEngine(); if (race.seconds !== -2) audio.startMusic(); }
-  if (e.pointerType === "touch" && current() === "game" && !document.fullscreenElement) {
-    document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).then(() => screen.orientation?.lock?.("landscape")).catch(() => {});
-  }
-  if (e.target.closest?.(".btn, .char, .round")) audio.play("tap");
-}, { capture: true });
-addEventListener("keydown", () => audio.unlock());
-document.addEventListener("visibilitychange", () => { if (!document.hidden && room) keepAwake(); });
-
+// ---- Beranda ---------------------------------------------------------------
 $("nickname").value = store.get("name") ?? randomName();
-$("dice").onclick = () => { $("nickname").value = randomName(); };
-$("roomCode").oninput = (e) => { e.target.value = [...e.target.value.toUpperCase()].filter((c) => ROOM.CODE_ALPHABET.includes(c)).join(""); };
-$("createRoom").onclick = () => enter((p) => call("createRoom", p));
-$("homeForm").onsubmit = (e) => { e.preventDefault(); const c = $("roomCode").value; if (c.length !== ROOM.CODE_LENGTH) { status("homeStatus", "Kode room terdiri dari 5 huruf atau angka.", true); $("roomCode").focus(); return; } joinCode(c); };
-charPicker($("charList"), $("charStats"), char, (id) => { char = id; });
+$("dice").onclick = () => { audio.play("tap"); $("nickname").value = randomName(); };
+characterPicker($("homeChars"), (id) => { char = id; store.set("char", id); markPicked($("homeChars"), id); audio.play("tap"); });
+markPicked($("homeChars"), char);
+characterPicker($("lobbyChars"), (id) => { char = id; store.set("char", id); audio.play("tap"); room?.setChar(id).catch(() => toast("Belum bisa ganti karakter.")); });
+$("roomCode").oninput = (e) => { e.target.value = [...e.target.value.toUpperCase()].filter((c) => ROOM.CODE_ALPHABET.includes(c)).join("").slice(0, ROOM.CODE_LENGTH); };
+$("roomCode").onkeydown = (e) => { if (e.key === "Enter") $("joinRoom").click(); };
+$("roomCode").value = (new URLSearchParams(location.search).get("room") ?? "").toUpperCase().slice(0, ROOM.CODE_LENGTH);
+$("island").getContext("2d").drawImage(paintIsland(0.4), 0, 0);
 
-initLobby({ onTheme: (theme) => act(async () => {
-  missionBusy = true; setMissionBusy(true);
-  try { const { mission } = await call("generateMission", { code: room.code, theme }); if (mission.source !== "ai") toast("Misi dari koleksi bawaan"); } finally { missionBusy = false; setMissionBusy(false); if (room?.data.meta?.status === "waiting") renderLobby(room); }
-}) });
-$("leaveLobby").onclick = () => leave();
-$("backHome").onclick = () => leave();
+const profile = () => { const name = $("nickname").value.trim() || ($("nickname").value = randomName()); store.set("name", name); return { name, char }; };
+$("createRoom").onclick = (e) => busy(e.currentTarget, async () => {
+  enter((await call("createRoom", profile())).code);
+  call("generateMission", { code: room.code, theme: $("theme").value }).catch(() => { /* misi cadangan tetap dipakai */ });
+});
+$("joinRoom").onclick = (e) => busy(e.currentTarget, async () => {
+  const code = $("roomCode").value;
+  if (code.length !== ROOM.CODE_LENGTH) return toast(`Kode room terdiri dari ${ROOM.CODE_LENGTH} huruf/angka.`);
+  enter((await call("joinRoom", { ...profile(), code })).code);
+});
+
+// ---- Room ------------------------------------------------------------------
+function enter(code) {
+  store.set("room", code); document.body.classList.remove("reconnect");
+  history.replaceState(null, "", location.pathname);
+  room = new Room(code, onRoom, (why) => { exit(); toast(why); });
+  room.open();
+  loadPhaser().catch(() => {});
+  navigator.wakeLock?.request("screen").catch(() => {});
+}
+function onRoom(key) {
+  if (key === "connected") return $("offline").classList.toggle("on", !room.connected);
+  const { meta, results } = room.data;
+  if (meta.status === "waiting") {
+    if (document.body.dataset.screen !== "lobby") { endRace(); show("lobby"); }
+    renderLobby(room);
+  } else if (meta.status === "racing" && room.data.race && room.data.live) {
+    if (!room.playing) { show("lobby"); renderLobby(room); $("lobbyHint").textContent = "Balapan sedang berlangsung. Kamu ikut ronde berikutnya!"; return; }
+    if (race?.round !== meta.round) beginRace(); else race.hud?.render();
+  } else if (meta.status === "finished" && results) {
+    if (document.body.dataset.screen !== "results") finishScreen(); else renderHostTools(room);
+  }
+}
+function exit() { endRace(); room = null; store.set("room", null); $("offline").classList.remove("on"); show("home"); }
+async function leave() { const r = room; exit(); await r?.leave(); }
+
+$("leaveLobby").onclick = leave;
+$("backHome").onclick = leave;
+$("exitRace").onclick = () => $("exitDialog").showModal();
+$("exitDialog").addEventListener("close", () => {
+  if ($("exitDialog").returnValue === "leave") leave();
+  if ($("exitDialog").returnValue === "end") call("finishRace", { code: room.code }).catch((e) => toast(friendly(e)));
+  $("exitDialog").returnValue = "";
+});
 $("shareCode").onclick = async () => {
-  const url = `${location.origin}${location.pathname}?room=${room.code}`;
-  try { if (navigator.share) await navigator.share({ title: "Fantasy Kart", text: `Ayo balapan! Kode room: ${room.code}`, url }); else { await navigator.clipboard.writeText(url); toast("Tautan room disalin"); } } catch (e) { if (e.name !== "AbortError") toast(`Kode room: ${room.code}`); }
+  const url = `${location.origin}${location.pathname}?room=${room.code}`, text = `Ayo balapan Fantasy Kart! Kode room: ${room.code}`;
+  try { if (navigator.share) return await navigator.share({ title: "Fantasy Kart", text, url }); await navigator.clipboard.writeText(`${text}\n${url}`); toast("Undangan disalin!"); } catch (e) { if (e.name !== "AbortError") toast(`Kode room: ${room.code}`); }
 };
-$("startRace").onclick = () => act(() => call("startRace", { code: room.code }));
-$("rematch").onclick = () => act(() => call("rematch", { code: room.code }));
-$("changeChar").onclick = () => {
-  charPicker($("charList2"), null, room.data.players[uid].char, (id) => { char = id; store.set("char", id); room.setChar(id).catch(() => toast("Belum bisa ganti kart sekarang.")); });
-  $("charDialog").showModal();
-};
-$("exitRace").onclick = () => { $("endForAll").hidden = !room?.isHost; $("exitDialog").showModal(); };
-$("exitDialog").onclose = () => { const v = $("exitDialog").returnValue; $("exitDialog").returnValue = ""; if (v === "exit") leave(); if (v === "end") act(() => call("finishRace", { code: room.code })); };
+$("newMission").onclick = (e) => busy(e.currentTarget, async () => { const { mission } = await call("generateMission", { code: room.code, theme: $("theme").value }); toast(mission.source === "ai" ? "Misi baru dari AI siap!" : "Misi baru siap!"); });
+$("startRace").onclick = (e) => busy(e.currentTarget, () => call("startRace", { code: room.code })).then(() => room && room.data.meta?.status === "waiting" && renderLobby(room));
+$("rematch").onclick = (e) => busy(e.currentTarget, () => call("rematch", { code: room.code }));
 
-// ---- Mulai ----
-drawIsland($("island"));
-const invited = new URLSearchParams(location.search).get("room")?.toUpperCase(), last = store.get("room");
-if (invited) $("roomCode").value = invited.slice(0, 5);
-if (last && (!invited || invited === last)) { // sambung kembali setelah halaman dimuat ulang / browser tertutup
-  status("homeStatus", "Menyambung ke room terakhir…");
-  call("joinRoom", { name: $("nickname").value, char, code: last }).then(({ code }) => { status("homeStatus", ""); if (!room) openRoom(code); }).catch((e) => { store.set("room", null); status("homeStatus", e instanceof ConfigError ? e.message : ""); });
-} else connect().catch((e) => status("homeStatus", explain(e), true));
-if (isEmulator) globalThis.__fk = { get room() { return room; }, get race() { return race; }, uid: () => uid, serverNow, fb, get db() { return db; } }; // kait uji, hanya di emulator
+// ---- Balapan ---------------------------------------------------------------
+let phaser = null;
+const loadPhaser = () => (phaser ??= new Promise((ok, no) => {
+  const s = document.createElement("script"); s.src = "./vendor/phaser.min.js"; s.onload = ok; s.onerror = () => { phaser = null; s.remove(); no(new Error("Phaser gagal dimuat")); }; document.head.append(s);
+}));
+
+async function beginRace() {
+  endRace();
+  const r = (race = { round: room.data.meta.round, room });
+  show("game"); banner("Bersiap…", "small"); $("exitEnd").hidden = !room.isHost;
+  try { await Promise.all([loadPhaser(), document.fonts.ready]); } catch { toast("Game belum termuat. Muat ulang halaman ya."); return; }
+  if (race !== r || !room) return; // sudah keluar selagi memuat
+  const saved = await readMyState();
+  if (race !== r || !room) return;
+  const data = room.data;
+  r.controls = new Controls($("controls")); r.controls.setMode($("controls").dataset.steer);
+  r.queue = new EventQueue((ev) => r.room.submit(ev), (_, res) => { r.game?.scene.settle(res); r.hud?.render(); });
+  r.game = createRace($("canvas"), {
+    room, uid, serverNow, controls: r.controls, queue: r.queue, resume: serverNow() > data.race.startAt + 1500 ? saved : null,
+    sender: (r.sender = new StateSender((s) => r.room.writeState(s))),
+    onReady: () => { r.hud = new Hud(room, uid, r.game.scene); r.hud.onMission = () => { audio.play("mission"); flash("Misi selesai!"); }; r.hud.render(); },
+    onPending: () => r.hud?.render(), onLap: () => flash("Putaran selesai! +50"),
+    onBoost: () => { $("game").classList.remove("whoosh"); void $("game").offsetWidth; $("game").classList.add("whoosh"); },
+    onFrame: (me, remotes) => { if (race === r) frame(r, me, remotes); },
+    onTimeUp: () => { audio.play("finish"); audio.stopRaceAudio(); banner("FINISH!", "finish"); },
+  });
+  audio.startEngine(); audio.startMusic();
+}
+async function readMyState() {
+  return new Promise((ok) => { let off = null, done = false; const end = (v) => { if (done) return; done = true; queueMicrotask(() => off?.()); ok(v); }; off = room.onStates((s) => end(s[uid] ?? null)); setTimeout(end, 2500, null); });
+}
+let flashTimer;
+function flash(text) { banner(text, "small pop-in"); clearTimeout(flashTimer); flashTimer = setTimeout(() => { if (race && serverNow() < (room?.data.race?.endAt ?? 0)) banner(""); }, 1500); }
+
+function frame(r, me, remotes) {
+  if (!r.hud || !room?.data.race) return;
+  const now = serverNow(), t = room.data.race, wait = Math.ceil((t.startAt - now) / 1000);
+  if (now < t.startAt) { if (wait !== r.wait) { r.wait = wait; if (wait <= 3) { banner(String(wait), "count"); audio.play("count"); } } }
+  else if (r.wait !== 0) { const fresh = now - t.startAt < 1500; r.wait = 0; if (fresh) { banner("GO!", "count go"); audio.play("go"); clearTimeout(flashTimer); flashTimer = setTimeout(() => banner(""), 900); } else banner(""); }
+  const sec = r.hud.tick(now, t);
+  if (sec !== null && sec > 0 && sec <= 5 && now > t.startAt) audio.play("count");
+  r.hud.drawMap(me, remotes);
+  r.queue.tick(now, now >= t.endAt);
+}
+function endRace() {
+  if (!race) return;
+  const r = race; race = null; clearTimeout(flashTimer); audio.stopRaceAudio(); banner("");
+  r.game?.scene.stop(); r.controls?.destroy(); r.game?.destroy();
+  if ($("exitDialog").open) $("exitDialog").close();
+}
+function finishScreen() {
+  endRace(); renderResults(room, uid); show("results"); confetti($("confetti")); audio.play("mission");
+}
+
+// ---- Pengaturan, layar, dan pemulihan ----------------------------------------
+const paintMute = () => document.querySelectorAll("[data-mute]").forEach((b) => { b.textContent = audio.isMuted() ? "🔇" : "🔊"; b.setAttribute("aria-label", audio.isMuted() ? "Nyalakan suara" : "Matikan suara"); });
+document.querySelectorAll("[data-mute]").forEach((b) => (b.onclick = () => { audio.setMuted(!audio.isMuted()); paintMute(); }));
+paintMute();
+const steer = store.get("steer") === "buttons" ? "buttons" : "stick";
+$("controls").dataset.steer = steer;
+$("steerMode").onclick = () => { const m = $("controls").dataset.steer === "stick" ? "buttons" : "stick"; store.set("steer", m); race?.controls ? race.controls.setMode(m) : ($("controls").dataset.steer = m); };
+
+document.addEventListener("pointerdown", () => {
+  audio.unlock();
+  if (race?.controls) { audio.startEngine(); audio.startMusic(); }
+  // Layar penuh + kunci landscape (Android). iPhone tidak mendukungnya; di sana tampil layar "putar HP".
+  if (race && matchMedia("(pointer: coarse)").matches && !document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).then(() => screen.orientation?.lock?.("landscape")).catch(() => {});
+}, { capture: true });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && room) navigator.wakeLock?.request("screen").catch(() => {}); });
+
+async function boot() {
+  show("home");
+  const saved = store.get("room");
+  if (saved && !$("roomCode").value) document.body.classList.add("reconnect");
+  try {
+    await connect();
+    $("homeStatus").textContent = isEmulator ? "Mode emulator lokal" : "";
+    // Halaman termuat ulang atau sinyal putus: masuk lagi ke room yang sama.
+    if (saved && !$("roomCode").value) { try { enter((await call("joinRoom", { ...profile(), code: saved })).code); } catch { store.set("room", null); } }
+  } catch (e) { $("homeStatus").textContent = friendly(e); $("homeStatus").classList.add("warn"); }
+  document.body.classList.remove("reconnect");
+}
+boot();
+if (isEmulator) window.__fk = { get room() { return room; }, get race() { return race; } }; // hanya untuk uji otomatis

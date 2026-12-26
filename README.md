@@ -1,139 +1,115 @@
 # Fantasy Kart
 
-Game balap kart multiplayer untuk 2-6 pemain, dimainkan di browser HP masing-masing. Dibuat dengan Phaser 3 dan Firebase.
+Game balap kart di pulau ajaib untuk 2-6 pemain, masing-masing dari HP sendiri lewat browser. Phaser 3 + Firebase + misi dari Gemini.
 
-Alamat rencana: **https://piput-setyono.github.io/fantasy-kart/**. Halaman ini baru bisa dipakai setelah backend Firebase dipasang (bagian B).
+![Balapan](docs/balapan.png)
 
-## A. Coba sekarang di komputer (tanpa akun Firebase)
+## Coba di komputer sendiri (tanpa akun Firebase)
 
-Perlu [Node.js 22](https://nodejs.org). Java 21+ disarankan karena dipakai emulator database resmi. Tanpa Java, database uji bawaan dipakai otomatis.
+Perlu [Node.js 22](https://nodejs.org) dan [Java 21](https://adoptium.net) (untuk emulator database).
 
 ```bash
 npm install
 npm start
 ```
 
-Terminal menampilkan alamat seperti `http://192.168.1.10:5050`. Buka alamat itu di 2-6 HP pada Wi-Fi yang sama, buat room di satu HP, lalu gabung dari HP lain.
+Buka `http://localhost:5050`. HP di Wi-Fi yang sama membuka alamat `http://192.168.x.x:5050` yang tercetak di terminal. Untuk menguji dua pemain di satu komputer, pakai jendela biasa dan jendela penyamaran, karena dua tab biasa dianggap pemain yang sama.
 
-- Satu browser dihitung satu pemain. Untuk mencoba sendirian, pakai jendela penyamaran atau browser kedua.
-- Jika HP tidak bisa membuka alamatnya, izinkan Node.js di firewall komputer (port 5050, 5001, 9000, 9099).
+Bila HP tidak bisa membuka, izinkan port 5050, 5001, 9000, dan 9099 di firewall komputer.
 
-## B. Pasang online
+## Pasang agar bisa dimainkan dari mana saja
+
+Halaman game boleh di GitHub Pages, tetapi multiplayer **tetap memerlukan project Firebase**. Cloud Functions mensyaratkan paket **Blaze** (perlu kartu; ada kuota gratis). Pasang *budget alert* lebih dulu.
 
 ### 1. Buat project
-Buat project di [Firebase Console](https://console.firebase.google.com) dan aktifkan paket **Blaze**. Cloud Functions mewajibkan Blaze. Pasang juga *budget alert* di Google Cloud Billing.
+Di [console.firebase.google.com](https://console.firebase.google.com) buat project, lalu tingkatkan ke Blaze.
 
 ### 2. Aktifkan layanan
-- **Authentication** > Sign-in method > aktifkan **Anonymous**.
-- **Realtime Database** > Create database > lokasi **Singapore (asia-southeast1)** > *locked mode*.
-- **Project settings** > Your apps > tambahkan **Web app**, lalu simpan `firebaseConfig`-nya.
+- **Authentication** > Sign-in method > **Anonymous**: aktifkan.
+- **Realtime Database**: buat di lokasi **Singapore (asia-southeast1)**, mode terkunci.
+- **Project settings** > Your apps > **Web app** (`</>`): daftarkan, salin `firebaseConfig`.
 
-### 3. Hubungkan repo
+### 3. Isi konfigurasi frontend: `public/js/config.js`
+- Diterbitkan lewat **GitHub Pages**: tempel hasil salinan ke `firebaseConfig`.
+- Diterbitkan lewat **Firebase Hosting**: biarkan `null`, konfigurasi terisi otomatis.
+
+Nilai `firebaseConfig` memang publik. Yang melindungi data adalah security rules, App Check, dan Cloud Functions.
+
+### 4. Siapkan backend
 ```bash
 npm install
 npx firebase login
-npx firebase use --add      # pilih project Anda
+npx firebase use --add                      # pilih project, alias: default
+cp functions/.env.example functions/.env
+npx firebase functions:secrets:set GEMINI_API_KEY   # kunci dari aistudio.google.com
 ```
-
-### 4. Simpan kunci Gemini di server
-Ambil kunci di [Google AI Studio](https://aistudio.google.com/apikey), lalu jalankan:
-```bash
-npx firebase functions:secrets:set GEMINI_API_KEY
-```
-Kunci disimpan di Secret Manager dan tidak pernah sampai ke browser. Belum punya kunci? Isi `kosong`; game memakai misi bawaan.
+Tidak punya kunci Gemini? Isi `kosong`; game memakai misi cadangan.
 
 ### 5. App Check
-1. Di [reCAPTCHA Enterprise](https://console.cloud.google.com/security/recaptcha) buat key tipe **Website** dengan domain `piput-setyono.github.io` dan `PROJECT_ID.web.app`.
-2. Di Firebase Console > **App Check**, daftarkan web app dengan key itu.
-3. Tempel *site key* ke `appCheckSiteKey` di `public/js/config.js`.
-4. Setelah game berjalan normal, tekan **Enforce** untuk Realtime Database di halaman App Check.
+1. Firebase Console > **App Check** > Apps > web app > **reCAPTCHA Enterprise**. Buat site key untuk domain Anda, misalnya `piput-setyono.github.io` dan `PROJECT_ID.web.app`.
+2. Tempel site key ke `appCheckSiteKey` di `public/js/config.js`.
+3. Setelah game berjalan, tekan **Enforce** untuk Realtime Database.
 
-Untuk uji awal saja, App Check bisa dimatikan: salin `functions/.env.example` menjadi `functions/.env` dan isi `ENFORCE_APP_CHECK=false`. Kembalikan ke `true` sebelum alamat game disebarkan.
+Untuk percobaan singkat tanpa App Check, isi `ENFORCE_APP_CHECK=false` di `functions/.env`. Kembalikan ke `true` sebelum dibagikan ke umum.
 
 ### 6. Deploy
 ```bash
-npm run deploy
+npx firebase deploy --only database,functions            # bila halaman di GitHub Pages
+npm run deploy                                           # bila memakai Firebase Hosting juga
 ```
-Game langsung aktif di `https://PROJECT_ID.web.app`. Di alamat ini `firebaseConfig` terbaca otomatis.
-
-### 7. Tampilkan di GitHub Pages
-1. Isi `firebaseConfig` di `public/js/config.js` dengan nilai dari langkah 2. Nilai ini bukan rahasia.
-2. Di repo: **Settings > Pages > Source: GitHub Actions**.
-3. Push ke `main`. Alur `pages.yml` menerbitkan folder `public`.
-
-GitHub Pages hanya menyajikan tampilan. Cloud Functions dan database tetap di Firebase.
+GitHub Pages: repo > **Settings > Pages > Source: GitHub Actions**. Setiap push ke `main` menerbitkan folder `public/`.
 
 ## Cara main
+Buat room, bagikan kode 5 huruf, host menekan **Mulai balapan**. Dalam 2 menit kumpulkan poin sebanyak mungkin.
 
-| Aksi | HP | Keyboard |
-|---|---|---|
-| Kemudi | Joystick, atau tombol kiri/kanan (ganti lewat tombol di kanan layar) | Kiri/kanan atau A/D |
-| Gas, rem/mundur | GAS, REM | Atas/bawah atau W/S |
-| Drift, lalu turbo | Tahan DRIFT saat belok, lepas | Spasi atau Shift |
+| | Poin |
+|---|---|
+| Koin | 10 |
+| Kristal | 30 |
+| Putaran penuh | 50 |
+| Misi | 50 |
 
-Balapan berlangsung 2 menit dan skor tertinggi menang: koin 10, kristal 30, satu putaran 50, misi 50.
+HP: joystick mengarahkan, **Gas** maju, tahan **Drift** saat menikung lalu lepas untuk turbo. Tombol 🕹️ mengganti ke tombol kiri/kanan. Keyboard: panah/WASD, Spasi untuk drift.
 
 ## Struktur
-
 ```
-public/                  Frontend (Firebase Hosting / GitHub Pages)
-  js/config.js           Satu-satunya berkas konfigurasi frontend
-  js/main.js             Alur beranda > lobby > balapan > hasil
-  js/firebase/           Inisialisasi, login anonim, App Check, emulator
-  js/net/                Room & presence, pengiriman posisi, interpolasi, antrean klaim
-  js/game/               Adegan Phaser, fisika, kontrol, gambar prosedural
-  js/ui/  js/audio/      Tampilan DOM; suara Web Audio
-  js/shared/             SALINAN functions/shared (jangan diedit; `npm run sync`)
-  vendor/  fonts/        Phaser, Firebase SDK, font (`npm run vendor`)
+public/            frontend statis, tanpa proses build
+  js/config.js       satu-satunya berkas yang diisi
+  js/firebase/       inisialisasi, login, App Check
+  js/net/            room, presence, kirim posisi, antrean klaim, interpolasi
+  js/game/           adegan Phaser, fisika, kontrol, gambar prosedural
+  js/ui/  js/audio/  layar dan suara
+  js/shared/         SALINAN dari functions/shared (npm run sync)
 functions/
-  shared/                Sumber asli aturan main & geometri arena
-  src/                   rooms, race, race-logic, gemini, mission-logic, sanitize, guard
-database.rules.json      Security Rules
-tests/                   Uji unit, uji rules, uji multiplayer
+  shared/            konstanta dan geometri arena, dipakai klien dan server
+  src/rooms.js       room, host, pembersihan
+  src/race.js        start, klaim, finish, rematch, misi
+  src/race-logic.js  penilaian skor (murni, teruji)
+  src/gemini.js      panggilan AI; mission-logic.js memvalidasi hasilnya
+database.rules.json  aturan keamanan
+tests/               uji unit dan uji multiplayer di browser
 ```
 
-## Arsitektur dan keamanan
-
-| Data `rooms/{kode}/...` | Penulis |
-|---|---|
-| `meta` (host, status), `race` (seed, timer), `live` (skor, item), `results`, `mission` | Cloud Functions saja |
-| `state/{uid}` (posisi) | Pemain itu sendiri, selama balapan |
-| `presence/{uid}` | Pemain itu sendiri |
-| `players/{uid}/char` | Pemain itu sendiri, di lobby |
-
-- **Skor.** Klien hanya mengirim klaim "mengambil item X pada waktu T". Server memeriksa waktu, jarak tempuh sejak klaim terakhir, kecocokan dengan posisi, dan apakah item masih ada, lalu menghitung skor dalam transaksi. Checkpoint harus berurutan.
-- **Teleport.** Security Rules menolak perpindahan yang lebih cepat dari kart tercepat.
-- **Timer.** Waktu mulai dan selesai ditetapkan server. Sebelum waktu habis hanya host yang boleh mengakhiri. Sesudahnya anggota mana pun boleh memicu penutupan agar room tidak macet saat host terputus.
-- **Posisi.** Maksimal 12,5 kiriman/detik, melambat otomatis saat jaringan lambat atau kart diam. Kart lain ditampilkan dengan jeda adaptif 130-450 ms.
-- **Host putus.** Setelah 8 detik offline, server memilih pemain online yang paling awal bergabung.
-- **Misi Gemini.** AI hanya mengusulkan jenis, target, judul, dan cerita. Server memvalidasi semuanya; bonus tetap 50. Jika gagal, misi bawaan dipakai.
-- **Pembatasan.** Batas panggilan per pemain per menit, maksimal 10 instance per fungsi, room dihapus otomatis setelah 2 jam.
-- **Privasi anak.** Login anonim, nama panggilan acak, tanpa chat, iklan, analitik, atau font dari pihak ketiga. Nama yang mirip nomor telepon atau berisi kata kasar ditolak.
+## Cara kerja multiplayer
+- **Posisi** ditulis langsung ke RTDB maksimal 12,5 kali/detik, lebih jarang saat diam atau jaringan lambat. Security rules menolak posisi milik orang lain dan lompatan yang lebih cepat dari kart tercepat.
+- **Koin dan checkpoint** diklaim lewat `submitEvents`. Server memeriksa waktu, urutan, jarak tempuh, posisi, dan apakah koin sudah diambil, lalu menulis skor.
+- **Pemain lain** ditampilkan 130-450 ms di belakang waktu server supaya geraknya halus.
+- **Host terputus**: pemain online yang paling awal bergabung menggantikan. Setelah waktu habis, anggota mana pun boleh memicu penutupan agar room tidak macet; sebelum itu hanya host.
+- **Data**: nama panggilan, karakter, dan ID anonim; dihapus saat room kosong atau 2 jam setelah aktivitas terakhir. ID login anonim tetap ada di Firebase Authentication.
 
 ### Batasan yang perlu diketahui
-- Fisika berjalan di HP pemain. Klien yang dimodifikasi tidak bisa mengarang skor atau teleport, tetapi masih bisa "menyetir" sempurna seperti bot. Pencegahan penuh butuh server game khusus.
-- Filter kata bersifat dasar, bukan moderasi lengkap.
-- Panggilan pertama setelah lama sepi bisa lambat beberapa detik (*cold start*).
-
-### Versi yang berbeda dari spesifikasi awal
-- **Node 22**, bukan 20: runtime Node 20 dihentikan Google pada 30 Oktober 2026.
-- **Gemini** memakai `gemini-3.5-flash-lite`, lalu `gemini-3.6-flash`, lalu `gemini-3.1-flash-lite` sebagai cadangan; `gemini-2.0-flash` sudah dimatikan. Ganti lewat `GEMINI_MODELS` di `functions/.env`.
+- Gerakan dihitung di HP pemain. Server menolak teleport dan klaim mustahil, tetapi tidak menjalankan ulang seluruh fisika; bot yang mengemudi "wajar" tetap mungkin.
+- Filter kata bersifat sederhana, bukan moderasi penuh.
+- Bila sinyal host hilang mendadak, Firebase bisa butuh sekitar satu menit untuk menandainya offline.
 
 ## Pengujian
-
 ```bash
-npm run check                       # sintaks, impor, kebocoran rahasia, uji unit & rules
-npm run test:e2e                    # 3 browser, emulator Firebase resmi (Java 21+, Chrome)
-npm run test:e2e -- --mini          # sama, tanpa Java
-PLAYERS=6 npm run test:e2e          # 6 pemain (macOS/Linux)
+npm run check         # sintaks, kebocoran rahasia, uji unit
+npm run test:e2e      # balapan penuh antar-browser, emulator resmi (Java)
+FK_PLAYERS=6 npm run test:e2e
+FK_DB=mini npm run test:e2e   # RTDB tiruan, bila emulator tidak bisa diunduh
 ```
-Hasil dan checklist uji di HP asli: [docs/CHECKLIST.md](docs/CHECKLIST.md).
+Status terakhir: uji unit dan uji multiplayer dengan 6 browser lolos memakai **RTDB tiruan** di `tests/e2e/mini-rtdb.mjs`. Uji dengan emulator resmi berjalan di GitHub Actions setelah push. HP fisik, project Firebase asli, dan kunci Gemini asli **belum diuji**; lihat [checklist](docs/CHECKLIST.md). Temuan audit awal ada di [docs/AUDIT.md](docs/AUDIT.md).
 
-## Masalah umum
-
-| Pesan | Penyebab |
-|---|---|
-| Konfigurasi Firebase belum tersedia | `firebaseConfig` di `config.js` masih `null` dan halaman tidak dibuka dari Firebase Hosting |
-| Aplikasi belum terverifikasi (App Check) | Langkah 5 belum selesai, atau domain belum terdaftar di key reCAPTCHA |
-| Login Anonymous belum diaktifkan | Langkah 2 |
-| Selalu "Misi dari koleksi bawaan" | Kunci Gemini kosong/salah atau kuota habis; lihat `npx firebase functions:log` |
+## Lisensi pihak ketiga
+Phaser (MIT), Firebase JS SDK (Apache-2.0), font Baloo 2 dan Nunito (SIL OFL). Gambar, suara, dan musik dibuat oleh kode di repo ini.

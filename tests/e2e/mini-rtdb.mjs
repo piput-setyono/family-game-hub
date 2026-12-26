@@ -1,124 +1,94 @@
-// Server Realtime Database mini untuk pengujian ketika emulator resmi (butuh Java
-// dan unduhan) tidak tersedia. Memahami protokol WebSocket SDK Firebase dan
-// mengevaluasi database.rules.json lewat targaryen. BUKAN untuk produksi.
-import { createHash } from "node:crypto";
+// Server Realtime Database tiruan KHUSUS UJI, untuk lingkungan yang tidak bisa
+// mengunduh emulator resmi. Mendukung subset protokol yang dipakai game ini dan
+// mengevaluasi database.rules.json lewat targaryen. Jangan dipakai untuk produksi.
 import http from "node:http";
+import { createHash } from "node:crypto";
 import { WebSocketServer } from "ws";
 import targaryen from "targaryen";
 import { loadRules } from "../rules-loader.mjs";
 
-const split = (p) => String(p).split("/").filter(Boolean).map(decodeURIComponent);
-const isObj = (v) => v !== null && typeof v === "object";
-const norm = (v) => {
-  if (!isObj(v)) return v ?? null;
-  const o = {};
-  for (const [k, c] of Object.entries(v)) { const n = norm(c); if (n !== null) o[k] = n; }
+const parts = (p) => p.split("/").filter(Boolean).map(decodeURIComponent);
+const get = (n, p) => p.reduce((a, k) => (a && typeof a === "object" ? a[k] ?? null : null), n) ?? null;
+const prune = (v) => {
+  if (v === null || v === undefined) return null;
+  if (typeof v !== "object") return v;
+  const o = {}; for (const [k, x] of Object.entries(v)) { const c = prune(x); if (c !== null) o[k] = c; }
   return Object.keys(o).length ? o : null;
 };
-const resolveSV = (v, now) => (!isObj(v) ? v : v[".sv"] === "timestamp" ? now : Object.fromEntries(Object.entries(v).map(([k, c]) => [k, resolveSV(c, now)])));
-const getAt = (root, path) => path.reduce((n, k) => (isObj(n) ? n[k] ?? null : null), root);
-function setAt(root, path, val) {
-  if (!path.length) return norm(val);
-  const [k, ...rest] = path, o = isObj(root) ? { ...root } : {}, c = setAt(o[k] ?? null, rest, val);
-  if (c === null) delete o[k]; else o[k] = c;
-  return Object.keys(o).length ? o : null;
+function put(root, p, val) {
+  if (!p.length) return prune(val);
+  const base = root && typeof root === "object" ? { ...root } : {}, c = put(base[p[0]] ?? null, p.slice(1), val);
+  if (c === null) delete base[p[0]]; else base[p[0]] = c;
+  return Object.keys(base).length ? base : null;
 }
-const isInt = (k) => /^(0|-?[1-9]\d{0,9})$/.test(k);
-const keyCmp = (a, b) => (isInt(a) && isInt(b) ? a - b : isInt(a) ? -1 : isInt(b) ? 1 : a < b ? -1 : a > b ? 1 : 0);
+const stamp = (v, now) => (v && typeof v === "object" ? (v[".sv"] === "timestamp" ? now : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, stamp(x, now)]))) : v);
 const sha = (s) => createHash("sha1").update(s, "utf8").digest("base64");
-export function hashNode(v) {
+const isInt = (k) => /^(0|-?[1-9]\d*)$/.test(k);
+const order = (a, b) => (isInt(a) ? (isInt(b) ? a - b : -1) : isInt(b) ? 1 : a < b ? -1 : 1);
+function hash(v) {
   if (v === null) return "";
-  if (isObj(v)) return sha(Object.keys(v).sort(keyCmp).map((k) => `:${k}:${hashNode(v[k])}`).join(""));
+  if (typeof v === "object") return sha(Object.keys(v).sort(order).map((k) => `:${k}:${hash(v[k])}`).join(""));
   if (typeof v === "number") { const b = Buffer.alloc(8); b.writeDoubleBE(v); return sha(`number:${b.toString("hex")}`); }
   return sha(`${typeof v}:${v}`);
 }
 
 export function startMiniRtdb(port) {
-  let root = null, db = targaryen.database(loadRules(), null, Date.now());
-  const conns = new Set(), stats = { writes: 0, denied: [] };
-  const overlap = (a, b) => { const n = Math.min(a.length, b.length); for (let i = 0; i < n; i++) if (a[i] !== b[i]) return false; return true; };
-
-  function query(val, q) {
-    if (!q || !isObj(val)) return val;
-    const by = (v) => (q.i === ".key" ? null : getAt(v, split(q.i ?? "")));
-    let e = Object.entries(val);
-    if (q.i && q.i !== ".key" && q.ep !== undefined) e = e.filter(([, v]) => { const x = by(v); return x === null || (typeof x === "number" && x <= q.ep); });
-    if (q.l) e = e.sort((a, b) => keyCmp(a[0], b[0])).slice(0, q.l);
-    return norm(Object.fromEntries(e));
-  }
-  function commit(paths) {
-    for (const c of conns) for (const l of c.listens.values()) {
-      if (!paths.some((p) => overlap(p, l.path))) continue;
-      if (!canRead(c, l.path)) { c.listens.delete(l.key); c.send({ a: "c", b: { p: l.p, q: l.q } }); continue; }
-      const val = query(getAt(root, l.path), l.q), h = JSON.stringify(val);
-      if (h !== l.last) { l.last = h; c.send({ a: "d", b: { p: l.p, d: val, ...(l.t !== undefined && { t: l.t }) } }); }
+  let root = null, sid = 0;
+  const rules = targaryen.database(loadRules(), null), stats = { writes: 0, denied: 0, deniedPaths: {} }, clients = new Set();
+  const authOf = (c) => (c.uid ? { uid: c.uid, provider: "anonymous" } : null);
+  const canRead = (c, p) => c.admin || rules.with({ data: root ?? {}, now: Date.now() }).as(authOf(c)).read(`/${p.join("/")}`).allowed;
+  function write(c, p, raw, merge) {
+    const now = Date.now(), val = stamp(raw, now);
+    if (!c.admin) {
+      const db = rules.with({ data: root ?? {}, now }).as(authOf(c)), path = `/${p.join("/")}`;
+      const r = merge ? db.update(path, val, now) : db.write(path, val, undefined, now);
+      if (!r.allowed) { stats.denied++; const k = path.replace(/^\/rooms\/\w+/, "").replace(/\/\w{20,}/, "/*"); stats.deniedPaths[k] = (stats.deniedPaths[k] ?? 0) + 1; return false; }
     }
-  }
-  const canRead = (c, path) => c.admin || db.as(c.auth).read(`/${path.join("/")}`, { now: Date.now() }).allowed;
-  function write(c, path, raw, merge) {
-    const now = Date.now(); stats.writes++;
-    const patch = merge ? Object.entries(raw).map(([k, v]) => [[...path, ...split(k)], norm(resolveSV(v, now))]) : [[path, norm(resolveSV(raw, now))]];
-    if (!c.admin) for (const [p, v] of patch) {
-      const r = db.with({ now }).as(c.auth).write(`/${p.join("/")}`, v, undefined, now);
-      if (!r.allowed) { stats.denied.push(p.join("/")); return "permission_denied"; }
+    stats.writes++;
+    const before = root;
+    if (merge) for (const [k, v] of Object.entries(val)) root = put(root, [...p, ...parts(k)], v); else root = put(root, p, val);
+    for (const o of clients) for (const [key, l] of o.listens) {
+      const a = get(before, l), b = get(root, l);
+      if (!canRead(o, l)) { o.listens.delete(key); o.send({ t: "d", d: { a: "c", b: { p: l.join("/") } } }); } else if (a !== b && JSON.stringify(a) !== JSON.stringify(b)) o.send({ t: "d", d: { a: "d", b: { p: l.join("/"), d: b } } });
     }
-    for (const [p, v] of patch) root = setAt(root, p, v);
-    db = targaryen.database(db.rules, root, now);
-    commit(patch.map((x) => x[0]));
-    return "ok";
+    return true;
   }
-
-  const server = http.createServer((_, res) => { res.end("mini-rtdb"); });
+  const server = http.createServer((q, r) => { r.end(JSON.stringify(q.url.startsWith("/stats") ? stats : { ok: true })); });
   const wss = new WebSocketServer({ server });
   wss.on("connection", (ws, req) => {
-    const c = { listens: new Map(), auth: null, admin: false, od: [], send: (d) => ws.readyState === 1 && ws.send(JSON.stringify({ t: "d", d })) };
-    if (/owner/.test(req.headers.authorization ?? "")) c.admin = true;
-    conns.add(c);
-    ws.send(JSON.stringify({ t: "c", d: { t: "h", d: { ts: Date.now(), v: "5", h: req.headers.host, s: Math.random().toString(36).slice(2) } } }));
-    let parts = [], expect = 0;
-    ws.on("message", (buf) => {
-      const text = buf.toString();
-      if (!expect && /^\d+$/.test(text)) { if (text !== "0") { expect = +text; parts = []; } return; }
-      if (expect) { parts.push(text); if (parts.length < expect) return; expect = 0; handle(JSON.parse(parts.join(""))); } else handle(JSON.parse(text));
-    });
-    const handle = (m) => {
-      if (m.t !== "d") return;
-      const { r, a, b } = m.d, ok = (s = "ok", d = "") => c.send({ r, b: { s, d } });
-      const path = b?.p !== undefined ? split(b.p) : [];
-      const key = (q) => `${b.p}|${JSON.stringify(q ?? null)}`;
-      switch (a) {
-        case "auth": case "gauth": {
-          if (b.cred === "owner") { c.admin = true; return ok(); }
-          const claims = JSON.parse(Buffer.from(b.cred.split(".")[1], "base64url"));
-          c.auth = { uid: claims.user_id ?? claims.sub, token: claims, provider: "anonymous" };
-          return ok("ok", { auth: c.auth });
-        }
-        case "unauth": c.auth = null; return ok();
-        case "q": {
-          if (!canRead(c, path)) return ok("permission_denied", "Permission denied");
-          const val = query(getAt(root, path), b.q), l = { key: key(b.q), p: b.p, q: b.q, t: b.t, path, last: JSON.stringify(val) };
-          c.listens.set(l.key, l);
-          c.send({ a: "d", b: { p: b.p, d: val, ...(b.t !== undefined && { t: b.t }) } });
-          return ok("ok", {});
-        }
-        case "g": return canRead(c, path) ? ok("ok", query(getAt(root, path), b.q)) : ok("permission_denied", "Permission denied");
-        case "n": c.listens.delete(key(b.q)); return ok();
-        case "p":
-          if (b.h !== undefined && b.h !== hashNode(getAt(root, path))) {
-            const cur = getAt(root, path); // kirim data terbaru agar SDK mengulang transaksi
-            for (const l of c.listens.values()) if (overlap(l.path, path)) c.send({ a: "d", b: { p: b.p, d: cur } });
-            return ok("datastale", "Transaction hash does not match");
-          }
-          return ok(write(c, path, b.d, false), "");
-        case "m": return ok(write(c, path, b.d, true), "");
-        case "o": c.od.push([path, b.d, false]); return ok();
-        case "om": c.od.push([path, b.d, true]); return ok();
-        case "oc": c.od = c.od.filter(([p]) => !overlap(p, path)); return ok();
-        default: return ok("ok", {});
+    const c = { uid: null, admin: false, listens: new Map(), od: [], send: (m) => ws.readyState === 1 && ws.send(JSON.stringify(m)) };
+    clients.add(c);
+    c.send({ t: "c", d: { t: "h", d: { ts: Date.now(), v: "5", h: req.headers.host, s: `s${++sid}` } } });
+    let frames = 0, buf = "";
+    ws.on("message", (raw) => {
+      let m = raw.toString();
+      if (m === "0") return;
+      if (!frames && /^\d+$/.test(m)) { frames = +m; buf = ""; return; }
+      if (frames) { buf += m; if (--frames) return; m = buf; }
+      const { t, d } = JSON.parse(m); if (t !== "d") return;
+      const { a, r, b } = d, ok = (x = "") => c.send({ t: "d", d: { r, b: { s: "ok", d: x } } }), no = (s, x) => c.send({ t: "d", d: { r, b: { s, d: x } } });
+      const p = b?.p !== undefined ? parts(String(b.p)) : [];
+      if (a === "auth" || a === "gauth") {
+        if (b.cred === "owner" || a === "gauth") c.admin = true;
+        else { const j = JSON.parse(Buffer.from(b.cred.split(".")[1], "base64url")); c.uid = j.user_id ?? j.sub ?? j.uid; }
+        return ok({ auth: {} });
       }
-    };
-    ws.on("close", () => { conns.delete(c); for (const [p, d, mg] of c.od) write(c, p, d, mg); });
+      if (a === "q" || a === "g") {
+        if (!canRead(c, p)) return no("permission_denied", "Permission denied");
+        const v = get(root, p);
+        if (a === "g") return ok(v);
+        c.listens.set(p.join("/"), p); c.send({ t: "d", d: { a: "d", b: { p: p.join("/"), d: v } } }); return ok({});
+      }
+      if (a === "n") { c.listens.delete(p.join("/")); return ok(); }
+      if (a === "p" || a === "m") {
+        if (b.h !== undefined && b.h !== hash(get(root, p))) return no("datastale", "datastale");
+        return write(c, p, b.d, a === "m") ? ok() : no("permission_denied", "Permission denied");
+      }
+      if (a === "o") { c.od.push([p, b.d]); return ok(); }
+      if (a === "oc") { c.od = c.od.filter(([q]) => q.join("/") !== p.join("/")); return ok(); }
+      ok();
+    });
+    ws.on("close", () => { clients.delete(c); for (const [p, v] of c.od) write(c, p, v, false); });
   });
-  return new Promise((ok) => server.listen(port, "0.0.0.0", () => ok({ stats, get root() { return root; }, admin: (path, val) => write({ admin: true }, split(path), val, false), close: () => { for (const w of wss.clients) w.terminate(); server.close(); } })));
+  return new Promise((done) => server.listen(port, "0.0.0.0", () => done({ stats, dump: () => root, close: () => { wss.clients.forEach((w) => w.terminate()); server.close(); } })));
 }
-if (process.argv[1]?.endsWith("mini-rtdb.mjs")) { await startMiniRtdb(+process.argv[2] || 9000); console.log("mini-rtdb siap"); }

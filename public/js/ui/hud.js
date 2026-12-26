@@ -1,54 +1,61 @@
-import { $, h } from "./dom.js";
-import { CHARACTERS, missionGoal } from "../shared/config.js";
-import { PATH, WORLD, CHECKPOINTS } from "../shared/track.js";
+import { $, el, mmss } from "./dom.js";
+import { SCORE, MISSION_TYPES, missionGoal } from "../shared/config.js";
+import { PATH, LAKE, CHECKPOINTS } from "../shared/track.js";
 import { portrait } from "../game/kart-art.js";
+import { CHARACTERS } from "../shared/config.js";
 
-export const ranking = (room, extra = {}) => room.roster().filter((p) => room.data.live?.scores?.[p.id])
-  .map((p) => { const s = room.data.live.scores[p.id]; return { ...p, ...s, score: s.score + (extra[p.id] ?? 0) }; })
+export const standings = (room) => room.roster().filter((p) => room.data.live?.scores?.[p.id]).map((p) => ({ ...p, ...room.data.live.scores[p.id] }))
   .sort((a, b) => b.score - a.score || b.laps - a.laps || b.cp - a.cp || b.gems - a.gems || a.lt - b.lt);
 
-export const clock = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
-
+const K = 0.05; // skala peta mini
 export class Hud {
-  constructor(room) {
-    this.room = room; this.shown = null; this.boardKey = "";
-    this.map = $("minimap").getContext("2d");
-    const base = (this.base = Object.assign(document.createElement("canvas"), { width: 260, height: 190 })), c = base.getContext("2d");
-    c.scale(260 / WORLD.W, 190 / WORLD.H); c.lineJoin = "round";
+  constructor(room, uid, scene) {
+    this.room = room; this.uid = uid; this.scene = scene; this.map = $("minimap"); this.lastMission = false; this.mapAt = 0; this.sec = null;
+    this.map.width = 2600 * K * 2; this.map.height = 1900 * K * 2;
+    const bg = (this.bg = document.createElement("canvas")); bg.width = this.map.width; bg.height = this.map.height;
+    const c = bg.getContext("2d"); c.scale(K * 2, K * 2); c.lineJoin = "round";
     const path = () => { c.beginPath(); PATH.forEach((p, i) => c[i ? "lineTo" : "moveTo"](p.x, p.y)); c.closePath(); };
-    path(); c.strokeStyle = "rgba(13,27,76,.86)"; c.lineWidth = 250; c.stroke(); path(); c.strokeStyle = "#8c97dd"; c.lineWidth = 130; c.stroke();
-    const s = CHECKPOINTS[0]; c.fillStyle = "#fff"; c.fillRect(s.x - 16, s.y - 100, 32, 200);
+    path(); c.strokeStyle = "rgba(255,255,255,.95)"; c.lineWidth = 200; c.stroke(); path(); c.strokeStyle = "#4b56a3"; c.lineWidth = 130; c.stroke();
+    c.fillStyle = "#24b9e0"; c.beginPath(); c.ellipse(LAKE.x, LAKE.y, LAKE.rx, LAKE.ry, 0, 0, 7); c.fill();
+    const s = CHECKPOINTS[0]; c.fillStyle = "#ffd23f"; c.fillRect(s.x - 25, s.y - 100, 50, 200);
   }
-  update({ now, karts, items, charge, pending }, uid) {
-    const { race, live, mission } = this.room.data, mine = live?.scores?.[uid];
-    if (!race || !mine) return;
-    const left = race.endAt - Math.max(now, race.startAt), t = $("timer");
-    t.textContent = clock(left); t.classList.toggle("low", left < 10500 && left > 0);
-    const score = mine.score + pending.points;
-    if (score !== this.shown) { const el = $("hudScore"); el.textContent = score; if (this.shown !== null) { el.parentElement.classList.remove("bump"); void el.offsetWidth; el.parentElement.classList.add("bump"); } this.shown = score; }
-    $("hudCoins").textContent = mine.coins + pending.coins; $("hudGems").textContent = mine.gems + pending.gems; $("hudLaps").textContent = mine.laps;
-    if (mission) {
-      const chip = $("hudMission"), n = Math.min(mission.target, mine[mission.type] ?? 0);
-      chip.classList.toggle("done", !!mine.mission); chip.style.setProperty("--p", `${(n / mission.target) * 100}%`);
-      chip.firstElementChild.textContent = mine.mission ? "Misi selesai +50" : `Misi: ${missionGoal(mission)} (${n}/${mission.target})`;
+  render() {
+    const list = standings(this.room), me = list.find((p) => p.id === this.uid), m = this.room.data.mission;
+    if (me) {
+      // Poin yang belum dikonfirmasi server ikut ditampilkan agar terasa responsif.
+      const wait = Object.values(this.scene.items ?? {}).filter((i) => i.pending && this.room.data.live.items?.[i.id]?.by !== this.uid);
+      const coins = me.coins + wait.filter((i) => i.kind === "coin").length, gems = me.gems + wait.filter((i) => i.kind === "gem").length;
+      this.set("hudCoins", coins); this.set("hudGems", gems); this.set("hudLaps", me.laps);
+      this.set("hudScore", me.score + wait.reduce((a, i) => a + (i.kind === "gem" ? SCORE.GEM : SCORE.COIN), 0));
+      this.set("hudPlace", `${list.indexOf(me) + 1}/${list.length}`);
+      if (m && MISSION_TYPES[m.type]) {
+        this.set("hudMission", me.mission ? "Misi selesai! +50" : `${missionGoal(m)} (${Math.min(me[m.type], m.target)}/${m.target})`);
+        $("hudMission").classList.toggle("done", !!me.mission);
+      }
+      if (me.mission && !this.lastMission) this.onMission?.();
+      this.lastMission = !!me.mission;
     }
-    $("charge").style.setProperty("--c", `${Math.min(100, (charge / 1.25) * 100)}%`);
-    this.drawBoard(uid, pending.points); this.drawMap(karts, items, uid);
-  }
-  drawBoard(uid, pending) {
-    const rows = ranking(this.room, { [uid]: pending }), key = rows.map((r) => `${r.id}${r.char}${r.score}${r.online}`).join();
-    if (key === this.boardKey) return;
-    this.boardKey = key;
-    $("board").replaceChildren(...rows.map((r, i) => h("li", { class: `${r.me ? "me" : ""}${r.online ? "" : " off"}` }, h("b", {}, String(i + 1)), h("img", { src: portrait(r.char, { head: true, px: 64 }), alt: "" }), h("span", {}, r.name), h("b", {}, String(r.score)))));
-  }
-  drawMap(karts, items, uid) {
-    const c = this.map, kx = 260 / WORLD.W, ky = 190 / WORLD.H;
-    c.clearRect(0, 0, 260, 190); c.drawImage(this.base, 0, 0);
-    for (const [id, s] of items) if (s.on) { c.fillStyle = id[0] === "g" ? "#5fe0f2" : "#ffd23f"; const r = id[0] === "g" ? 6 : 3.4; c.fillRect(s.sh.x * kx - r / 2, (s.sh.y / 0.72) * ky - r / 2, r, r); }
-    for (const k of [...karts.values()].sort((a, b) => a.mine - b.mine)) if (k.view) {
-      c.beginPath(); c.arc(k.view.x * kx, k.view.y * ky, k.id === uid ? 9 : 7, 0, 7); c.fillStyle = `#${CHARACTERS[k.char].color.toString(16).padStart(6, "0")}`; c.fill(); c.lineWidth = k.id === uid ? 4 : 2; c.strokeStyle = k.id === uid ? "#fff" : "#0d1b4c"; c.stroke();
+    const sig = list.map((p) => `${p.id}${p.score}${p.online}${p.char}`).join();
+    if (sig !== this.sig) {
+      this.sig = sig;
+      $("board").replaceChildren(...list.map((p, i) => el("li", { class: `${p.me ? "me" : ""}${p.online ? "" : " off"}` },
+        el("em", { textContent: i + 1 }), el("img", { src: portrait(p.char, { head: true, px: 64 }), alt: "" }), el("b", { textContent: p.name }), el("span", { textContent: p.score }))));
     }
+  }
+  set(id, v) { const e = $(id); v = String(v); if (e.textContent !== v) { e.textContent = v; e.classList.remove("pop"); void e.offsetWidth; e.classList.add("pop"); } }
+  tick(now, race) {
+    const left = Math.min(race.endAt - race.startAt, race.endAt - now), s = Math.ceil(left / 1000);
+    if (s !== this.sec) { this.sec = s; $("timer").textContent = mmss(left); $("timer").classList.toggle("low", s <= 10 && now > race.startAt); return s; }
+    return null;
+  }
+  drawMap(me, remotes) {
+    const t = performance.now(); if (t - this.mapAt < 100) return; this.mapAt = t;
+    const c = this.map.getContext("2d"); c.clearRect(0, 0, this.map.width, this.map.height); c.drawImage(this.bg, 0, 0);
+    const dot = (x, y, char, r) => { c.beginPath(); c.arc(x * K * 2, y * K * 2, r, 0, 7); c.fillStyle = `#${CHARACTERS[char].color.toString(16).padStart(6, "0")}`; c.fill(); c.lineWidth = 3; c.strokeStyle = "#0d1b4c"; c.stroke(); };
+    for (const r of Object.values(remotes)) if (r.s) dot(r.s.x, r.s.y, r.v.char, 8);
+    dot(me.x, me.y, me.char, 11); c.beginPath(); c.arc(me.x * K * 2, me.y * K * 2, 15, 0, 7); c.lineWidth = 3; c.strokeStyle = "#fff"; c.stroke();
   }
 }
-export function pop(text, cls = "") { const s = h("span", { class: cls }, text); $("pops").replaceChildren(s); setTimeout(() => s.remove(), 1000); }
-export function bigText(text, cls = "") { const b = $("bigText"); b.className = `big-text ${cls}`; b.replaceChildren(...(text ? [h("span", {}, text)] : [])); }
+export function banner(text, cls = "") {
+  const b = $("banner"); b.replaceChildren(el("span", { class: cls, textContent: text }));
+}

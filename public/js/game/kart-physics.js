@@ -60,7 +60,15 @@ export function stepKart(k, input, dt, others = []) {
   };
   for (const s of SOLIDS) {
     const dx = k.x - s.x, dy = k.y - s.y, d = Math.hypot(dx, dy), min = s.r + R * 0.8;
-    if (d < min) push(dx / (d || 1), dy / (d || 1), min - d, s.kind === "mushroom" ? 0.95 : 0.3, s.kind === "mushroom" ? "bounce" : "hit");
+    if (d < min) {
+      const nx = dx / (d || 1), ny = dy / (d || 1), n = ev.length;
+      push(nx, ny, min - d, s.kind === "mushroom" ? 0.75 : 0.3, s.kind === "mushroom" ? "bounce" : "hit");
+      // Benturan dari depan membelokkan kart ke samping supaya anak tidak tersangkut di rintangan yang sama.
+      if (ev.length > n) {
+        const side = Math.sin(k.a) * nx - Math.cos(k.a) * ny > 0 ? -1 : 1;
+        k.a = wrap(k.a + side * 0.4); k.vx += -Math.sin(k.a) * side * 130; k.vy += Math.cos(k.a) * side * 130;
+      }
+    }
   }
   for (const o of others) {
     const dx = k.x - o.x, dy = k.y - o.y, d = Math.hypot(dx, dy), min = R * 1.9;

@@ -7,7 +7,7 @@ export const isEmulator = location.port === emulator.hostingPort;
 export let db, uid = null;
 let functions, offset = 0;
 
-export class ConfigError extends Error {}
+export class ConfigError extends Error { name = "ConfigError"; }
 export const serverNow = () => Date.now() + offset;
 
 async function loadConfig() {

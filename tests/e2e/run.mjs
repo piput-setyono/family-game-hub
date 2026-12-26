@@ -1,33 +1,136 @@
-// Uji multiplayer ujung-ke-ujung: beberapa browser terpisah, Functions/Auth/Hosting emulator.
-//   npm run test:e2e            -> emulator Firebase resmi (perlu Java 21+)
-//   npm run test:e2e -- --mini  -> RTDB diganti server mini (tanpa Java)
-// CHROME_PATH=/path/ke/chrome bila Chrome tidak ditemukan otomatis.
+// Uji ujung-ke-ujung: beberapa "HP" (konteks browser terpisah) memainkan satu balapan penuh.
+//   npm run test:e2e                 emulator resmi Firebase (perlu Java)
+//   FK_DB=mini npm run test:e2e      RTDB tiruan (tanpa unduhan)
+// Opsi: FK_PLAYERS=2..6, CHROME_PATH, FK_SHOTS=1 (simpan tangkapan layar)
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { mkdirSync, writeFileSync, existsSync, rmSync } from "node:fs";
 import assert from "node:assert/strict";
+import { chromium } from "playwright-core";
 import { startMiniRtdb } from "./mini-rtdb.mjs";
-import { scenario } from "./scenario.mjs";
+import { readFileSync } from "node:fs";
 
-const root = fileURLToPath(new URL("../../", import.meta.url)), mini = process.argv.includes("--mini");
-const bin = `${root}node_modules/firebase-tools/lib/bin/firebase.js`, secret = `${root}functions/.secret.local`;
-mkdirSync(`${root}tests/output`, { recursive: true });
-const madeSecret = !existsSync(secret);
-if (madeSecret) writeFileSync(secret, "GEMINI_API_KEY=kosong\n"); // paksa misi cadangan
-const db = mini ? await startMiniRtdb(9000) : null;
-const emu = spawn(process.execPath, [bin, "emulators:start", "--project", "demo-fantasy-kart", "--only", mini ? "auth,functions,hosting" : "auth,functions,hosting,database"], {
-  cwd: root, detached: true, env: { ...process.env, ...(mini && { FIREBASE_DATABASE_EMULATOR_HOST: "127.0.0.1:9000" }) },
-});
-let log = "";
-for (const s of [emu.stdout, emu.stderr]) s.on("data", (d) => { log += d; if (process.env.DEBUG) process.stdout.write(d); });
-let code = 0;
+const ROOT = new URL("../../", import.meta.url), OUT = new URL("../output/", import.meta.url).pathname;
+const N = Math.max(2, Math.min(6, Number(process.env.FK_PLAYERS ?? 3))), MINI = process.env.FK_DB === "mini", SHOTS = process.env.FK_SHOTS === "1";
+const URL0 = "http://localhost:5050/", sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+mkdirSync(OUT, { recursive: true });
+const secret = new URL("functions/.secret.local", ROOT); if (!existsSync(secret)) writeFileSync(secret, "GEMINI_API_KEY=kosong\n");
+
+let mini = null, emu, browser, cfgFile = null, log = "";
+const stop = (sig) => { try { process.kill(process.platform === "win32" ? emu.pid : -emu.pid, sig); } catch { /* sudah berhenti */ } }, alive = () => { try { process.kill(-emu.pid, 0); return true; } catch { return false; } };
+const cleanup = async () => { await browser?.close().catch(() => {}); stop("SIGINT"); for (let i = 0; i < 40 && alive(); i++) await sleep(250); stop("SIGKILL"); mini?.close(); if (cfgFile) rmSync(cfgFile, { force: true }); };
+const step = (m) => console.log(`✓ ${m}`);
+
+async function boot() {
+  const args = ["firebase", "emulators:start", "--project", "demo-fantasy-kart"], env = { ...process.env };
+  if (MINI) {
+    mini = await startMiniRtdb(9000);
+    const cfg = JSON.parse(readFileSync(new URL("firebase.json", ROOT))); delete cfg.emulators.database; cfg.emulators.ui = { enabled: false };
+    cfgFile = new URL("firebase.mini.json", ROOT).pathname; writeFileSync(cfgFile, JSON.stringify(cfg));
+    args.push("--config", cfgFile, "--only", "auth,functions,hosting"); env.FIREBASE_DATABASE_EMULATOR_HOST = "127.0.0.1:9000";
+  }
+  emu = spawn("npx", args, { cwd: ROOT.pathname, env, detached: process.platform !== "win32" });
+  await new Promise((ok, no) => {
+    const t = setTimeout(() => no(new Error("Emulator tidak siap\n" + log)), 120000);
+    const on = (d) => { log += d; if (/All emulators ready/.test(log)) { clearTimeout(t); ok(); } };
+    emu.stdout.on("data", on); emu.stderr.on("data", on); emu.on("exit", (c) => no(new Error(`Emulator berhenti (${c})\n${log}`)));
+  });
+}
+
+const errors = [];
+async function phone(i) {
+  const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => errors.push(`HP${i}: ${e.message}`));
+  page.on("console", (m) => { if (m.type() === "error" && !/favicon|40[0-9]|ERR_/.test(m.text())) errors.push(`HP${i} console: ${m.text()}`); });
+  await page.goto(URL0); await page.waitForFunction(() => document.getElementById("homeStatus").textContent === "Mode emulator lokal", null, { timeout: 30000 });
+  await page.fill("#nickname", `Pemain ${"ABCDEF"[i]}`);
+  await page.click(`#homeChars [data-char=${["fox", "panda", "frog", "tiger", "bunny", "dragon"][i]}]`);
+  return page;
+}
+const shot = (p, name) => (SHOTS ? p.screenshot({ path: `${OUT}${name}.png` }) : null);
+const on = (p, id, ms = 30000) => p.waitForFunction((s) => document.body.dataset.screen === s, id, { timeout: ms });
+
+// Pengemudi uji: menekan kontrol yang sama dengan pemain (arah joystick + gas) lewat objek Controls.
+const autopilot = (page, off) => page.evaluate(async (off) => {
+  const { PATH, distToTrack } = await import("./js/shared/track.js");
+  const fk = window.__fk;
+  fk.log = []; fk.maxJump = 0; const last = {};
+  setInterval(() => {
+    const r = fk.race; if (!r?.game?.scene?.me) return;
+    const me = r.game.scene.me, i = distToTrack(me.x, me.y).index, p = PATH[(i + 7) % PATH.length];
+    r.controls.touch.gas = true; r.controls.stick = Math.atan2(p.y + Math.cos(p.a) * off - me.y, p.x - Math.sin(p.a) * off - me.x);
+  }, 40);
+  const loop = () => { const r = fk.race; if (r?.game?.scene?.remotes) for (const [id, q] of Object.entries(r.game.scene.remotes)) if (q.s) { const n = performance.now(), l = last[id]; if (l && n - l.n < 60) fk.maxJump = Math.max(fk.maxJump, Math.hypot(q.s.x - l.x, q.s.y - l.y)); last[id] = { x: q.s.x, y: q.s.y, n }; } requestAnimationFrame(loop); };
+  loop();
+}, off);
+const scores = (p) => p.evaluate(() => JSON.stringify(Object.entries(window.__fk.room.data.live.scores).map(([k, v]) => [k, v.score, v.coins, v.laps]).sort()));
+
 try {
-  const t0 = Date.now();
-  while (!/All emulators ready/.test(log)) { assert.ok(emu.exitCode === null && Date.now() - t0 < 180000, `Emulator gagal menyala:\n${log.slice(-3000)}`); await new Promise((r) => setTimeout(r, 300)); }
-  await scenario({ url: "http://127.0.0.1:5050/", out: `${root}tests/output`, db });
-  console.log("\nE2E LOLOS", mini ? "(RTDB mini + emulator Auth/Functions/Hosting)" : "(emulator Firebase resmi)");
-} catch (e) { code = 1; console.error("\nE2E GAGAL:", e); }
-writeFileSync(`${root}tests/output/emulator.log`, log);
-try { process.kill(-emu.pid, "SIGINT"); } catch { /* sudah berhenti */ }
-db?.close(); if (madeSecret) rmSync(secret, { force: true });
-setTimeout(() => process.exit(code), 2500);
+  await boot(); step(`emulator siap (${MINI ? "RTDB tiruan" : "RTDB resmi"})`);
+  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? (existsSync("/usr/bin/google-chrome") ? "/usr/bin/google-chrome" : undefined), args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"] });
+  const P = []; for (let i = 0; i < N; i++) P.push(await phone(i));
+  await shot(P[0], "1-beranda");
+  await P[0].click("#createRoom"); await on(P[0], "lobby");
+  const code = await P[0].textContent("#lobbyCode"); assert.match(code, /^[A-Z2-9]{5}$/);
+  assert.equal(await P[0].isDisabled("#startRace"), true, "host belum boleh mulai sendirian"); step(`room ${code} dibuat; tombol mulai terkunci saat sendirian`);
+  await P[1].fill("#roomCode", "ZZZZZ"); await P[1].click("#joinRoom"); await P[1].waitForFunction(() => /tidak ditemukan/.test(document.getElementById("toast").textContent)); step("kode salah ditolak dengan pesan jelas");
+  for (const p of P.slice(1)) { await p.fill("#roomCode", code.toLowerCase()); await p.click("#joinRoom"); await on(p, "lobby"); }
+  for (const p of P) await p.waitForFunction((n) => document.getElementById("playerCount").textContent === `${n}/6`, N); step(`${N} HP berada di lobby yang sama`);
+  assert.equal(await P[1].isHidden("#startRace"), true); await shot(P[0], "2-lobby");
+
+  // Serangan langsung dari konsol browser pemain biasa
+  const attack = await P[1].evaluate(async (code) => {
+    const { fb, db, uid, call } = await import("./js/firebase/client.js"); const r = {};
+    const tryIt = async (k, f) => { try { await f(); r[k] = "LOLOS"; } catch (e) { r[k] = "ditolak"; } };
+    const w = (p, v) => () => fb.set(fb.ref(db, `rooms/${code}/${p}`), v);
+    await tryIt("status", w("meta/status", "racing")); await tryIt("hostId", w("meta/hostId", uid)); await tryIt("skor", w(`live/scores/${uid}/score`, 999));
+    await tryIt("start", () => call("startRace", { code })); await tryIt("misi", () => call("generateMission", { code }));
+    await tryIt("room lain", () => fb.get(fb.ref(db, "rooms"))); return r;
+  }, code);
+  assert.deepEqual([...new Set(Object.values(attack))], ["ditolak"], JSON.stringify(attack)); step(`klien nakal ditolak: ${Object.keys(attack).join(", ")}`);
+
+  await P[0].click("#startRace"); await Promise.all(P.map((p) => on(p, "game")));
+  for (let i = 0; i < N; i++) await autopilot(P[i], [0, 45, -45, 25, -25, 60][i]);
+  await sleep(3200); await shot(P[0], "3-hitung-mundur");
+  await Promise.all(P.map((p) => p.waitForFunction((n) => Object.keys(window.__fk.race?.game?.scene?.remotes ?? {}).length === n - 1, N, { timeout: 30000 }))); step("semua kart saling terlihat");
+  await sleep(14000); await shot(P[0], "4-balapan"); await shot(P[1], "4b-balapan");
+  const seeds = await Promise.all(P.map((p) => p.evaluate(() => JSON.stringify(Object.values(window.__fk.race.game.scene.items).map((i) => [i.id, i.x, i.y]))))); assert.equal(new Set(seeds).size, 1); step("letak koin identik di semua HP");
+  const s1 = JSON.parse(await scores(P[0])); assert.ok(s1.some((s) => s[1] > 0), "belum ada skor"); step(`skor dari server berjalan: ${s1.map((s) => s[1]).join(", ")}`);
+  const cheat = await P[1].evaluate(async () => { const r = window.__fk.room, t = Date.now(); const far = Object.values(window.__fk.race.game.scene.items).map((i) => ({ k: "i", id: i.id, t })); const before = r.data.live.scores; const res = await r.submit(far); return { ok: res.accepted.length, no: res.rejected.length, before: !!before }; });
+  assert.ok(cheat.ok <= 2 && cheat.no >= 20, JSON.stringify(cheat)); step(`klaim semua koin sekaligus: ${cheat.no} ditolak`);
+
+  const jumps = await Promise.all(P.map((p) => p.evaluate(() => Math.round(window.__fk.maxJump)))); console.log(`  gerak terbesar kart remote per frame (px): ${jumps.join(", ")}`);
+  assert.ok(Math.max(...jumps) < 110, "kart remote teleport");
+
+  // Muat ulang halaman di tengah balapan = reconnect
+  const pos = await P[1].evaluate(() => { const m = window.__fk.race.game.scene.me; return [m.x, m.y]; });
+  await P[1].reload(); await on(P[1], "game"); await P[1].waitForFunction(() => window.__fk.race?.game?.scene?.me, null, { timeout: 30000 });
+  const pos2 = await P[1].evaluate(() => { const m = window.__fk.race.game.scene.me; return [m.x, m.y]; });
+  assert.ok(Math.hypot(pos[0] - pos2[0], pos[1] - pos2[1]) < 500, `${pos} -> ${pos2}`); await autopilot(P[1], 45); step("muat ulang halaman: kembali ke balapan di posisi terakhir");
+
+  // Koneksi host ke RTDB terputus: host berpindah
+  await P[0].evaluate(async () => { const { fb, db } = await import("./js/firebase/client.js"); fb.goOffline(db); });
+  await P[1].waitForFunction(() => window.__fk.room.isHost, null, { timeout: 30000 }); step("host terputus: host berpindah otomatis");
+  await P[0].evaluate(async () => { const { fb, db } = await import("./js/firebase/client.js"); fb.goOnline(db); });
+  await P[1].waitForFunction(() => window.__fk.room.roster().every((p) => p.online), null, { timeout: 40000 }); step("pemain yang terputus tersambung lagi");
+  await sleep(9000); await shot(P[N - 1], "5-balapan-lanjut");
+  const fps = await P[0].evaluate(() => Math.round(window.__fk.race.game.scene.game.loop.actualFps)); console.log(`  fps di mesin uji (tanpa GPU): ${fps}`);
+
+  await Promise.all(P.map((p) => on(p, "results", 150000))); step("waktu habis: hasil tampil di semua HP");
+  const res = await Promise.all(P.map((p) => p.evaluate(() => JSON.stringify(window.__fk.room.data.results)))); assert.equal(new Set(res).size, 1);
+  const board = JSON.parse(res[0]); assert.equal(board.length, N); step(`hasil identik: ${board.map((r) => `${r.rank}. ${r.name} ${r.score} (${r.laps} putaran, ${r.coins} koin)`).join(" | ")}`);
+  assert.ok(board.every((r) => r.score > 0), "ada pemain tanpa skor"); assert.ok(board.some((r) => r.laps > 0), "tidak ada putaran sah");
+  await sleep(600); await shot(P[1], "6-hasil");
+
+  await P[1].click("#rematch"); await Promise.all(P.map((p) => on(p, "lobby"))); step("rematch: semua kembali ke lobby");
+  await P[1].click("#startRace"); await Promise.all(P.map((p) => on(p, "game"))); await P[1].waitForFunction(() => window.__fk.room.data.meta.round === 2); step("ronde kedua dimulai");
+  await P[1].waitForFunction(() => window.__fk.race?.hud, null, { timeout: 30000 }); await P[1].evaluate(() => document.getElementById("exitRace").click()); await P[1].click("#exitEnd"); await Promise.all(P.map((p) => on(p, "results"))); step("host mengakhiri lebih awal");
+  for (const p of P) await p.click("#backHome"); await Promise.all(P.map((p) => on(p, "home"))); for (let i = 0; mini && mini.dump()?.rooms && i < 60; i++) await sleep(250);
+  if (mini) { assert.equal(mini.dump()?.rooms ?? null, null, "room kosong harus terhapus"); step("room kosong terhapus"); console.log("  penulisan:", mini.stats.writes, "| ditolak:", JSON.stringify(mini.stats.deniedPaths)); }
+  assert.deepEqual(errors, []); step("tidak ada error di konsol browser");
+  console.log("\nE2E LOLOS");
+} catch (e) {
+  console.error("\nE2E GAGAL:", e.stack, "\n", errors.slice(0, 8).join("\n")); writeFileSync(`${OUT}emulator.log`, log);
+  for (const [i, c] of (browser?.contexts() ?? []).entries()) await c.pages()[0]?.screenshot({ path: `${OUT}gagal-${i}.png` }).catch(() => {});
+  process.exitCode = 1;
+} finally { writeFileSync(`${OUT}emulator.log`, log); await cleanup(); process.exit(); }

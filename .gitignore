@@ -9,3 +9,4 @@ functions/.secret.local
 .DS_Store
 tests/output/
 .emulator-data/
+firebase.mini.json

@@ -76,6 +76,10 @@ export const leaveRoom = callable({ name: "leave", perMinute: 20 }, async (data,
     patch["meta/hostId"] = pickNextHost(room, uid) ?? others[0];
   }
   await ref.update(patch);
+  // Beberapa pemain bisa keluar pada saat yang sama; yang terakhir membersihkan room.
+  const [players, hostId] = (await Promise.all([ref.child("players").get(), ref.child("meta/hostId").get()])).map((s) => s.val());
+  if (!players) await ref.remove();
+  else if (!players[hostId]) await ref.child("meta/hostId").set(pickNextHost({ ...room, players }, uid) ?? Object.keys(players)[0]);
   return { ok: true };
 });
 

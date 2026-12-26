@@ -1,5 +1,5 @@
 // Melukis pulau, lintasan, dan objek arena ke canvas. Semuanya bentuk prosedural orisinal.
-import { WORLD, PATH, TRACK_HALF, LAKE, MUD, mulberry32, insideIsland, distToTrack, inLake } from "../shared/track.js";
+import { WORLD, DECOR, PATH, TRACK_HALF, LAKE, MUD, mulberry32, insideIsland, distToTrack, inLake } from "../shared/track.js";
 import { TILT } from "./kart-art.js";
 
 export const CLIFF = 150; // ruang tebing di bawah pulau (px layar)
@@ -205,4 +205,14 @@ export function archTexture(span) {
     for (let i = 0; i < Math.floor((w - 60) / 12); i++) for (const j of [0, 1]) { c.fillStyle = (i + j) % 2 ? "#fff" : INK; c.fillRect(30 + i * 12, j ? 80 : 48, 12, 6); }
     c.font = "800 22px 'Baloo 2', sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#ffd23f"; c.fillText("FANTASY KART", w / 2, 69);
   });
+}
+
+/** Pulau lengkap dengan pepohonan untuk gambar beranda. */
+export function paintIsland(scale) {
+  const cv = paintGround(scale), ctx = cv.getContext("2d"), t = decorTextures();
+  for (const d of [...DECOR].sort((a, b) => a.y - b.y)) {
+    const { canvas: c, S } = t[`${d.kind}${d.v}`], k = (d.size * scale * 1.25) / S;
+    ctx.drawImage(c, d.x * scale - (c.width * k) / 2, (TOP + d.y * TILT) * scale - c.height * k, c.width * k, c.height * k);
+  }
+  return cv;
 }

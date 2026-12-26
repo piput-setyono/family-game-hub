@@ -1,12 +1,11 @@
+# Uji unit + uji multiplayer di browser memakai Firebase Emulator RESMI.
 name: Uji
-on:
-  push: { branches: [main] }
-  pull_request:
+on: { push: { branches: [main] }, pull_request: {}, workflow_dispatch: {} }
 permissions: { contents: read }
 jobs:
-  uji:
+  test:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -15,8 +14,8 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - run: npm ci
       - run: npm run check
-      - name: Uji multiplayer dengan emulator Firebase resmi
-        run: npm run test:e2e
+      - run: npm run test:e2e
+        env: { FK_PLAYERS: "2", FK_SHOTS: "1" }
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: tangkapan-layar, path: tests/output }
+        with: { name: hasil-uji, path: tests/output, if-no-files-found: ignore }
