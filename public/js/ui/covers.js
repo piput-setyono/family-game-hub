@@ -1,5 +1,6 @@
 // Ilustrasi kartu game di beranda; semuanya digambar dengan canvas.
 import { paintIsland } from "../game/world-art.js";
+import { coverSvg } from "../games/naga/art.js";
 import { portrait } from "../game/kart-art.js";
 
 const INK = "#0d1b4c";
@@ -21,6 +22,9 @@ export function drawCovers() {
     }
   };
   img.src = portrait("panda", { head: true, px: 300 });
+
+  const naga = new Image(); naga.onload = () => document.getElementById("coverNaga").getContext("2d").drawImage(naga, 0, 0, W, H);
+  naga.src = `data:image/svg+xml,${encodeURIComponent(coverSvg())}`;
 
   const c = document.getElementById("coverMaze").getContext("2d");
   const bg = c.createRadialGradient(320, 190, 10, 320, 190, 380); bg.addColorStop(0, "#ffd98a"); bg.addColorStop(0.18, "#c07a5a"); bg.addColorStop(0.55, "#4a2f6b"); bg.addColorStop(1, "#150f33");

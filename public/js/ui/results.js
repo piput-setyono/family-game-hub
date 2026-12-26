@@ -1,23 +1,36 @@
 import { $, el } from "./dom.js";
 import { CHARACTERS } from "../shared/config.js";
 import { GAMES } from "../shared/games.js";
+import { MISSION_NAMES, ROLES, clockText } from "../shared/naga.js";
 import { portrait } from "../game/kart-art.js";
 
 const DETAIL = {
   kart: (r) => `${r.coins} koin · ${r.gems} kristal · ${r.laps} putaran${r.mission ? " · misi ✓" : ""}`,
   face: (r) => `${r.correct} jawaban benar · ${r.fast} kali tercepat`,
   maze: (r) => `${r.team !== undefined ? `Tim ${r.team ? "Biru" : "Merah"} · ` : ""}${r.crystals} kristal · ${r.goals} misi · ${r.out ? `keluar ke-${r.out}` : "belum keluar"}`,
+  naga: (r) => `${ROLES[r.role]?.icon ?? ""} ${ROLES[r.role]?.name ?? ""}`,
 };
 export function renderResults(room, uid) {
   const list = room.data.results ?? [], top = list[0], solo = list.length === 1, game = room.game;
   $("winner").textContent = !top ? "Permainan selesai!" : solo ? "Permainan selesai!" : top.team !== undefined ? `Tim ${top.team ? "Biru" : "Merah"} menang!` : top.uid === uid ? "Kamu juaranya!" : `${top.name} juaranya!`;
   $("podium").replaceChildren(...[1, 0, 2].filter((i) => list[i]).map((i) => el("div", { class: `step s${i + 1}` },
     el("img", { src: portrait(list[i].char), alt: CHARACTERS[list[i].char].animal }), el("b", { textContent: list[i].name }), el("span", { textContent: i + 1 }))));
+  const run = game === "naga" ? room.data.runs?.[`r${room.data.meta.round}`] : null, runs = Object.entries(room.data.runs ?? {}).sort((a, b) => Number(a[0].slice(1)) - Number(b[0].slice(1))).map(([, r]) => r);
+  $("podium").classList.toggle("team", !!run); $("stars").textContent = run?.done ? "★".repeat(run.stars) + "☆".repeat(3 - run.stars) : "";
+  if (run) { $("winner").textContent = run.done ? (run.record ? "Rekor baru!" : "Naga selamat!") : "Coba lagi, yuk!"; $("podium").replaceChildren(...list.map((r) => el("div", { class: "step" }, el("img", { src: portrait(r.char), alt: "" }), el("b", { textContent: r.name })))); }
+  document.querySelector('#resultTabs [data-view="runs"]').hidden = !run;
   const session = Object.entries(room.data.session ?? {}).map(([id, s]) => ({ id, ...s })).sort((a, b) => b.points - a.points || b.wins - a.wins);
   const views = {
     round: list.map((r) => el("li", { class: r.uid === uid ? "me" : "" }, el("em", { textContent: r.rank }), el("b", { textContent: r.name }), el("small", { textContent: `${DETAIL[game](r)}${r.pts ? ` · +${r.pts} poin peringkat` : ""}` }), el("strong", { textContent: r.score }))),
     session: session.map((s, i) => el("li", { class: s.id === uid ? "me" : "" }, el("em", { textContent: i + 1 }), el("b", { textContent: s.name }), el("small", { textContent: `${s.wins} menang dari ${s.games} main · ${Object.keys(s.by ?? {}).map((g) => GAMES[g].name).join(", ")}` }), el("strong", { textContent: s.points }))),
   };
+  if (run) {
+    const time = (r) => (r.timed ? clockText(r.ms, true) : r.done ? "Selesai" : "Berhenti"), line = (n, b, small, v, cls = "") => el("li", { class: cls }, el("em", { textContent: n }), el("b", { textContent: b }), el("small", { textContent: small }), el("strong", { textContent: v }));
+    views.round = [...MISSION_NAMES.map((t, i) => line(i + 1, t, run.splits?.[`m${i + 1}`] ? "Misi selesai" : "Belum selesai", run.splits?.[`m${i + 1}`] && (run.timed || !run.done) ? clockText(run.splits[`m${i + 1}`], true) : "–")),
+      line("★", "Waktu tim", !run.timed ? "Tanpa jam" : run.record ? (run.best ? `Rekor lama ${clockText(run.best, true)}` : "Rekor pertama!") : run.best ? `Rekor ${clockText(run.best, true)}` : `${run.n} pemain, ${run.level}`, time(run), "me")];
+    const best = Math.min(...runs.filter((r) => r.timed).map((r) => r.ms));
+    views.runs = runs.map((r, i) => line(i + 1, `${r.n} pemain, ${r.level}`, r.timed && r.ms === best ? "Tercepat di room ini" : r.done ? "★".repeat(r.stars) : "Belum selesai", time(r), r === runs.at(-1) ? "me" : ""));
+  }
   const tab = (name) => { $("finalBoard").replaceChildren(...views[name]); for (const b of document.querySelectorAll("#resultTabs button")) b.setAttribute("aria-pressed", String(b.dataset.view === name)); };
   for (const b of document.querySelectorAll("#resultTabs button")) b.onclick = () => tab(b.dataset.view);
   tab("round");

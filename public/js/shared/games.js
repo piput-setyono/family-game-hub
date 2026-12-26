@@ -3,6 +3,7 @@ export const GAMES = {
   kart: { name: "Kart Racing", tag: "Balapan di pulau ajaib", min: 2, max: 6 },
   face: { name: "Tebak Wajah", tag: "Tanya, singkirkan, lalu tebak!", min: 1, max: 20 },
   maze: { name: "Maze Room", tag: "Jelajahi labirin, rebut kristal", min: 1, max: 8 },
+  naga: { name: "Naga Kecil", tag: "Kerja sama menyelamatkan naga", min: 1, max: 6 },
 };
 export const GAME_IDS = Object.keys(GAMES);
 
@@ -31,6 +32,10 @@ export const OPTIONS = {
     difficulty: pick("Kesulitan", "easy", level),
     size: num("Ukuran", 9, [7, "Mini"], [9, "Kecil"], [13, "Sedang"], [17, "Besar"], [21, "Raksasa"]),
     minutes: num("Waktu", 4, [2, "2 menit"], [3, "3 menit"], [4, "4 menit"], [6, "6 menit"], [8, "8 menit"]),
+  },
+  naga: {
+    level: pick("Kesulitan", "sedang", { mudah: "Mudah, 4-5 th", sedang: "Sedang, campur", sulit: "Sulit, 8-9 th" }),
+    clock: pick("Waktu", "jam", { jam: "Dicatat", santai: "Santai, tanpa jam" }),
   },
 };
 

@@ -10,6 +10,7 @@ import { call } from "./backend/index.js";
 import { Room } from "./net/room.js";
 import { KartSession, preload as preloadKart } from "./games/kart/session.js";
 import { FaceSession } from "./games/face/session.js";
+import { NagaSession } from "./games/naga/session.js";
 import { openBank, bankCounts } from "./games/face/bank.js";
 import { CHARACTER_IDS, ROOM } from "./shared/config.js";
 import * as audio from "./audio/audio.js";
@@ -62,6 +63,7 @@ function enter(code) {
 }
 const act = {
   kick: (id, name) => { $("kickName").textContent = name; $("kickDialog").dataset.id = id; $("kickDialog").showModal(); },
+  setRole: (role) => { audio.play("tap"); room.setRole(role).catch(() => toast("Peran belum tersimpan. Pasang aturan database terbaru (README).")); },
   setGame: (game) => call("setGame", { code: room.code, game }).catch((e) => toast(friendly(e))),
   setOption: (key, value) => call("setGame", { code: room.code, game: room.game, options: { ...room.data.options, [key]: value } }).catch((e) => { $("options").dataset.sig = ""; toast(friendly(e)); }),
 };
@@ -74,7 +76,7 @@ function lobby() {
   renderLobby(room, act, bank);
   if (lastGame !== `${room.game}${room.isHost}`) { // siapkan game yang dipilih selagi menunggu
     lastGame = `${room.game}${room.isHost}`;
-    if (room.game === "kart") preloadKart().catch(() => {}); else if (room.game === "maze") loadMaze().catch(() => {}); else if (room.isHost) refreshBank();
+    if (room.game === "kart") preloadKart().catch(() => {}); else if (room.game === "maze") loadMaze().catch(() => {}); else if (room.game === "face" && room.isHost) refreshBank();
   }
 }
 function onRoom(key) {
@@ -82,11 +84,11 @@ function onRoom(key) {
   const { meta, results } = room.data;
   if (meta.status === "waiting") {
     endGame(); lobby();
-  } else if (meta.status === "racing" && room.data.live && (room.data.race || room.data.face)) {
+  } else if (meta.status === "racing" && room.data.live && (room.data.race || room.data.face || room.data.live.naga)) {
     if (!room.playing) { lobby(); $("lobbyHint").textContent = "Permainan sedang berlangsung. Kamu ikut ronde berikutnya!"; return; }
     if (session?.round !== meta.round) beginGame(); else session.update?.(key);
   } else if (meta.status === "finished" && results) {
-    if (document.body.dataset.screen !== "results") { endGame(); call("recordResult", { code: room.code }).catch((e) => console.warn("profil", e.message)); renderResults(room, uid); show("results"); confetti($("confetti")); audio.play("mission"); } else renderHostTools(room);
+    if (document.body.dataset.screen !== "results") { endGame(); call("recordResult", { code: room.code }).catch((e) => console.warn("profil", e.message)); renderResults(room, uid); show("results"); confetti($("confetti")); audio.play("mission"); } else if (key === "runs") renderResults(room, uid); else renderHostTools(room);
   }
 }
 async function beginGame() {
@@ -94,6 +96,7 @@ async function beginGame() {
   const game = room.game, round = room.data.meta.round;
   if (game === "kart") session = new KartSession(room);
   else if (game === "face") session = new FaceSession(room);
+  else if (game === "naga") session = new NagaSession(room);
   else {
     const hold = (session = { round, destroy() {} });
     try { const { MazeSession } = await loadMaze(); if (session === hold && room) session = new MazeSession(room); } catch (e) { console.error(e); toast("Maze belum termuat. Muat ulang halaman ya."); }
@@ -105,7 +108,16 @@ async function leave() { const r = room; exit(); await r?.leave(); }
 
 $("leaveLobby").onclick = leave;
 $("backHome").onclick = leave;
-for (const b of document.querySelectorAll("[data-exit]")) b.onclick = () => { $("exitEnd").hidden = !room?.isHost; $("exitDialog").showModal(); };
+const askExit = () => { $("exitEnd").hidden = !room?.isHost; $("exitDialog").showModal(); };
+for (const b of document.querySelectorAll("[data-exit]")) b.onclick = askExit;
+{ // Naga Kecil: tombol keluar harus ditahan supaya tidak terpencet anak kecil
+  const b = $("nagaExit"); let t = null, held = false;
+  const stop = () => { clearTimeout(t); t = null; b.classList.remove("hold"); };
+  b.onpointerdown = () => { held = false; b.classList.add("hold"); t = setTimeout(() => { held = true; stop(); askExit(); }, 900); };
+  b.onpointerup = b.onpointerleave = b.onpointercancel = stop;
+  b.onclick = (e) => { if (e.detail === 0) askExit(); else if (!held) toast("Tahan tombolnya untuk keluar."); };
+  b.oncontextmenu = (e) => e.preventDefault();
+}
 $("exitDialog").addEventListener("close", () => {
   if ($("exitDialog").returnValue === "leave") leave();
   if ($("exitDialog").returnValue === "end") call("finishRace", { code: room.code }).catch((e) => toast(friendly(e)));

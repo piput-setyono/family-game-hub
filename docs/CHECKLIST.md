@@ -29,3 +29,11 @@
 ## Sebelum dibagikan
 - [ ] Login Anonymous aktif dan aturan database terbaru sudah ditempel
 - [ ] App Check aktif bila tautan disebar luas
+
+## Naga Kecil (game kerja sama)
+
+- [x] Tiga misi selesai dari tombol layar pada 2, 3, dan 6 pemain; hasil sama di semua HP (E2E, RTDB tiruan)
+- [x] Salah pilih +3 detik; ketukan Si Kecil tidak pernah menghukum; mendarat harus bersamaan (uji unit)
+- [x] Muat ulang halaman kembali ke misi yang sama; peran yang ditinggalkan dirangkap (E2E)
+- [x] Rekor hanya bisa diganti waktu yang lebih cepat (uji aturan)
+- [ ] Belum diuji: HP fisik, suara pembaca bahasa Indonesia, dan batas waktu bintang dengan anak-anak

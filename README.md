@@ -1,15 +1,17 @@
 # Family Game Hub
 
-Tiga game web untuk dimainkan bersama dari HP masing-masing, dalam satu sistem room:
+Empat game web untuk dimainkan bersama dari HP masing-masing, dalam satu sistem room:
 
 | Game | Pemain | Isi |
 |---|---|---|
 | **Kart Racing** | 2-6 | Balapan 2,5D: koin, kristal, drift, booster, misi |
 | **Tebak Wajah** | 1-20 | Papan 20 wajah kartun: bergiliran bertanya ya/tidak, singkirkan, lalu tebak. Ada juga mode foto dengan bank soal host |
 | **Maze Room** | 1-8 | Labirin 3D sudut pandang orang pertama: item, jebakan, pintu rahasia, empat mode |
+| **Naga Kecil** | 1-6 | Kerja sama usia campuran (sekitar 4-9 tahun): tiga misi beranimasi, waktu tim dicatat |
 
 ![Tebak Wajah](docs/tebak-wajah.png)
 ![Maze Room](docs/maze.png)
+![Naga Kecil](docs/naga.png)
 ![Kart Racing](docs/balapan.png)
 
 ## Mengaktifkan (sekali saja, bisa dari HP, tanpa kartu)
@@ -47,6 +49,9 @@ Mode foto: host mengisi **Bank soal** lewat unggahan, alamat gambar, atau pencar
 **Maze Room.** HP: joystick kiri, geser layar kanan untuk melihat, tombol Lari/Aksi/Peta, ketuk item untuk memakainya. Komputer: WASD, mouse, Shift, E, 1-3, Tab.
 Mode: Survival, Race to Exit, Treasure Hunt, Team Maze. Jalan keluar selalu bisa dicapai tanpa kunci; kunci hanya membuka ruang hadiah.
 
+**Naga Kecil.** Tiap anak memilih peran di lobby: Si Kecil (4-5 tahun) mengetuk tombol besar, Penjelajah (6-7) memilih, Pemandu (8-9) membaca petunjuk rahasia lalu mengucapkannya. Peran kosong, atau yang ditinggal keluar, dirangkap otomatis.
+Misi: Bangun jembatan, Beri makan naga, Terbang pulang. Salah pilih hanya menambah 3 detik; tidak ada kalah. Jam berhenti selama cerita dan sorak. Rekor dipisah menurut kesulitan dan jumlah pemain. Ada mode Santai tanpa jam. Tombol keluar harus ditahan sekitar 1 detik.
+
 | Item | Efek | Bobot muncul |
 |---|---|---|
 | ⚡ Lari kilat / 🛡️ Perisai | lebih cepat 8 dtk / menahan satu gangguan (30 dtk) | 5 / 4 |
@@ -66,6 +71,7 @@ public/js/
   firebase/ net/ audio/ ui/  login, room, presence, sinkronisasi, suara, lobby, hasil
   game/  games/kart/         Kart Racing (Phaser 3)
   games/face/  games/maze/   Tebak Wajah; Maze Room (Three.js)
+  games/naga/  shared/naga.js  Naga Kecil: adegan SVG dan aturan misi
   shared/                    konstanta, lintasan, labirin, papan wajah
 database.rules.json          aturan keamanan database
 tests/                       uji unit dan uji multiplayer di browser
@@ -83,7 +89,7 @@ Tanpa server, tiap HP menghitung skornya sendiri. Aturan database tetap membatas
 ## Pengujian
 ```bash
 npm run check                    # sintaks, id ganda, kebocoran kunci, uji unit
-npm run test:e2e                 # ketiga game di browser, emulator resmi
+npm run test:e2e                 # keempat game di browser, emulator resmi
 FK_SKIP_KART=1 FK_GAMES=maze FK_PLAYERS=3 npm run test:e2e
 FK_DB=mini npm run test:e2e      # RTDB tiruan bila emulator tidak bisa diunduh
 ```

@@ -1,6 +1,7 @@
 import { $, el } from "./dom.js";
 import { CHARACTERS, CHARACTER_IDS, missionGoal } from "../shared/config.js";
 import { GAMES, GAME_IDS, OPTIONS, CATEGORIES, optionUsed } from "../shared/games.js";
+import { ROLES, ROLE_IDS } from "../shared/naga.js";
 import { portrait } from "../game/kart-art.js";
 import QR from "../../vendor/qrcode.js";
 
@@ -30,6 +31,7 @@ export function renderLobby(room, act, bank) {
   const mode = (p) => (p.host ? "Pengatur" : !p.online ? "Terputus" : p.ready ? "Siap ✓" : "Belum siap");
   const slots = list.map((p) => el("li", { class: `seat${p.online ? "" : " off"}${p.me ? " me" : ""}${p.ready || p.host ? " ready" : ""}` },
     el("img", { src: portrait(p.char), alt: CHARACTERS[p.char].animal }), el("b", { textContent: p.name }), el("small", { textContent: mode(p) }),
+    game === "naga" && p.role && el("i", { class: "srole", textContent: ROLES[p.role]?.icon ?? "" }),
     p.host && el("i", { class: "crown", textContent: "👑" }),
     host && !p.me && el("button", { class: "kick", type: "button", textContent: "✕", "aria-label": `Keluarkan ${p.name}`, onclick: () => act.kick(p.id, p.name) })));
   const seats = Math.max(list.length, Math.min(6, spec.max));
@@ -43,6 +45,8 @@ export function renderLobby(room, act, bank) {
   $("missionTitle").textContent = m?.title ?? "—"; $("missionStory").textContent = m?.story ?? ""; $("missionGoal").textContent = m ? `${missionGoal(m)} · +50 poin` : "";
   $("missionTools").hidden = !host;
 
+  $("roleBox").hidden = game !== "naga";
+  if (game === "naga") $("roleBox").replaceChildren(...ROLE_IDS.map((id) => { const r = ROLES[id], who = list.filter((p) => p.role === id).map((p) => p.name); return el("button", { class: "role", type: "button", "data-role": id, "aria-pressed": String(me?.role === id), onclick: () => act.setRole(id) }, el("i", { textContent: r.icon }), el("b", { textContent: r.name }), el("small", { textContent: r.age }), el("em", { textContent: who.join(", ") || "kosong" })); }));
   if (game !== "kart") {
     const sig = `${game}|${host}|${JSON.stringify(opt)}`;
     if ($("options").dataset.sig !== sig) { // jangan menutup menu pilihan yang sedang dibuka
@@ -53,7 +57,7 @@ export function renderLobby(room, act, bank) {
     }
     $("openBank").hidden = !(host && game === "face" && opt.mode !== "kartun");
     const n = bank ? (opt.category === "semua" ? bank.total : bank[opt.category] ?? 0) : null;
-    $("optionNote").textContent = game === "face" ? (opt.mode === "kartun" ? "Bergiliran bertanya ya/tidak. Siapa pun boleh menebak kapan saja, tetapi hanya 3 kali!" : host ? (n === null ? "" : n ? `${n} foto siap dipakai${opt.category === "semua" ? "" : ` di ${CATEGORIES[opt.category]}`}.` : "Belum ada foto. Isi bank soal dulu.") : "Host menyiapkan foto dan soalnya.")
+    $("optionNote").textContent = game === "naga" ? "Pilih peranmu: Si Kecil mengetuk, Penjelajah memilih, Pemandu membaca petunjuk rahasia. Peran kosong dirangkap otomatis." : game === "face" ? (opt.mode === "kartun" ? "Bergiliran bertanya ya/tidak. Siapa pun boleh menebak kapan saja, tetapi hanya 3 kali!" : host ? (n === null ? "" : n ? `${n} foto siap dipakai${opt.category === "semua" ? "" : ` di ${CATEGORIES[opt.category]}`}.` : "Belum ada foto. Isi bank soal dulu.") : "Host menyiapkan foto dan soalnya.")
       : { survival: "Kumpulkan kristal dan harta, lalu keluar sebelum waktu habis. Ganggu lawan dengan item!", race: "Yang keluar lebih dulu menang.", treasure: "Kristal dan peti hadiah paling berharga.", team: "Dua tim; skor anggota dijumlahkan." }[opt.mode] ?? "";
   }
   const waiting = online.filter((p) => !p.host && !p.ready).length;

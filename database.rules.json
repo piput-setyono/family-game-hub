@@ -5,12 +5,22 @@
     "profiles": {
       // Papan peringkat: hanya 50 teratas yang bisa diambil. Tiap pemain menulis profilnya sendiri.
       ".read": "auth != null && query.limitToLast <= 50",
-      ".indexOn": ["points", "by/kart/points", "by/face/points", "by/maze/points"],
+      ".indexOn": ["points", "by/kart/points", "by/face/points", "by/maze/points", "by/naga/points"],
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && auth.uid === $uid",
         // Paling banyak +100 poin per permainan, dan tidak lebih sering dari 3 detik sekali.
         ".validate": "newData.hasChildren(['name', 'char', 'points', 'games', 'at']) && newData.child('name').isString() && newData.child('name').val().length <= 14 && newData.child('at').val() === now && ((!data.exists() && newData.child('points').val() <= 100 && newData.child('games').val() === 1) || (data.exists() && newData.child('points').val() <= data.child('points').val() + 100 && newData.child('games').val() === data.child('games').val() + 1 && now > data.child('at').val() + 3000))"
+      }
+    },
+    "records": {
+      // Rekor waktu Naga Kecil per kesulitan dan jumlah pemain: hanya bisa diganti dengan waktu yang lebih cepat.
+      "naga": {
+        ".read": "auth != null",
+        "$k": {
+          ".write": "auth != null && newData.exists() && $k.matches(/^(mudah|sedang|sulit)-[2-6]$/)",
+          ".validate": "newData.hasChildren(['ms', 'names', 'at']) && newData.child('ms').isNumber() && newData.child('ms').val() >= 15000 && (!data.exists() || newData.child('ms').val() < data.child('ms').val()) && newData.child('names').isString() && newData.child('names').val().length <= 110 && newData.child('at').val() === now"
+        }
       }
     },
     "banks": {
@@ -56,6 +66,7 @@
             "char": { ".validate": "newData.isString() && newData.val().matches(/^(fox|panda|frog|tiger|bunny|dragon)$/)" },
             "joinedAt": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
             "ready": { ".validate": "newData.isBoolean()" },
+            "role": { ".validate": "newData.isString() && newData.val().matches(/^(kecil|tengah|besar)$/)" },
             "$other": { ".validate": false }
           }
         },
@@ -106,6 +117,7 @@
         "face": { ".write": "auth != null && root.child('rooms').child($code).child('players').child(auth.uid).exists()" },
         "results": { ".write": "auth != null && root.child('rooms').child($code).child('players').child(auth.uid).exists()" },
         "session": { ".write": "auth != null && root.child('rooms').child($code).child('players').child(auth.uid).exists()" },
+        "runs": { ".write": "auth != null && root.child('rooms').child($code).child('players').child(auth.uid).exists()" },
         "$other": { ".validate": false }
       }
     }

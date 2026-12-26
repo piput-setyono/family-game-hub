@@ -84,3 +84,10 @@ test("maze: posisi hanya milik sendiri dan tanpa teleport", () => {
   assert.equal(can(d, "budi", "/mpos/budi", p(5.5, 5)), true); assert.equal(can(d, "budi", "/mpos/budi", p(20, 5)), false); assert.equal(can(d, "asing", "/mpos/budi", p(5.5, 5)), false);
   assert.equal(can(db("waiting"), "budi", "/players/budi/ready", true), true); assert.equal(can(db("waiting"), "budi", "/players/host/ready", true), false); assert.equal(can(db("waiting"), "asing", "/players/asing/ready", true), false);
 });
+
+test("naga: peran milik sendiri; rekor hanya bisa dipercepat", () => {
+  assert.equal(can(db("waiting"), "budi", "/players/budi/role", "kecil"), true); assert.equal(can(db("waiting"), "budi", "/players/budi/role", "raja"), false); assert.equal(can(db("waiting"), "asing", "/players/budi/role", "kecil"), false);
+  assert.equal(can(db(), "budi", "/runs/r1", { ms: 1 }), true); assert.equal(can(db(), "asing", "/runs/r1", { ms: 1 }), false);
+  const d = targaryen.database(loadRules(), { records: { naga: { "sedang-4": { ms: 90000, names: "A", at: 1 } } } }, T), w = (k, v) => d.as({ uid: "a" }).with({ now: T }).write(`/records/naga/${k}`, v, undefined, T).allowed, r = (ms) => ({ ms, names: "A, B", at: TS });
+  assert.equal(w("sedang-4", r(80000)), true); assert.equal(w("sedang-4", r(95000)), false); assert.equal(w("sedang-4", null), false); assert.equal(w("sedang-5", r(99000)), true); assert.equal(w("sedang-5", r(10)), false); assert.equal(w("xx", r(99000)), false);
+});

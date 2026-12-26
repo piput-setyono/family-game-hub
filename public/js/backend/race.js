@@ -1,4 +1,4 @@
-// Memulai, menilai, dan menutup ketiga game.
+// Memulai, menilai, dan menutup semua game.
 import { ROOM, RACE } from "../shared/config.js";
 import { generateItems, spawnPoint } from "../shared/track.js";
 import { GAMES, cleanOptions } from "../shared/games.js";
@@ -10,6 +10,7 @@ import { offlineFor } from "./helpers.js";
 import { closeMatch } from "./match.js";
 import { setupFace, finishFace } from "./face.js";
 import { setupMaze, submitMaze } from "./maze.js";
+import { setupNaga, finishNaga } from "./naga.js";
 import { everyoneOut, mazeResults } from "./maze-logic.js";
 
 async function loadRoom(code) {
@@ -44,7 +45,7 @@ export async function startRace(data, uid) {
   if (!lock.committed) fail("failed-precondition", "Permainan sudah dimulai.");
   try {
     const options = cleanOptions(game, room.options);
-    const setup = game === "maze" ? setupMaze(active, options) : game === "face" ? await setupFace(code, uid, active, options) : setupKart(active);
+    const setup = game === "naga" ? setupNaga(active, options) : game === "maze" ? setupMaze(active, options) : game === "face" ? await setupFace(code, uid, active, options) : setupKart(active);
     const patch = { race: null, state: null, mpos: null, face: null, results: null, options, ...setup, "meta/round": (room.meta.round ?? 0) + 1, "meta/expiresAt": serverNow() + ROOM.TTL_MS };
     for (const [id] of all) if (setup.live.scores[id]) patch[`players/${id}/ready`] = null; else { patch[`players/${id}`] = null; patch[`presence/${id}`] = null; }
     await room$.update(patch);
@@ -77,6 +78,7 @@ export async function finishRace(data, uid) {
   if (!room.players?.[uid]) fail("permission-denied", "Kamu bukan anggota room ini.");
   if (room.meta.status === "finished") return { ok: true };
   if (room.meta.status !== "racing" || !room.live) fail("failed-precondition", "Permainan tidak sedang berlangsung.");
+  if (game === "naga") { await finishNaga(room$, room, uid, room.meta.hostId === uid); return { ok: true }; }
   // Sebelum waktu habis hanya host yang boleh mengakhiri. Sesudahnya siapa pun
   // boleh memicu penutupan, supaya room tidak macet ketika host terputus.
   const now = serverNow(), mazeDone = game === "maze" && everyoneOut(room.live, (id) => room.players[id] && offlineFor(room, id, serverNow()) < 15000);

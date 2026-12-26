@@ -1,12 +1,12 @@
-// Penutupan permainan: hasil, klasemen room, dan profil pemain. Berlaku untuk ketiga game.
+// Penutupan permainan: hasil, klasemen room, dan profil pemain. Berlaku untuk semua game.
 import { fb } from "../firebase/client.js";
 import { GAME_IDS, matchPoints } from "../shared/games.js";
 import { TIMESTAMP, fail, find, ref, roomCode } from "./db.js";
 import { mergeStats } from "./helpers.js";
 
-export async function closeMatch(room$, room, rows, extra = {}) {
+export async function closeMatch(room$, room, rows, extra = {}, points = null) {
   const game = room.meta.game ?? "kart", round = room.meta.round;
-  const pts = matchPoints(rows), results = rows.map((r, i) => ({ ...r, pts: pts[i], win: rows.length > 1 && r.rank === 1 && r.score > 0 }));
+  const pts = points ?? matchPoints(rows), results = rows.map((r, i) => ({ ...r, pts: pts[i], win: rows.length > 1 && r.rank === 1 && r.score > 0 }));
   // Kunci per ronde: walau beberapa HP menutup bersamaan, hasil hanya dicatat sekali.
   const lock = await room$.child("meta/awarded").transaction((v) => (v === round ? undefined : round));
   if (!lock.committed) return;

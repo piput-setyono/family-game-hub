@@ -35,6 +35,7 @@
       <article class="gcard k"><canvas id="island" width="1040" height="624" aria-hidden="true"></canvas><h2>Kart Racing</h2><p>Balapan, kumpulkan koin, dan drift di pulau ajaib. 2-6 pemain.</p><button class="btn go" data-create="kart" type="button">Buat room</button></article>
       <article class="gcard f"><canvas id="coverFace" width="640" height="400" aria-hidden="true"></canvas><h2>Tebak Wajah</h2><p>Tanya cirinya, singkirkan, lalu tebak. 1-20 pemain.</p><button class="btn go" data-create="face" type="button">Buat room</button></article>
       <article class="gcard m"><canvas id="coverMaze" width="640" height="400" aria-hidden="true"></canvas><h2>Maze Room</h2><p>Labirin 3D penuh kristal, jebakan, dan pintu rahasia. 1-8 pemain.</p><button class="btn go" data-create="maze" type="button">Buat room</button></article>
+      <article class="gcard n"><canvas id="coverNaga" width="640" height="400" aria-hidden="true"></canvas><h2>Naga Kecil</h2><p>Kerja sama tiga misi untuk mengantar naga pulang. 1-6 pemain.</p><button class="btn go" data-create="naga" type="button">Buat room</button></article>
     </div>
     <p class="rejoin">Menyambungkan lagi ke room-mu…</p>
   </section>
@@ -42,7 +43,7 @@
   <section id="ranks" class="screen page" hidden>
     <h1>Peringkat</h1>
     <div id="boardTabs" class="tabs"></div>
-    <div class="panel"><ol id="boardList" class="table"></ol><p id="boardNote" class="hint"></p></div>
+    <div class="panel"><ul id="recordList" class="table"></ul><ol id="boardList" class="table"></ol><p id="boardNote" class="hint"></p></div>
   </section>
 
   <section id="profile" class="screen page" hidden>
@@ -78,7 +79,7 @@
           <button id="newMission" class="btn alt" type="button">Misi baru</button>
         </div>
       </div>
-      <div class="panel" id="optionBox" hidden><div id="options"></div><p id="optionNote" class="hint left"></p><button id="openBank" class="btn alt" type="button">Bank soal foto</button></div>
+      <div class="panel" id="optionBox" hidden><div id="options"></div><div id="roleBox" hidden></div><p id="optionNote" class="hint left"></p><button id="openBank" class="btn alt" type="button">Bank soal foto</button></div>
       <div id="lobbyChars" class="chars slim"></div>
       <p id="lobbyHint" class="hint" aria-live="polite"></p>
       <button id="readyBtn" class="btn go" type="button">Aku siap!</button>
@@ -166,11 +167,16 @@
     <div id="rotate" class="rotate"><div class="phone"></div><h2>Putar HP-mu</h2><p>Balapan dimainkan dalam posisi mendatar.</p></div>
   </section>
 
+  <section id="naga" class="screen" hidden>
+    <header><button id="nagaExit" class="round sm" type="button" aria-label="Tahan untuk keluar">✕</button><h2 id="nagaTitle"></h2><span id="nagaDots" aria-hidden="true"><i></i><i></i><i></i></span><b id="nagaTime">0:00</b><button id="nagaSay" class="round sm" type="button" aria-label="Ulangi petunjuk">💬</button><button class="round sm" data-mute type="button">🔊</button></header>
+    <div id="nagaStage"></div>
+    <div id="nagaPanel" aria-live="polite"></div>
+  </section>
   <section id="results" class="screen" hidden>
     <div id="confetti" aria-hidden="true"></div>
-    <div class="win"><h1 id="winner"></h1><div id="podium"></div></div>
+    <div class="win"><h1 id="winner"></h1><div id="stars" aria-hidden="true"></div><div id="podium"></div></div>
     <div class="panel">
-      <div id="resultTabs" class="tabs"><button data-view="round" type="button">Ronde ini</button><button data-view="session" type="button">Klasemen room</button></div>
+      <div id="resultTabs" class="tabs"><button data-view="round" type="button">Ronde ini</button><button data-view="session" type="button">Klasemen room</button><button data-view="runs" type="button" hidden>Percobaan</button></div>
       <ol id="finalBoard"></ol>
       <p id="resultHint" class="hint"></p>
       <div class="row"><button id="backHome" class="btn plain" type="button">Beranda</button><button id="rematch" class="btn go" type="button">Main lagi</button></div>
