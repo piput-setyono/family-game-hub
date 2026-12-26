@@ -56,3 +56,4 @@
 - [x] Gerbang harus berurutan; posisi yang melompat jauh ditolak database (uji unit dan aturan)
 - [x] Grafis Rendah dengan 6 pemain: sekitar 35 draw call dan 135 ribu segitiga
 - [ ] Belum diuji: FPS dan kenyamanan kontrol di HP fisik, jaringan seluler yang buruk
+- [x] Pemain baru dari tautan undangan: nama dan karakter diatur sekali lalu masuk room; panduan muncul sebelum tiap game baru dan tertutup saat permainan dimulai (E2E)

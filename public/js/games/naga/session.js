@@ -3,6 +3,7 @@ import { FRUITS, LANES, MISSION_NAMES, NAGA, PIECES, ROLES, activeRoles, clockTe
 import { $, el, show, toast } from "../../ui/dom.js";
 import { uid, serverNow } from "../../firebase/client.js";
 import { call } from "../../backend/index.js";
+import { hush, speak } from "../../ui/speak.js";
 import * as audio from "../../audio/audio.js";
 import * as art from "./art.js";
 
@@ -24,7 +25,7 @@ export class NagaSession {
     $("nagaSay").onclick = () => this.say(this.line, true);
     this.tick(); this.loop = setInterval(() => this.tick(), 200);
   }
-  destroy() { clearInterval(this.loop); clearTimeout(this.flushT); for (const t of this.timers) clearTimeout(t); try { speechSynthesis.cancel(); } catch { /* tidak didukung */ } $("nagaStage").replaceChildren(); $("nagaPanel").replaceChildren(); }
+  destroy() { clearInterval(this.loop); clearTimeout(this.flushT); for (const t of this.timers) clearTimeout(t); hush(); $("nagaStage").replaceChildren(); $("nagaPanel").replaceChildren(); }
   later(ms, fn) { const t = setTimeout(() => { this.timers.delete(t); fn(); }, ms); this.timers.add(t); }
   update(key) { if (["live", "presence", "players"].includes(key)) this.tick(); }
   get online() { return this.room.roster().filter((p) => p.online || p.me).map((p) => p.id); }
@@ -103,9 +104,9 @@ export class NagaSession {
 
   // ---- Suara ----------------------------------------------------------------
   say(text, force) {
-    if (!text || audio.isMuted() || !("speechSynthesis" in window) || (!force && text === this.spoken)) return;
+    if (!text || audio.isMuted() || (!force && text === this.spoken)) return;
     this.spoken = text;
-    try { const u = new SpeechSynthesisUtterance(text), v = speechSynthesis.getVoices().find((x) => /^id/i.test(x.lang)); u.lang = "id-ID"; if (v) u.voice = v; u.rate = 0.95; u.pitch = 1.15; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch { /* tidak didukung */ }
+    speak(text);
   }
 
   // ---- Aksi -----------------------------------------------------------------

@@ -48,6 +48,6 @@ const glb = (f) => { const b = readFileSync(new URL(`../../public/assets/models/
 test("aset GLB: animasi, bagian avatar, dan simpul yang dipakai kode tersedia; ukuran ringan", () => {
   const c = glb("characters/anak.glb"), names = c.json.nodes.map((n) => n.name); assert.deepEqual(c.json.animations.map((a) => a.name).sort(), ["cheer", "idle", "jump", "ride", "run", "slide"]);
   for (const k of AVATAR_KEYS.slice(0, 3)) for (const [n] of AVATAR[k].items) if (n) assert.ok(names.includes(n), n); assert.ok(names.includes("head"));
-  const m = glb("vehicles/motor.glb").json.nodes.map((n) => n.name); for (const n of ["roda_depan", "roda_belakang", "setang", "dudukan"]) assert.ok(m.includes(n)); const p = glb("aircraft/pesawat.glb").json.nodes.map((n) => n.name); for (const n of ["baling", "dudukan"]) assert.ok(p.includes(n));
+  const m = glb("vehicles/motor.glb").json.nodes.map((n) => n.name); for (const n of ["roda_depan", "roda_belakang", "setang", "dudukan", "tipe_klasik", "tipe_sport", "tipe_trail"]) assert.ok(m.includes(n)); const p = glb("aircraft/pesawat.glb").json.nodes.map((n) => n.name); for (const n of ["baling", "dudukan"]) assert.ok(p.includes(n));
   const e = glb("environment/taman.glb").json.nodes.map((n) => n.name); for (const n of ["pohon", "cemara", "batu", "semak", "bunga", "jamur", "awan", "bintang", "cincin"]) assert.ok(e.includes(n)); assert.ok(["characters/anak.glb", "vehicles/motor.glb", "aircraft/pesawat.glb", "environment/taman.glb"].reduce((s, f) => s + glb(f).size, 0) < 1_000_000);
 });

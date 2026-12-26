@@ -7,6 +7,7 @@ import { packAvatar, savedAvatar } from "../../core/avatar.js";
 import { SLOT_COLORS } from "../../core/rider.js";
 import { RemoteTrack3D, Sender3D } from "../../net/track3d.js";
 import { ASSIST, MOTO, distance, motoTrack, standings } from "../../shared/moto.js";
+import { rideOf } from "../../shared/rides.js";
 import { clockText } from "../../shared/naga.js";
 import { FILES, MotoScene } from "./scene.js";
 
@@ -27,7 +28,7 @@ export class MotoSession {
     $("r3Error").hidden = true; $("r3Load").hidden = false; const me = this.room.data.players[uid];
     try {
       this.engine?.destroy(); this.engine = new Engine3D($("r3View"), { onNotice: toast });
-      const s = await this.engine.start(MotoScene, { trackId: this.room.data.options.track, slot: this.mine?.slot ?? 0, look: packAvatar(savedAvatar()), name: me.name, onGate: (e) => this.gate(e), onFrame: (dt) => this.frame(dt), onEvent: () => this.msg("🚀 Melaju!", 800) }, (p) => { if (this.alive) $("r3Bar").style.transform = `scaleX(${p})`; });
+      const s = await this.engine.start(MotoScene, { trackId: this.room.data.options.track, slot: this.mine?.slot ?? 0, look: packAvatar(savedAvatar()), name: me.name, ride: me.ride, onGate: (e) => this.gate(e), onFrame: (dt) => this.frame(dt), onEvent: () => this.msg("🚀 Melaju!", 800) }, (p) => { if (this.alive) $("r3Bar").style.transform = `scaleX(${p})`; });
       if (!this.alive || !s) return; this.scene = s;
     } catch (e) { console.warn("moto", e); if (!this.alive) return; this.engine?.destroy(); this.engine = null; $("r3Load").hidden = true; $("r3Error").hidden = false; $("r3ErrorText").textContent = ["GraphicsError", "AssetError"].includes(e.name) ? e.message : "Balapan belum bisa dibuka. Coba lagi ya."; return; }
     $("r3Load").hidden = true; this.scene.assist = this.assist; const s = this.scene, live = this.mine ?? {};
@@ -43,7 +44,7 @@ export class MotoSession {
   frame(dt) {
     const s = this.scene, now = serverNow(); if (!s || !this.alive) return; const { players, live } = this.room.data; s.running = now >= this.race.startAt;
     if (now > this.race.startAt - 3400) s.chase();
-    for (const [id, t] of Object.entries(this.tracks)) { const p = players?.[id], sc = live?.scores?.[id]; if (!p || !sc) continue; if (!s.others.has(id)) s.addOther(id, { look: p.look, name: p.name, slot: sc.slot }); const v = t.sample(now, dt); if (v) s.setOther(id, v, this.room.isOnline(id)); }
+    for (const [id, t] of Object.entries(this.tracks)) { const p = players?.[id], sc = live?.scores?.[id]; if (!p || !sc) continue; if (!s.others.has(id)) s.addOther(id, { look: p.look, name: p.name, slot: sc.slot, part: rideOf("moto", p.ride).part }); const v = t.sample(now, dt); if (v) s.setOther(id, v, this.room.isOnline(id)); }
     if (now > this.race.startAt - 400) this.sender.tick(s.b, s.finished ? 1 : 0, performance.now());
     const wait = Math.ceil((this.race.startAt - now) / 1000); if (wait !== this.wait) { const was = this.wait; this.wait = wait; if (wait > 0 && wait <= 3) { this.msg(String(wait), 900, true); this.engine.audio.play("count"); } else if (wait === 0 && was === 1) { this.msg("Jalan!", 1100, true); this.engine.audio.play("go"); } else if (was === null && wait > 3) this.msg(ASSIST[this.assist] === ASSIST.penuh ? "Motor berjalan sendiri. Bantu belok ya!" : "Tahan Gas saat hitungan selesai!", 3000); }
     if (s.wrong > 1.1) { s.wrong = -2; this.msg("↩ Balik arah!", 1600); }

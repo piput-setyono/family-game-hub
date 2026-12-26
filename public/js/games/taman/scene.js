@@ -4,6 +4,7 @@ import { AssetManager } from "../../core/asset-manager.js";
 import { CHARACTER_FILE, Character } from "../../core/character.js";
 import { savedAvatar, unpackAvatar } from "../../core/avatar.js";
 import { disposeMaterial, paletteMaterial } from "../../core/palette.js";
+import { showType } from "../../core/rider.js";
 import { BlobShadows, Sparks, instances, setInstance } from "../../core/scenery.js";
 import { ArcadeWorld, newFlyer, newRunner, newVehicle, stepFlyer, stepRunner, stepVehicle, wrapAngle } from "../../core/arcade-physics.js";
 import { ISLAND, PLAZA, ROAD, ROAD_HALF, STARTS, buildPark, height } from "./layout.js";
@@ -47,7 +48,7 @@ export class ParkScene {
     this.me = new Character(g[FILES[0]], savedAvatar()); this.root.add(this.me.root);
     this.friends = park.friends.map((f, i) => { const ch = new Character(g[FILES[0]], unpackAvatar(f.avatar)); ch.root.position.set(f.x, f.y, f.z); ch.root.rotation.y = f.a; ch.mixer.setTime(i * 0.7); this.root.add(ch.root); return ch; });
     const ride = (file, colors) => { const mat = paletteMaterial(colors, { glossy: true }), o = AssetManager.copy(g[file], mat); o.rotation.order = "YXZ"; o.visible = false; this.root.add(o); return { o, mat, seat: o.getObjectByName("dudukan"), part: (n) => o.getObjectByName(n) }; };
-    this.moto = ride(FILES[1], { shirt: "#ff5a4d", accent: "#ffd23f" }); this.plane = ride(FILES[2], { shirt: "#ff6f5e", accent: "#2fd3e6" });
+    this.moto = ride(FILES[1], { shirt: "#ff5a4d", accent: "#ffd23f" }); showType(this.moto.o, "tipe_klasik"); this.plane = ride(FILES[2], { shirt: "#ff6f5e", accent: "#2fd3e6" });
     this.quality(this.e.perf.spec); this.setMode("jalan"); this.world.step(0);
   }
   /** Tanah melingkar: cincin sejajar jalan membuat tepinya rapi dengan sedikit segitiga. */

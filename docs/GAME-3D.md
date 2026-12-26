@@ -32,6 +32,7 @@ Sebuah adegan adalah kelas dengan `load(progress)`, `step(dt)` (tetap 60x per de
 | Jalur | Isi | Yang menulis |
 |---|---|---|
 | `players/$uid/look` | Gaya karakter, 8 angka | Pemain itu |
+| `players/$uid/ride` | Kendaraan yang dipilih (`shared/rides.js`) | Pemain itu |
 | `p3/$uid` | x, y, z, arah, laju; dalam meter | Pemain itu; lompatan jauh ditolak |
 | `live/scores/$uid` | Kemajuan (gerbang, putaran terbaik, waktu finis) | HP pemain itu, hanya saat ada kejadian |
 | `records/$game/$kunci` | Rekor waktu | Siapa pun yang login, hanya bila lebih cepat |
@@ -50,3 +51,6 @@ Game balap berikutnya bisa memakai ulang `shared/track3d.js`, `core/track-world.
 | Antialias / bayangan realtime | - / - | ya / - | ya / ya |
 
 Resolusi turun otomatis sampai 60% bila berat, lalu naik perlahan. Bila Sedang/Tinggi tetap berat, tingkatnya diturunkan ke Rendah.
+
+## Yang perlu diisi saat menambah game
+`shared/games.js` (daftar dan pengaturan), `shared/guides.js` (panduan awal), `shared/rides.js` (bila ada kendaraan atau pesawat), adegan dan sesi di `games/`, serta aturan di `backend/`.

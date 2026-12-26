@@ -7,6 +7,9 @@ import { disposeMaterial, paletteMaterial } from "./palette.js";
 
 export const SLOT_COLORS = ["#ff5a4d", "#2fb9e6", "#ffd23f", "#3ecf7a", "#a583f2", "#ff8fc0", "#ff9f43", "#f7f4ea"];
 
+/** Menampilkan satu tipe kendaraan (bagian bernama tipe_*). */
+export const showType = (root, part) => root.traverse((o) => { if (o.name.startsWith("tipe_")) o.visible = o.name === part; });
+
 function nameTag(text, color) {
   const cv = document.createElement("canvas"); cv.width = 256; cv.height = 64; const c = cv.getContext("2d"); c.font = "900 34px Nunito, sans-serif"; const w = Math.min(248, c.measureText(text).width + 34);
   c.fillStyle = "#0d1b4ce6"; c.beginPath(); c.roundRect(128 - w / 2, 6, w, 50, 22); c.fill(); c.lineWidth = 5; c.strokeStyle = color; c.stroke(); c.fillStyle = "#fff"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(text, 128, 33, 224);
@@ -14,10 +17,10 @@ function nameTag(text, color) {
 }
 export class Rider {
   /** opt: { vehicle, character } hasil GLB; seat: tinggi duduk; wheel: jari-jari roda. */
-  constructor(opt, { look, name, slot = 0, tag = true }) {
+  constructor(opt, { look, name, slot = 0, tag = true, part = null }) {
     this.color = SLOT_COLORS[slot % SLOT_COLORS.length]; this.mat = paletteMaterial({ shirt: this.color, accent: "#ffffff" }, { glossy: true }); this.root = AssetManager.copy(opt.vehicle, this.mat); this.root.rotation.order = "YXZ"; this.wheel = opt.wheel;
-    const part = (n) => this.root.getObjectByName(n); this.parts = { front: part("roda_depan"), back: part("roda_belakang"), bar: part("setang") };
-    this.char = new Character(opt.character, unpackAvatar(look)); this.char.root.position.y = opt.seat; part("dudukan").add(this.char.root); this.char.play("ride", 0);
+    showType(this.root, part); const get = (n) => this.root.getObjectByName(n); this.parts = { front: get("roda_depan"), back: get("roda_belakang"), bar: get("setang") };
+    this.char = new Character(opt.character, unpackAvatar(look)); this.char.root.position.y = opt.seat; get("dudukan").add(this.char.root); this.char.play("ride", 0);
     if (tag) { this.tag = nameTag(name, this.color); this.root.add(this.tag); }
   }
   /** p: { x, y, z, a, v, pitch?, lean?, steer? }; pemain lain tidak mengirim kemiringan, jadi ditebak dari arah belok. */

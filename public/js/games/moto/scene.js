@@ -5,7 +5,8 @@ import { ArcadeWorld, newVehicle, stepVehicle, wrapAngle } from "../../core/arca
 import { Rider } from "../../core/rider.js";
 import { BlobShadows, Sparks } from "../../core/scenery.js";
 import { TRACK_FILES, TrackWorld } from "../../core/track-world.js";
-import { MOTO, VEHICLE_MOTO, advance, assistInput, fence, gridSpot, motoTrack, newProgress, onRoadFactor } from "../../shared/moto.js";
+import { rideOf } from "../../shared/rides.js";
+import { MOTO, advance, assistInput, fence, gridSpot, motoSpec, motoTrack, newProgress, onRoadFactor } from "../../shared/moto.js";
 
 export const FILES = [CHARACTER_FILE, "vehicles/motor.glb", ...TRACK_FILES];
 export const LAYOUT = { look: true, buttons: [
@@ -18,7 +19,7 @@ export class MotoScene {
   async load(progress) {
     const g = (this.gltf = await this.e.assets.loadAll(FILES, progress)), { trackId, slot } = this.p, track = (this.track = motoTrack(trackId));
     this.kit = { vehicle: g[FILES[1]], character: g[FILES[0]], seat: -0.5, wheel: 0.33 }; this.world = new ArcadeWorld({ height: (x, z) => track.height(x, z), boxes: track.ramps });
-    this.view = new TrackWorld(this.root, track, trackId, g, MOTO.GATES, this.e.perf.spec); this.me = new Rider(this.kit, { ...this.p, tag: false }); this.root.add(this.me.root); this.blobs = new BlobShadows(120); this.root.add(this.blobs.mesh); this.sparks = new Sparks(); this.root.add(this.sparks.mesh);
+    this.view = new TrackWorld(this.root, track, trackId, g, MOTO.GATES, this.e.perf.spec); this.me = new Rider(this.kit, { ...this.p, part: rideOf("moto", this.p.ride).part, tag: false }); this.root.add(this.me.root); this.blobs = new BlobShadows(120); this.root.add(this.blobs.mesh); this.sparks = new Sparks(); this.root.add(this.sparks.mesh);
     this.blobs.begin(); for (const u of this.view.used) if (this.blobs.n < 100 && u.s > 1) this.blobs.add(u.x, u.y, u.z, 1.1 * u.s); this.fixed = this.blobs.n;
     const s = gridSpot(track, slot); this.b = newVehicle(s.x, s.z, s.a, s.y); this.prev = { ...this.b }; this.pr = newProgress(s.s); this.q = track.near(s.x, s.z);
     this.quality(this.e.perf.spec); this.e.input.setLayout(LAYOUT); this.e.cameras.set("orbit", { dist: 5.4, high: 1.9, look: 1 }); this.intro = true;
@@ -38,7 +39,7 @@ export class MotoScene {
     let inp = { steer: (input.held("right") ? 1 : 0) - (input.held("left") ? 1 : 0), gas: input.held("gas"), brake: input.held("brake") };
     if (!this.running) inp = { steer: 0, gas: false, brake: false }; else if (this.finished) { inp = assistInput(t, b, { steer: 0, gas: false, brake: false }, "penuh"); if (b.v > 9) inp.gas = false; } else inp = assistInput(t, b, inp, this.assist);
     if (this.running && !this.finished && input.take("reset")) this.reset();
-    this.boost = Math.max(0, this.boost - dt); const k = (this.spec ??= { ...VEHICLE_MOTO }); k.top = VEHICLE_MOTO.top * onRoadFactor(t, this.q.d) * this.pull; inp.boost = this.boost > 0;
+    this.boost = Math.max(0, this.boost - dt); const k = (this.spec ??= motoSpec(this.p.ride)); this.top ??= k.top; k.top = this.top * onRoadFactor(t, this.q.d, k.rough) * this.pull; inp.boost = this.boost > 0;
     stepVehicle(b, inp, this.world, dt, k); const f = fence(t, b); this.q = f.q; if (f.hit) b.ev.push("hit");
     // Menyenggol pemain lain: keduanya terdorong pelan, tidak ada yang jatuh.
     for (const o of this.others.values()) if (o.s && o.online) { const dx = b.x - o.s.x, dz = b.z - o.s.z, d = Math.hypot(dx, dz); if (d < 1.15 && d > 0.01 && Math.abs(b.y - o.s.y) < 1.2) { const m = (1.15 - d) * 0.5; b.x += (dx / d) * m; b.z += (dz / d) * m; b.vx += (dx / d) * m * 6; b.vz += (dz / d) * m * 6; } }

@@ -8,6 +8,8 @@ export function show3d(img, look) {
   if (!/^\d{8}$/.test(look ?? "")) return img; img.dataset.look = look; if (urls.has(look)) { img.src = urls.get(look); return img; }
   import("../core/portrait3d.js").then((m) => m.portrait3d(look)).then((url) => { urls.set(look, url); if (img.dataset.look === look) img.src = url; }).catch((e) => console.warn("foto 3D", e?.message)); return img;
 }
+/** Foto kendaraan; `part` = tipe yang ditampilkan. */
+export function ride3d(img, file, part) { const key = `${file}|${part}`; if (urls.has(key)) { img.src = urls.get(key); return img; } import("../core/portrait3d.js").then((m) => m.vehicle3d(file, part)).then((url) => { urls.set(key, url); img.src = url; }).catch((e) => console.warn("foto kendaraan", e?.message)); return img; }
 /** Baris ‹ nilai › untuk tiap bagian gaya. */
 export function styleRows(root, avatar, onChange) {
   const turn = (k, d) => { const n = AVATAR[k].items.length; onChange({ ...avatar, [k]: (avatar[k] + d + n) % n }); };

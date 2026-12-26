@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ASSIST, MOTO, TRACKS, VEHICLE_MOTO, advance, assistInput, distance, fence, gridSpot, motoOver, motoResults, motoTrack, newProgress, onRoadFactor, standings } from "../../public/js/shared/moto.js";
+import { ASSIST, MOTO, TRACKS, VEHICLE_MOTO, advance, assistInput, distance, fence, gridSpot, motoSpec, motoOver, motoResults, motoTrack, newProgress, onRoadFactor, standings } from "../../public/js/shared/moto.js";
 import { ArcadeWorld, newVehicle, stepVehicle } from "../../public/js/core/arcade-physics.js";
 
 const DT = 1 / 60;
@@ -37,4 +37,9 @@ test("hasil: finis lebih dulu menang; yang belum finis diurutkan menurut jarak",
 });
 test("akhir balapan: semua finis, sisa 45 detik, atau waktu maksimum; yang terputus tidak ditunggu", () => {
   const race = { startAt: 0, endAt: 200000 }, L = (scores) => ({ scores }), all = () => true; assert.equal(motoOver(L({ a: { fin: 1000 }, b: {} }), race, 30000, all), false); assert.equal(motoOver(L({ a: { fin: 1000 }, b: {} }), race, 46001, all), true); assert.equal(motoOver(L({ a: { fin: 1000 }, b: {} }), race, 6000, (id) => id === "a"), true); assert.equal(motoOver(L({ a: { fin: 1000 } }), race, 2000, all), false); assert.equal(motoOver(L({ a: {} }), race, 200000, all), true);
+});
+
+test("tipe motor: terasa beda tetapi adil; pilihan asing memakai bawaan", () => {
+  const time = (ride) => ["hijau", "gurun", "permen"].reduce((sum, id) => { const t = motoTrack(id), g = gridSpot(t, 0), b = newVehicle(g.x, g.z, g.a, g.y), w = new ArcadeWorld({ height: (x, z) => t.height(x, z), boxes: t.ramps }), pr = newProgress(g.s), k = motoSpec(ride), top = k.top; let n = 0; while (pr.n < 2 * MOTO.GATES && n < 20000) { k.top = top * onRoadFactor(t, t.near(b.x, b.z).d, k.rough); stepVehicle(b, assistInput(t, b, { steer: 0, gas: false, brake: false }, "penuh"), w, DT, k); advance(t, pr, fence(t, b).q.s, 0); n++; } return sum + n * DT; }, 0);
+  const t = [0, 1, 2].map(time); assert.ok(Math.max(...t) / Math.min(...t) < 1.05, t.join()); assert.deepEqual(motoSpec("99"), motoSpec("0")); assert.deepEqual(motoSpec(undefined), motoSpec("0"));
 });

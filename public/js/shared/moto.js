@@ -1,5 +1,6 @@
 // Moto Rush 3D: trek, checkpoint, bantuan mengemudi, dan peringkat (murni; dipakai klien dan uji).
 import { Track3D, wrapA } from "./track3d.js";
+import { rideOf } from "./rides.js";
 
 export const MOTO = { COUNTDOWN_MS: 7000, MAX_MS: 270000, LATE_MS: 45000, END_MS: 4500, GATES: 8, BOOST_S: 1.3 };
 export const VEHICLE_MOTO = { top: 20, accel: 11, brake: 26, reverse: 5, drag: 0.45, turn: 2.6, grip: 7.5, radius: 0.62 };
@@ -39,7 +40,9 @@ export function fence(track, b) {
   const q = track.near(b.x, b.z), over = Math.abs(q.d) - track.limit + 0.7; if (over <= 0) return { q, hit: false };
   const g = Math.sign(q.d), nx = -Math.cos(q.a) * g, nz = Math.sin(q.a) * g; b.x += nx * over; b.z += nz * over; const out = b.vx * nx + b.vz * nz; if (out < 0) { b.vx -= nx * out * 1.2; b.vz -= nz * out * 1.2; } return { q: track.near(b.x, b.z), hit: out < -3 };
 }
-export const onRoadFactor = (track, d) => (Math.abs(d) > track.half + 0.8 ? 0.55 : 1);
+export const onRoadFactor = (track, d, rough = 1) => (Math.abs(d) > track.half + 0.8 ? 0.55 * rough : 1);
+/** Angka fisika untuk tipe motor yang dipilih. */
+export const motoSpec = (ride) => { const r = rideOf("moto", ride); return { ...VEHICLE_MOTO, top: VEHICLE_MOTO.top * r.top, accel: VEHICLE_MOTO.accel * r.accel, turn: VEHICLE_MOTO.turn * r.turn, rough: r.rough }; };
 
 /** Hasil akhir. scores: { id: { n, s, fin, lap } } */
 export function motoResults(players, scores, track, laps, startAt) {

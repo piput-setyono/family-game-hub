@@ -3,6 +3,8 @@ import { DirectionalLight, HemisphereLight, PerspectiveCamera, SRGBColorSpace, S
 import { AssetManager } from "./asset-manager.js";
 import { CHARACTER_FILE, Character } from "./character.js";
 import { unpackAvatar } from "./avatar.js";
+import { disposeMaterial, paletteMaterial } from "./palette.js";
+import { showType } from "./rider.js";
 
 const done = new Map(); let studio = null, chain = Promise.resolve(), idle;
 async function open() {
@@ -11,11 +13,13 @@ async function open() {
   try { return { gl, assets, scene, cam, gltf: await assets.load(CHARACTER_FILE) }; } catch (e) { gl.dispose(); gl.forceContextLoss(); throw e; }
 }
 function close() { const s = studio; studio = null; s?.then(({ gl, assets }) => { assets.destroy(); gl.dispose(); gl.forceContextLoss(); }, () => {}); }
-/** Mengembalikan data URL PNG untuk kode gaya 8 huruf. */
-export function portrait3d(code) {
-  if (!done.has(code)) {
-    const job = (chain = chain.catch(() => {}).then(async () => { clearTimeout(idle); try { const { gl, scene, cam, gltf } = await (studio ??= open()), ch = new Character(gltf, unpackAvatar(code)); ch.update(0.01); scene.add(ch.root); gl.render(scene, cam); const url = gl.domElement.toDataURL("image/png"); ch.destroy(); return url; } catch (e) { studio = null; done.delete(code); throw e; } finally { idle = setTimeout(close, 2500); } }));
-    done.set(code, job); if (done.size > 60) done.delete(done.keys().next().value);
+function shoot(key, build) {
+  if (!done.has(key)) {
+    const job = (chain = chain.catch(() => {}).then(async () => { clearTimeout(idle); try { const st = await (studio ??= open()), end = await build(st); st.gl.render(st.scene, st.cam); const url = st.gl.domElement.toDataURL("image/png"); end(); return url; } catch (e) { studio = null; done.delete(key); throw e; } finally { idle = setTimeout(close, 2500); } }));
+    done.set(key, job); if (done.size > 60) done.delete(done.keys().next().value);
   }
-  return done.get(code);
+  return done.get(key);
 }
+/** Mengembalikan data URL PNG untuk kode gaya 8 huruf. */
+export const portrait3d = (code) => shoot(code, ({ scene, cam, gltf }) => { cam.position.set(0.75, 1.35, 3.3); cam.lookAt(0, 0.98, 0); const ch = new Character(gltf, unpackAvatar(code)); ch.update(0.01); scene.add(ch.root); return () => ch.destroy(); });
+export const vehicle3d = (file, part) => shoot(`${file}|${part}`, async ({ scene, cam, assets }) => { cam.position.set(2.7, 1.35, 2.5); cam.lookAt(0, 0.56, 0); const mat = paletteMaterial({ shirt: "#ff5a4d", accent: "#ffffff" }, { glossy: true }), o = AssetManager.copy(await assets.load(file), mat); showType(o, part); scene.add(o); return () => { o.removeFromParent(); disposeMaterial(mat); }; });

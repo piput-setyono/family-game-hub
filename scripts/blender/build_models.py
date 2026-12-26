@@ -294,6 +294,16 @@ def moto():
     f.shell((0, -0.16, -0.39), (0.13, 0.39, 0.39), lambda a: rad(40), SHIRT, None, 14, 4)
     o = f.object("setang_bentuk"); o.parent = fork
     wheel("roda_depan", (0, -0.16, -0.39), 0.25, 0.08, fork); empty("dudukan", (0, 0.22, 0.78), root)
+    # Tipe motor: hanya satu bagian tipe_* yang ditampilkan.
+    t = Geo().tube([(0, -0.34, 0.62), (0, -0.62, 0.72), (0, -0.86, 0.66)], [0.2, 0.19, 0.05], SHIRT, None, 14, 1.0); t.box((0, -0.62, 0.94), (0.24, 0.03, 0.24), GLASS, None, 0.012, Matrix.Rotation(rad(-48), 3, "X"))
+    for s in (1, -1): t.box((s * 0.17, -0.16, 0.5), (0.05, 0.62, 0.3), SHIRT, None, 0.025, Matrix.Rotation(rad(12), 3, "X")); t.box((s * 0.2, -0.16, 0.5), (0.012, 0.44, 0.07), WHITE, None, 0, Matrix.Rotation(rad(12), 3, "X")); t.tube([(s * 0.1, 0.72, 0.8), (s * 0.12, 0.84, 1.0)], [0.02, 0.02], DARK, None, 6)
+    t.box((0, 0.87, 1.02), (0.5, 0.17, 0.04), ACCENT, None, 0.015); t.object("tipe_sport").parent = root
+    t = Geo()
+    for s in (1, -1): t.box((s * 0.27, 0.52, 0.5), (0.17, 0.42, 0.3), WOOD, None, 0.05); t.box((s * 0.27, 0.52, 0.62), (0.185, 0.44, 0.09), WHITE, None, 0.03); t.tube([(s * 0.36, -0.36, 0.98), (s * 0.44, -0.4, 1.16)], [0.012, 0.012], METAL, None, 5); t.ball((s * 0.45, -0.4, 1.2), (0.07, 0.02, 0.055), METAL, None, 10, 6)
+    t.ball((0, 0.8, 0.9), (0.17, 0.05, 0.17), WHITE, None, 12, 8); t.object("tipe_klasik").parent = root
+    t = Geo().box((0, -0.84, 0.86), (0.17, 0.56, 0.035), SHIRT, None, 0.015, Matrix.Rotation(rad(14), 3, "X")); t.box((0, 0.84, 0.86), (0.17, 0.52, 0.035), SHIRT, None, 0.015, Matrix.Rotation(rad(-16), 3, "X")); t.box((0, -0.66, 1.0), (0.24, 0.03, 0.26), WHITE, None, 0.012, Matrix.Rotation(rad(-14), 3, "X"))
+    for s in (1, -1): t.box((s * 0.37, -0.37, 0.98), (0.17, 0.05, 0.12), SHIRT, None, 0.02); t.tube([(s * 0.2, -0.3, 0.5), (s * 0.22, 0.05, 0.22), (s * 0.18, 0.4, 0.24)], [0.025, 0.028, 0.02], METAL, None, 6)
+    t.object("tipe_trail").parent = root
     export("vehicles/motor.glb")
 
 def plane():

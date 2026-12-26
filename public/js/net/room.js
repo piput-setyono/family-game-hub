@@ -55,7 +55,7 @@ export class Room {
     } catch (e) { console.warn("watch", e.code ?? e.message); }
     this.busy = false;
   }
-  setLook(look) { return fb.set(this.base(`players/${uid}/look`), look); }
+  setRide(ride) { return fb.set(this.base(`players/${uid}/ride`), ride); }
   onPos3(cb) { const off = fb.onValue(this.base("p3"), (s) => cb(s.val() ?? {}), () => {}); this.offs.push(off); return off; }
   writePos3(s) { return fb.set(this.base(`p3/${uid}`), { ...s, t: fb.serverTimestamp() }); }
   setRole(role) { return fb.set(this.base(`players/${uid}/role`), role); }
@@ -64,7 +64,6 @@ export class Room {
   writePosition(s) { return fb.set(this.base(`mpos/${uid}`), { ...s, t: fb.serverTimestamp() }); }
   onStates(cb) { const off = fb.onValue(this.base("state"), (s) => cb(s.val() ?? {}), () => {}); this.offs.push(off); return off; }
   writeState(s) { return fb.set(this.base(`state/${uid}`), { ...s, t: fb.serverTimestamp() }); }
-  setChar(char) { return fb.set(this.base(`players/${uid}/char`), char); }
   submit(events) { return call("submitEvents", { code: this.code, round: this.data.meta.round, events }); }
 
   close(reason) {

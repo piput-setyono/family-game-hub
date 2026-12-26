@@ -16,6 +16,8 @@ import { CHARACTER_IDS, ROOM } from "./shared/config.js";
 import { QUALITY, savedQuality, saveQuality } from "./core/performance-manager.js";
 import { packAvatar, randomAvatar, savedAvatar, saveAvatar } from "./core/avatar.js";
 import { show3d, styleRows } from "./ui/avatar-view.js";
+import { closeGuide, firstSetup, guideOnce, openGuide } from "./ui/start.js";
+import { RIDES } from "./shared/rides.js";
 import * as audio from "./audio/audio.js";
 
 const store = {
@@ -38,13 +40,12 @@ $("nickname").oninput = () => { store.set("name", $("nickname").value.trim() || 
 $("dice").onclick = () => { audio.play("tap"); $("nickname").value = randomName(); store.set("name", $("nickname").value); paintChip(); };
 characterPicker($("homeChars"), (id) => { char = id; store.set("char", id); markPicked($("homeChars"), id); paintChip(); audio.play("tap"); });
 markPicked($("homeChars"), char); paintChip();
-characterPicker($("lobbyChars"), (id) => { char = id; store.set("char", id); paintChip(); audio.play("tap"); room?.setChar(id).catch(() => toast("Belum bisa ganti karakter.")); });
 $("roomCode").oninput = (e) => { e.target.value = [...e.target.value.toUpperCase()].filter((c) => ROOM.CODE_ALPHABET.includes(c)).join("").slice(0, ROOM.CODE_LENGTH); };
 $("roomCode").onkeydown = (e) => { if (e.key === "Enter") $("joinRoom").click(); };
 $("roomCode").value = (new URLSearchParams(location.search).get("room") ?? "").toUpperCase().slice(0, ROOM.CODE_LENGTH);
 document.fonts.ready.then(drawCovers);
 
-const PAGES = { home: () => {}, ranks: () => openBoard(), profile: () => { $("gfx").value = savedQuality(); openProfile(); } };
+const PAGES = { home: () => {}, ranks: () => openBoard(), profile: () => { $("gfx").value = savedQuality(); paintMyLook(); openProfile(); } };
 function go(page) { show(page); PAGES[page](); for (const b of document.querySelectorAll("#nav [data-go]")) b.setAttribute("aria-current", b.dataset.go === page ? "page" : "false"); }
 for (const b of document.querySelectorAll("[data-go]")) b.onclick = () => { audio.play("tap"); go(b.dataset.go); };
 
@@ -71,10 +72,13 @@ $("gfx").onchange = () => { saveQuality($("gfx").value); audio.play("tap"); };
 
 // ---- Gaya karakter 3D (dipakai semua game 3D) ---------------------------------
 function paintLook(avatar) { styleRows($("lookRows"), avatar, setLook); show3d($("lookFace"), packAvatar(avatar)); }
+function paintMyLook() { show3d($("editLook").firstElementChild, packAvatar(savedAvatar())); }
 function setLook(avatar) { saveAvatar(avatar); audio.play("tap"); paintLook(avatar); }
 $("editLook").onclick = () => { paintLook(savedAvatar()); $("lookDialog").showModal(); };
 $("lookRandom").onclick = () => setLook(randomAvatar());
-$("lookDialog").addEventListener("close", () => room?.setLook(packAvatar(savedAvatar())).catch(() => toast("Gaya belum terkirim. Pasang aturan database terbaru (README).")));
+$("lookDialog").addEventListener("close", paintMyLook);
+$("guideBtn").onclick = () => { audio.play("tap"); openGuide(room.game, room.data.options); };
+$("guideDialog").addEventListener("close", closeGuide);
 
 // ---- Room --------------------------------------------------------------------
 function enter(code) {
@@ -87,16 +91,25 @@ function enter(code) {
 const act = {
   kick: (id, name) => { $("kickName").textContent = name; $("kickDialog").dataset.id = id; $("kickDialog").showModal(); },
   setRole: (role) => { audio.play("tap"); room.setRole(role).catch(() => toast("Peran belum tersimpan. Pasang aturan database terbaru (README).")); },
+  myRide: () => myRide(room.game),
+  setRide: (v) => { audio.play("tap"); store.set(`ride.${room.game}`, String(v)); rideSent = ""; sendRide(); renderLobby(room, act, bank); },
   setGame: (game) => call("setGame", { code: room.code, game }).catch((e) => toast(friendly(e))),
   setOption: (key, value) => call("setGame", { code: room.code, game: room.game, options: { ...room.data.options, [key]: value } }).catch((e) => { $("options").dataset.sig = ""; toast(friendly(e)); }),
 };
 $("kickDialog").addEventListener("close", () => { if ($("kickDialog").returnValue === "yes") call("kickPlayer", { code: room.code, player: $("kickDialog").dataset.id }).catch((e) => toast(friendly(e))); $("kickDialog").returnValue = ""; });
 
 async function refreshBank() { bank = await bankCounts().catch(() => null); if (room?.data.meta?.status === "waiting") renderLobby(room, act, bank); }
-let lastGame = null;
+let lastGame = null, rideSent = "";
+const myRide = (game) => { const n = Number(store.get(`ride.${game}`)); return String(Number.isInteger(n) && n >= 0 && n < RIDES[game].items.length ? n : 0); };
+/** Kendaraan terakhir di HP ini dipasang otomatis; pemain hanya memilih lagi bila ingin ganti. */
+function sendRide() {
+  if (!RIDES[room.game]) return; const v = myRide(room.game), key = `${room.code}|${room.game}|${v}`, me = room.data.players[uid];
+  if (me.ride === v || rideSent === key) return; rideSent = key; room.setRide(v).catch(() => { /* aturan database lama: kendaraan bawaan dipakai */ });
+}
 function lobby() {
   if (!["lobby", "bank"].includes(document.body.dataset.screen)) show("lobby");
-  renderLobby(room, act, bank);
+  renderLobby(room, act, bank); sendRide();
+  if (document.body.dataset.screen === "lobby") guideOnce(store, room.game, room.data.options);
   if (lastGame !== `${room.game}${room.isHost}`) { // siapkan game yang dipilih selagi menunggu
     lastGame = `${room.game}${room.isHost}`;
     if (room.game === "kart") preloadKart().catch(() => {}); else if (room.game === "maze") loadMaze().catch(() => {}); else if (room.game === "moto") loadMoto().then((m) => m.preload()).catch(() => {}); else if (room.game === "face" && room.isHost) refreshBank();
@@ -115,7 +128,7 @@ function onRoom(key) {
   }
 }
 async function beginGame() {
-  endGame();
+  endGame(); closeGuide();
   const game = room.game, round = room.data.meta.round;
   if (game === "kart") session = new KartSession(room);
   else if (game === "face") session = new FaceSession(room);
@@ -183,6 +196,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && ro
 
 async function boot() {
   go("home");
+  const setup = firstSetup({ store, getChar: () => char, setChar: (id) => { char = id; store.set("char", id); markPicked($("homeChars"), id); }, randomName }).then((name) => { if (name) { $("nickname").value = name; store.set("name", name); } paintChip(); return !!name; });
   const saved = store.get("room");
   if (saved && !$("roomCode").value) document.body.classList.add("reconnect");
   try {
@@ -192,6 +206,8 @@ async function boot() {
     if (saved && !$("roomCode").value) { try { enter((await call("joinRoom", { ...profile(), code: saved })).code); } catch { store.set("room", null); } }
   } catch (e) { $("homeStatus").textContent = friendly(e); $("homeStatus").classList.add("warn"); }
   document.body.classList.remove("reconnect");
+  // Datang lewat tautan atau QR undangan: setelah nama dan karakter siap, langsung masuk ke room.
+  if ((await setup) && $("roomCode").value.length === ROOM.CODE_LENGTH && !room) $("joinRoom").click();
 }
 boot();
 if (isEmulator) window.__fk = { get room() { return room; }, get race() { return session; }, get park() { return park; }, serverNow }; // hanya untuk uji otomatis

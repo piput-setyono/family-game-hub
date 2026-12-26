@@ -76,6 +76,7 @@
             "ready": { ".validate": "newData.isBoolean()" },
             "role": { ".validate": "newData.isString() && newData.val().matches(/^(kecil|tengah|besar)$/)" },
             "look": { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{8}$/)" },
+            "ride": { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{1,2}$/)" },
             "$other": { ".validate": false }
           }
         },

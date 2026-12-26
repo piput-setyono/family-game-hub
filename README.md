@@ -47,6 +47,9 @@ Dua tab biasa dianggap pemain yang sama; pakai jendela penyamaran untuk pemain k
 
 ## Cara main
 
+**Pertama kali.** Pemain mengisi nama panggilan, memilih hewan (untuk Kart dan game 2D), dan mengatur karakter 3D. Ini hanya ditanyakan sekali di tiap HP; tautan atau QR undangan langsung masuk ke room sesudahnya. Mengubahnya lagi: ketuk nama di beranda (Profil). Di lobby pemain hanya memilih yang berkaitan dengan game itu, misalnya tipe motor atau peran.
+**Panduan.** Empat gambar singkat yang juga dibacakan muncul sebelum pertama kali memainkan tiap game, dan bisa dibuka lagi lewat tombol *Cara main* di lobby.
+
 **Room.** Pilih game > Buat room > bagikan kode, tautan, atau QR. Pemain menekan *Aku siap*. **Pengatur** (host) adalah orang yang paling awal masuk; bila ia terputus, pemain berikutnya menggantikan sampai ia kembali. Pengatur bisa mengganti game, mengubah pengaturan, dan mengeluarkan pemain. Setelah selesai, semua kembali ke lobby yang sama.
 
 **Tebak Wajah.** Pemain yang mendapat giliran menekan *Tanya* dan memilih satu ciri; game menjawab Ya/Tidak dan wajah yang tidak cocok tertutup. Siapa pun boleh *Tebak* kapan saja (3 kesempatan, salah -10). Makin cepat makin besar poinnya. *Petunjuk* mengurangi poin 15%.
@@ -56,6 +59,7 @@ Mode foto: host mengisi **Bank soal** lewat unggahan, alamat gambar, atau pencar
 Mode: Survival, Race to Exit, Treasure Hunt, Team Maze. Jalan keluar selalu bisa dicapai tanpa kunci; kunci hanya membuka ruang hadiah.
 
 **Moto Rush 3D.** HP mendatar: Kiri/Kanan, Rem, Gas, dan Ulang (kembali ke jalan). Komputer: panah atau WASD, R. Lewati gapura berurutan; papan panah biru memberi laju, papan miring untuk melompat.
+Tiga tipe motor (Klasik cepat berangkat, Sport paling kencang, Trail lincah) berselisih kurang dari 5% waktu tempuh.
 Tombol **Bantuan** di layar balap berlaku untuk HP itu saja: *ringan* (belok dibantu, bawaan), *penuh* (motor berjalan sendiri, untuk anak paling kecil), atau *tanpa*. Pemain yang tertinggal jauh sedikit lebih cepat (paling banyak 8%). Balapan ditutup 45 detik setelah pemain pertama finis. Rekor disimpan per trek dan jumlah putaran.
 
 **Naga Kecil.** Tiap anak memilih peran di lobby: Si Kecil (4-5 tahun) mengetuk tombol besar, Penjelajah (6-7) memilih, Pemandu (8-9) membaca petunjuk rahasia lalu mengucapkannya. Peran kosong, atau yang ditinggal keluar, dirangkap otomatis.
