@@ -19,7 +19,8 @@ export async function playOthers({ P, N, on, step, shot, sleep, ready, assert, m
         const leak = await B.evaluate(async (code) => { const { fb, db, uid } = await import("./js/firebase/client.js"); const f = window.__fk.room.data.face, r = [JSON.stringify(f).includes("pick")]; for (const path of [`secret/${code}`, "profiles", "banks"]) { try { await fb.get(fb.ref(db, path)); r.push(path); } catch { r.push(false); } } try { await fb.set(fb.ref(db, `rooms/${code}/live/scores/${uid}/score`), 999); r.push("skor"); } catch { r.push(false); } return r; }, c2);
         assert.ok(leak.every((x) => x === false), JSON.stringify(leak)); step("wajah rahasia, bank soal, dan skor tidak bisa diakses klien");
       }
-      for (let q = 0; q < 3; q++) { // pemain yang mendapat giliran bertanya lewat tombol
+      for (let q = 0; q < 4; q++) { // pemain yang mendapat giliran bertanya lewat tombol
+        if (await A.locator("#faceBoard .card:not(.out)").count() < 2) break;
         const turn = await A.evaluate(() => window.__fk.room.data.face.turn); let who = null; for (const p of P) if (await p.evaluate(async () => (await import("./js/firebase/client.js")).uid) === turn) who = p;
         const asked = await A.evaluate(() => Object.keys(window.__fk.room.data.face.asked ?? {}).length);
         for (const p of P) if (p !== who) assert.equal(await p.isDisabled("#askBtn"), true, "bukan giliran");
@@ -28,7 +29,7 @@ export async function playOthers({ P, N, on, step, shot, sleep, ready, assert, m
       }
       if (n === 0) { await shot(A, "12-kartun"); await A.setViewportSize({ width: 390, height: 780 }); await sleep(250); await shot(A, "12-kartun-potret"); await A.setViewportSize({ width: 844, height: 390 }); await B.click("#hintBtn"); await B.waitForFunction(() => document.querySelectorAll("#clues li").length === 1); }
       const left = await A.evaluate(() => [...document.querySelectorAll("#faceBoard .card:not(.out)")].map((c) => Number(c.dataset.i))); assert.ok(left.length < 20 && left.length > 0);
-      for (const p of P) for (const i of left) { // tebak sampai benar atau kesempatan habis
+      for (const [w, p] of P.entries()) for (const i of left.map((_, k) => left[(k + w * 3) % left.length])) { // tiap bot mulai dari wajah berbeda; tebak sampai benar atau kesempatan habis
         if (await p.evaluate(() => window.__fk.race?.solved || window.__fk.room.data.face?.phase !== "play")) break;
         await p.evaluate((k) => { const b = document.getElementById("guessBtn"); if (!b.disabled) { b.click(); document.querySelector(`#faceBoard [data-i="${k}"]`).click(); } }, i); await sleep(450);
       }

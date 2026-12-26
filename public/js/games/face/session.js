@@ -96,6 +96,7 @@ export class FaceSession {
   openAsk() {
     const f = this.face, left = remaining(this.board, f.asked), groups = {};
     for (const q of QUESTION_IDS) if (!f.asked?.[q]) { const hit = left.filter((i) => QUESTIONS[q].test(this.board[i])).length; if (hit && hit < left.length) (groups[QUESTIONS[q].group] ??= []).push(q); } // hanya yang bisa menyingkirkan wajah
+    if (!Object.keys(groups).length) return toast("Tinggal satu wajah. Tekan Tebak!");
     $("askList").replaceChildren(...Object.entries(groups).map(([g, qs]) => el("section", {}, el("h3", { textContent: g }), el("div", { class: "chips" }, ...qs.map((q) => el("button", { type: "button", "data-q": q, textContent: QUESTIONS[q].ask, onclick: () => this.ask(q) }))))));
     $("askDialog").showModal();
   }
