@@ -1,0 +1,11 @@
+node_modules/
+.firebase/
+.firebaserc
+*.log
+functions/.env
+functions/.env.*
+!functions/.env.example
+functions/.secret.local
+.DS_Store
+tests/output/
+.emulator-data/

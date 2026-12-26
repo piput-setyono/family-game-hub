@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d1b4c">
+  <meta name="description" content="Balapan kart multiplayer 2-6 pemain di pulau ajaib. Main bareng keluarga lewat HP masing-masing.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/ https://*.firebasedatabase.app https://*.firebaseio.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https: wss: http: ws:; frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com/; object-src 'none'; base-uri 'self'">
+  <title>Fantasy Kart</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="preload" href="./fonts/baloo-2-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <button id="mute" class="round" type="button" aria-label="Suara"></button>
+
+  <main id="home" class="screen">
+    <div class="hero">
+      <h1 class="logo"><span>Fantasy</span><span>Kart</span></h1>
+      <div class="island" id="island" aria-hidden="true"></div>
+    </div>
+    <form class="panel" id="homeForm" novalidate>
+      <fieldset class="picker">
+        <legend>Pilih pembalapmu</legend>
+        <div id="charList" class="chars" role="radiogroup" aria-label="Karakter"></div>
+        <div class="stats" id="charStats" aria-live="polite"></div>
+      </fieldset>
+      <label class="field"><span>Nama panggilan</span>
+        <span class="with-btn"><input id="nickname" maxlength="14" autocomplete="off" spellcheck="false" enterkeyhint="done"><button type="button" id="dice" class="btn ghost small" aria-label="Acak nama">Acak</button></span>
+      </label>
+      <button type="button" id="createRoom" class="btn big sun">Buat room</button>
+      <div class="join">
+        <input id="roomCode" maxlength="5" placeholder="KODE" aria-label="Kode room" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go">
+        <button type="submit" id="joinRoom" class="btn big sea">Gabung</button>
+      </div>
+      <p id="homeStatus" class="note" role="status"></p>
+    </form>
+  </main>
+
+  <main id="lobby" class="screen" hidden>
+    <header class="bar">
+      <button id="leaveLobby" class="btn ghost small" type="button">Keluar</button>
+      <div class="code"><small>Kode room</small><strong id="lobbyCode"></strong></div>
+      <button id="shareCode" class="btn sea small" type="button">Bagikan</button>
+    </header>
+    <div class="lobby-body">
+      <section>
+        <h2>Garis start <span id="playerCount" class="count"></span></h2>
+        <ul id="playerList" class="grid"></ul>
+      </section>
+      <aside>
+        <div class="mission">
+          <h2>Misi balapan</h2>
+          <p id="missionTitle" class="mission-title"></p>
+          <p id="missionStory"></p>
+          <p class="goal"><b id="missionGoal"></b><span>+50</span></p>
+          <div id="missionTools" class="themes"></div>
+        </div>
+        <details class="how"><summary>Cara main</summary>
+          <ul>
+            <li>Ambil koin <b>+10</b> dan kristal <b>+30</b>.</li>
+            <li>Satu putaran penuh <b>+50</b>. Ikuti panah kuning.</li>
+            <li>Tahan DRIFT saat belok, lepas untuk TURBO.</li>
+            <li>Injak panah biru untuk boost. Hindari lumpur.</li>
+          </ul>
+        </details>
+      </aside>
+    </div>
+    <footer class="actions">
+      <button id="changeChar" class="btn ghost" type="button">Ganti kart</button>
+      <button id="startRace" class="btn big sun" type="button">Mulai balapan</button>
+      <p id="lobbyStatus" class="note" role="status"></p>
+    </footer>
+  </main>
+
+  <main id="game" class="screen" data-steer="stick" hidden>
+    <div id="stage"></div>
+    <div class="hud">
+      <div class="hud-l">
+        <div class="chip score"><b id="hudScore">0</b><small>poin</small></div>
+        <div class="chip mini"><i class="ic coin"></i><b id="hudCoins">0</b><i class="ic gem"></i><b id="hudGems">0</b><i class="ic lap"></i><b id="hudLaps">0</b></div>
+        <canvas id="minimap" width="260" height="190"></canvas>
+      </div>
+      <div class="hud-c">
+        <div id="timer" class="timer">2:00</div>
+        <div id="hudMission" class="chip mission-chip"><span></span><i></i></div>
+      </div>
+      <div class="hud-r">
+        <ol id="board" class="board"></ol>
+        <div class="tools">
+          <button id="steerMode" class="round" type="button" aria-label="Ganti jenis kemudi"></button>
+          <button id="exitRace" class="round" type="button" aria-label="Keluar dari balapan">✕</button>
+        </div>
+      </div>
+    </div>
+    <div id="pops" class="pops" aria-hidden="true"></div>
+    <div id="bigText" class="big-text" aria-live="assertive"></div>
+    <div id="netWarn" class="net-warn" hidden>Menyambung ulang…</div>
+    <div class="pad left" data-zone>
+      <div class="stick"><div class="stick-knob"></div></div>
+      <button type="button" class="hold arrow" data-hold="left" aria-label="Belok kiri">◀</button>
+      <button type="button" class="hold arrow" data-hold="right" aria-label="Belok kanan">▶</button>
+    </div>
+    <div class="pad right" data-zone>
+      <button type="button" class="hold brake" data-hold="brake">REM</button>
+      <button type="button" class="hold drift" data-hold="drift">DRIFT<i id="charge"></i></button>
+      <button type="button" class="hold gas" data-hold="gas">GAS</button>
+    </div>
+    <div class="rotate"><div class="phone"></div><p>Putar HP ke samping untuk balapan</p></div>
+  </main>
+
+  <main id="results" class="screen" hidden>
+    <div id="confetti" class="confetti" aria-hidden="true"></div>
+    <section class="podium-wrap"><h1 id="winnerText"></h1><div id="podium" class="podium"></div></section>
+    <section class="result-side">
+      <ol id="finalBoard" class="final"></ol>
+      <div class="row"><button id="backHome" class="btn ghost" type="button">Keluar</button><button id="rematch" class="btn big sun" type="button">Main lagi</button></div>
+      <p id="resultStatus" class="note" role="status"></p>
+    </section>
+  </main>
+
+  <dialog id="charDialog"><h2>Ganti kart</h2><div id="charList2" class="chars"></div><form method="dialog"><button class="btn sun">Selesai</button></form></dialog>
+  <dialog id="exitDialog"><h2>Keluar dari balapan?</h2><p>Skormu di balapan ini akan hilang.</p><form method="dialog" class="row"><button class="btn sun" value="stay">Lanjut balapan</button><button class="btn ghost" value="end" id="endForAll">Akhiri untuk semua</button><button class="btn ghost" value="exit">Keluar</button></form></dialog>
+  <div id="toast" class="toast" role="status"></div>
+  <noscript>Fantasy Kart membutuhkan JavaScript.</noscript>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>

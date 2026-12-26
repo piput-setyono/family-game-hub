@@ -1,0 +1,45 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      ".indexOn": ["meta/expiresAt"],
+      "$code": {
+        // Hanya anggota room yang boleh membaca. Semua data di luar daftar di bawah ditulis Cloud Functions (Admin SDK).
+        ".read": "auth != null && data.child('players').child(auth.uid).exists()",
+        "players": {
+          "$uid": {
+            "char": {
+              ".write": "auth != null && auth.uid === $uid && data.exists() && newData.exists() && root.child('rooms').child($code).child('meta').child('status').val() === 'waiting'",
+              ".validate": "newData.isString() && newData.val().matches(/^(fox|panda|frog|tiger|bunny|dragon)$/)"
+            }
+          }
+        },
+        "presence": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && newData.exists() && root.child('rooms').child($code).child('players').child($uid).exists()",
+            ".validate": "newData.hasChildren(['online', 'at'])",
+            "online": { ".validate": "newData.isBoolean()" },
+            "at": { ".validate": "newData.val() === now" },
+            "$other": { ".validate": false }
+          }
+        },
+        "state": {
+          "$uid": {
+            // Baris posisi dibuat server saat start, jadi pemain hanya bisa memperbarui miliknya selama balapan berjalan.
+            ".write": "auth != null && auth.uid === $uid && data.exists() && newData.exists() && root.child('rooms').child($code).child('players').child($uid).exists() && root.child('rooms').child($code).child('meta').child('status').val() === 'racing' && now >= root.child('rooms').child($code).child('race').child('startAt').val() - 500 && now <= root.child('rooms').child($code).child('race').child('endAt').val() + 1500",
+            // Baris kedua menolak teleport: jarak <= kecepatan maksimum x waktu + toleransi jaringan.
+            ".validate": "newData.hasChildren(['x', 'y', 'a', 'v', 'f', 't']) && ((newData.child('x').val() - data.child('x').val()) * (newData.child('x').val() - data.child('x').val()) + (newData.child('y').val() - data.child('y').val()) * (newData.child('y').val() - data.child('y').val())) <= ((now - data.child('t').val()) * 0.6 + 160) * ((now - data.child('t').val()) * 0.6 + 160)",
+            "x": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2600" },
+            "y": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1900" },
+            "a": { ".validate": "newData.isNumber() && newData.val() >= -7 && newData.val() <= 7" },
+            "v": { ".validate": "newData.isNumber() && newData.val() >= -600 && newData.val() <= 600" },
+            "f": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7" },
+            "t": { ".validate": "newData.val() === now" },
+            "$other": { ".validate": false }
+          }
+        }
+      }
+    }
+  }
+}
