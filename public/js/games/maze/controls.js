@@ -1,8 +1,9 @@
 // Kontrol Maze Room: joystick + geser layar + tombol di HP; WASD + mouse di komputer.
+import { tilt } from "../../core/tilt.js";
 const KEYS = { KeyW: "up", ArrowUp: "up", KeyS: "down", ArrowDown: "down", KeyA: "left", KeyD: "right", ArrowLeft: "tl", ArrowRight: "tr", ShiftLeft: "run", ShiftRight: "run" };
 export class MazeControls {
   constructor(root, act) {
-    this.root = root; this.act = act; this.keys = new Set(); this.stick = { f: 0, s: 0 }; this.run = false; this.look = { x: 0, y: 0 }; this.abort = new AbortController();
+    tilt.use("look"); this.root = root; this.act = act; this.keys = new Set(); this.stick = { f: 0, s: 0 }; this.run = false; this.look = { x: 0, y: 0 }; this.abort = new AbortController();
     const on = (e, t, f) => e.addEventListener(t, f, { signal: this.abort.signal, passive: false }), $ = (q) => root.querySelector(q);
     on(window, "keydown", (e) => {
       if (document.querySelector("dialog[open]")) return;
@@ -29,9 +30,9 @@ export class MazeControls {
   }
   turn(x, y) { this.look.x += x; this.look.y += y; }
   read(dt) {
-    const k = (n) => (this.keys.has(n) ? 1 : 0); this.look.x += (k("tr") - k("tl")) * 2.4 * dt; const look = this.look; this.look = { x: 0, y: 0 };
+    const k = (n) => (this.keys.has(n) ? 1 : 0); this.look.x += (k("tr") - k("tl")) * 2.4 * dt; if (tilt.active) { const g = tilt.takeLook(); this.look.x -= g.yaw * 1.2; this.look.y -= g.pitch; } const look = this.look; this.look = { x: 0, y: 0 };
     return { f: k("up") - k("down") || this.stick.f, s: k("right") - k("left") || this.stick.s, run: this.run || this.keys.has("run"), look };
   }
   reset() { this.keys.clear(); this.stick = { f: 0, s: 0 }; this.knob.style.transform = ""; }
-  destroy() { this.reset(); this.abort.abort(); this.root.querySelector("#mzRun").classList.remove("held"); if (document.pointerLockElement) document.exitPointerLock(); }
+  destroy() { tilt.use(null); this.reset(); this.abort.abort(); this.root.querySelector("#mzRun").classList.remove("held"); if (document.pointerLockElement) document.exitPointerLock(); }
 }

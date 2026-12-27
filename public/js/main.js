@@ -9,6 +9,7 @@ import { connect, uid, serverNow, isEmulator } from "./firebase/client.js";
 import { call } from "./backend/index.js";
 import { Room } from "./net/room.js";
 import { Voice } from "./net/voice.js";
+import { tilt } from "./core/tilt.js";
 import { KartSession, preload as preloadKart } from "./games/kart/session.js";
 import { FaceSession } from "./games/face/session.js";
 import { NagaSession } from "./games/naga/session.js";
@@ -92,6 +93,12 @@ function enter(code) {
   room.open(); voice = new Voice(code, { onChange: paintVoice, onNotice: toast }); paintVoice();
   navigator.wakeLock?.request("screen").catch(() => {});
 }
+// ---- Setir dengan memiringkan HP ----------------------------------------------
+const TILT_TIP = { steer: "Miringkan HP seperti setir.", stick: "Miringkan HP ke arah yang dituju.", fly: "Miringkan HP: kiri-kanan berbelok, tarik ke badan untuk naik.", look: "Putar badan atau HP untuk menoleh." };
+function paintTilt() { for (const b of document.querySelectorAll("[data-tilt]")) { b.hidden = !tilt.mode || !tilt.supported; b.classList.toggle("live", tilt.on); b.setAttribute("aria-label", tilt.on ? "Matikan sensor gerak" : "Main dengan memiringkan HP"); b.setAttribute("aria-pressed", String(tilt.on)); } }
+tilt.listeners.add(paintTilt); paintTilt();
+document.querySelectorAll("[data-tilt]").forEach((b) => (b.onclick = async () => { const on = !tilt.on; if (on) toast(`${TILT_TIP[tilt.mode] ?? ""} Kunci rotasi layar supaya tidak berputar.`); const why = await tilt.toggle(); if (why) toast(why); else if (!on) toast("Sensor gerak dimatikan."); }));
+
 // ---- Obrolan suara ------------------------------------------------------------
 let voice = null;
 function paintVoice() {

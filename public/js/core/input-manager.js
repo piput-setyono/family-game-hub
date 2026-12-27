@@ -1,6 +1,7 @@
 // Sentuhan (multi-jari), keyboard, dan geser kamera. Tiap game cukup memberi tata letak:
 //   { stick: true, look: true, buttons: [{ id: "jump", label: "Lompat", icon: "⤴", keys: ["Space"], side: "right", big: true }] }
 import { el } from "../ui/dom.js";
+import { tilt } from "./tilt.js";
 
 const MOVE = { ArrowUp: [0, 1], KeyW: [0, 1], ArrowDown: [0, -1], KeyS: [0, -1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
 
@@ -25,7 +26,7 @@ export class InputManager {
   }
   reset() { this.keys.clear(); this.stick = { x: 0, y: 0 }; this.holders = {}; this.queue = new Set(); this.lookX = this.lookY = 0; this.root?.querySelectorAll(".on").forEach((e) => e.classList.remove("on")); if (this.nub) this.nub.style.transform = ""; }
   setLayout(layout) {
-    this.reset(); this.release = []; this.layout = { buttons: [], ...layout }; this.nub = null; const kids = [];
+    tilt.use(layout.tilt); this.reset(); this.release = []; this.layout = { buttons: [], ...layout }; this.nub = null; const kids = [];
     if (layout.look) kids.push(this.lookArea());
     if (layout.stick) kids.push(this.stickArea());
     for (const side of ["left", "right"]) { const list = this.layout.buttons.filter((b) => (b.side ?? "right") === side); if (list.length) kids.push(el("div", { class: `keys3d ${side}` }, ...list.map((b) => this.button(b)))); }
@@ -62,13 +63,15 @@ export class InputManager {
   held(id) { return this.enabled && (this.holders[id]?.size ?? 0) > 0; }
   /** true sekali saja untuk tiap ketukan, walau langkah fisika berjalan beberapa kali per bingkai. */
   take(id) { return this.queue.delete(id) && this.enabled; }
+  /** Setir -1..1 (kanan positif): tombol lebih dulu, lalu kemiringan perangkat. */
+  steer() { if (!this.enabled) return 0; const b = (this.held("right") ? 1 : 0) - (this.held("left") ? 1 : 0); return b || (tilt.active ? tilt.x : 0); }
   /** Arah gerak -1..1; y positif = maju. */
   move() {
     if (!this.enabled) return { x: 0, y: 0 };
     let { x, y } = this.stick; for (const k of this.keys) { x += MOVE[k][0]; y += MOVE[k][1]; }
-    const l = Math.hypot(x, y); return l > 1 ? { x: x / l, y: y / l } : { x, y };
+    if (!x && !y && tilt.active && this.layout?.tilt !== "steer") { x = tilt.x; y = this.layout.tilt === "fly" ? -tilt.y : tilt.y; } const l = Math.hypot(x, y); return l > 1 ? { x: x / l, y: y / l } : { x, y };
   }
   takeLook() { const v = this.lookX; this.lookX = 0; return v; }
   takeLookY() { const v = this.lookY; this.lookY = 0; return v; }
-  destroy() { removeEventListener("keydown", this.onKey); removeEventListener("keyup", this.onKey); removeEventListener("blur", this.onBlur); document.removeEventListener("visibilitychange", this.onHide); for (const t of ["touchend", "touchcancel"]) removeEventListener(t, this.onLift, { capture: true }); this.root.remove(); }
+  destroy() { tilt.use(null); removeEventListener("keydown", this.onKey); removeEventListener("keyup", this.onKey); removeEventListener("blur", this.onBlur); document.removeEventListener("visibilitychange", this.onHide); for (const t of ["touchend", "touchcancel"]) removeEventListener(t, this.onLift, { capture: true }); this.root.remove(); }
 }

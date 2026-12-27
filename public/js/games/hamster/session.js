@@ -4,7 +4,7 @@ import { Actor, FLAG } from "../../core/actor.js";
 import { BALL, buildRoll, buildSumo, clash, newBall, stepBall } from "../../shared/hamster.js";
 import { OutMode, RaceMode, RunnerScene, preload as base } from "../runner/session.js";
 
-const LAYOUT = { stick: true, look: true, buttons: [{ id: "slide", label: "Seruduk", icon: "💨", keys: ["ShiftLeft", "KeyK"], big: true }, { id: "jump", label: "Lompat", icon: "⬆️", keys: ["Space"] }] };
+const LAYOUT = { tilt: "stick", stick: true, look: true, buttons: [{ id: "slide", label: "Seruduk", icon: "💨", keys: ["ShiftLeft", "KeyK"], big: true }, { id: "jump", label: "Lompat", icon: "⬆️", keys: ["Space"] }] };
 const axis = new Vector3(), turn = new Quaternion();
 /** Karakter berlari di dalam bola tembus pandang yang berputar sesuai geraknya. */
 class HamsterBody {

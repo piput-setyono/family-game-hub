@@ -144,7 +144,7 @@
     <canvas id="mazeView"></canvas><div id="mazeFx"></div>
     <div class="hud tl"><div class="stat place"><small>Posisi</small><b id="mzPlace">-</b></div><div class="stat"><small>Skor</small><b id="mzScore">0</b></div><div class="stat"><small>Kristal</small><b id="mzCrystal">0</b></div></div>
     <div class="hud tc"><b id="mzTime" class="timer">0:00</b><div id="mzEffects"></div></div>
-    <div class="hud tr"><div class="tools"><button class="round sm" data-mic type="button">🎙️</button><button class="round sm" data-mute type="button">🔊</button><button class="round sm" data-exit type="button" aria-label="Keluar permainan">✕</button></div><ol id="mzBoard" class="mini"></ol></div>
+    <div class="hud tr"><div class="tools"><button class="round sm" data-tilt type="button" hidden>📱</button><button class="round sm" data-mic type="button">🎙️</button><button class="round sm" data-mute type="button">🔊</button><button class="round sm" data-exit type="button" aria-label="Keluar permainan">✕</button></div><ol id="mzBoard" class="mini"></ol></div>
     <div id="mzCompass" hidden><i></i><small>Keluar</small></div>
     <div id="mzMsg" aria-live="polite"></div><div id="mzPrompt" hidden></div><div id="crosshair"></div>
     <div id="mzStamina"><i></i></div>
@@ -171,7 +171,7 @@
     <div class="hud tr">
       <div class="tools">
         <button id="steerMode" class="round sm" type="button" aria-label="Ganti joystick atau tombol">🕹️</button>
-        <button class="round sm" data-mic type="button">🎙️</button><button class="round sm" data-mute type="button">🔊</button>
+        <button class="round sm" data-tilt type="button" hidden>📱</button><button class="round sm" data-mic type="button">🎙️</button><button class="round sm" data-mute type="button">🔊</button>
         <button id="exitRace" data-exit class="round sm" type="button" aria-label="Keluar balapan">✕</button>
       </div>
       <ol id="board"></ol>
@@ -197,7 +197,7 @@
   </section>
   <section id="world3d" class="screen" hidden>
     <div id="w3View"></div>
-    <header><button id="w3Back" class="round sm" type="button" aria-label="Kembali ke beranda">✕</button><b id="w3Score" class="chip3d"></b><span class="grow"></span><b id="w3Fps" class="chip3d"></b><button id="w3Quality" class="chip3d" type="button" aria-label="Ganti tingkat grafis"></button><button class="round sm" data-mic type="button">🎙️</button><button class="round sm" data-mute type="button">🔊</button></header>
+    <header><button id="w3Back" class="round sm" type="button" aria-label="Kembali ke beranda">✕</button><b id="w3Score" class="chip3d"></b><span class="grow"></span><b id="w3Fps" class="chip3d"></b><button id="w3Quality" class="chip3d" type="button" aria-label="Ganti tingkat grafis"></button><button class="round sm" data-tilt type="button" hidden>📱</button><button class="round sm" data-mic type="button">🎙️</button><button class="round sm" data-mute type="button">🔊</button></header>
     <nav id="w3Modes" aria-label="Cara bermain"></nav>
     <p id="w3Tip"></p>
     <div id="w3Style" class="panel" hidden><div id="w3Rows" class="stylerows"></div><button id="w3Random" class="btn alt sm" type="button">Acak gaya</button></div>
@@ -208,7 +208,7 @@
     <div id="r3View"></div>
     <div class="hud tl"><div class="stat place"><small id="r3PlaceL">Posisi</small><b id="r3Place">-</b></div><div class="stat"><small id="r3LapL">Putaran</small><b id="r3Lap">-</b></div></div>
     <div class="hud tc"><b id="r3Time" class="timer">0:00</b><p id="r3Info"></p></div>
-    <div class="hud tr"><div class="tools"><button id="r3Assist" class="chip3d" type="button" aria-label="Ganti bantuan mengemudi"></button><button class="round sm" data-mic type="button">🎙️</button><button class="round sm" data-mute type="button">🔊</button><button class="round sm" data-exit type="button" aria-label="Keluar permainan">✕</button></div><ol id="r3Board" class="mini"></ol></div>
+    <div class="hud tr"><div class="tools"><button id="r3Assist" class="chip3d" type="button" aria-label="Ganti bantuan mengemudi"></button><button class="round sm" data-tilt type="button" hidden>📱</button><button class="round sm" data-mic type="button">🎙️</button><button class="round sm" data-mute type="button">🔊</button><button class="round sm" data-exit type="button" aria-label="Keluar permainan">✕</button></div><ol id="r3Board" class="mini"></ol></div>
     <div id="r3Aim" hidden aria-hidden="true"></div>
     <div id="r3Gauge" hidden><span id="r3GaugeL"></span><b><i id="r3GaugeB"></i></b></div>
     <div id="r3Dash"><canvas id="r3Map" width="220" height="160"></canvas><p><b id="r3Speed">0</b> km/jam</p></div>

@@ -20,7 +20,7 @@ const PLACES = {
   gurun: { sky: ["#4fb4ee", "#ffe3b8"], ground: ["#f3cd87", "#ecc07a"], road: "#84716f", plants: [["kaktus", 5], ["batu", 3], ["semak", 1], ["rumah", 1]], pal: { leaf: "#5cb87a", leaf2: "#8bbf62", stone: "#d59a6a", shirt: "#f7e2bd" } },
   salju: { sky: ["#7fb7ee", "#eef8ff"], ground: ["#f3f8ff", "#e2ecfa"], road: "#7787ab", plants: [["cemara", 6], ["boneka_salju", 1], ["batu", 1], ["rumah", 1]], pal: { leaf: "#dcebf7", leaf2: "#8fc3c9", stone: "#f3f8ff" } },
 };
-const LAYOUT = { buttons: [
+const LAYOUT = { tilt: "steer", buttons: [
   { id: "left", label: "Kiri", icon: "◀", keys: ["ArrowLeft", "KeyA"], side: "left", big: true }, { id: "brake", label: "Rem", icon: "✋", keys: ["ArrowDown", "KeyS", "Space"], side: "left" },
   { id: "turbo", label: "Turbo", icon: "🚀", keys: ["ArrowUp", "KeyW", "ShiftLeft"] }, { id: "right", label: "Kanan", icon: "▶", keys: ["ArrowRight", "KeyD"], big: true }] };
 const VIEWS = { atas: { text: "Kamera: atas", spec: { dist: 13, high: 17.5, look: 0, move: 15, fov: 50, yaw: 0 }, ahead: 6 }, belakang: { text: "Kamera: belakang", spec: { dist: 15.5, high: 7, look: 0.4, move: 15, fov: 52, yaw: 0 }, ahead: 7.5 } };
@@ -63,7 +63,7 @@ class RoadScene extends MatchScene {
   step(dt) {
     const { input, audio, cameras } = this.e, b = this.b, t = this.p.clock(), go = this.running && !this.finished; this.prev = { ...b }; this.time += dt; this.safe = Math.max(0, this.safe - dt); this.boost = Math.max(0, this.boost - dt); this.spin = Math.max(0, this.spin - dt * 0.9);
     if (input.take("turbo") && go && this.turbo > 0 && !this.boost) { this.turbo--; this.boost = ROAD.TURBO_S; audio.play("boost"); }
-    const S = carSpec(this.p.ride, this.p.level, b.z, !this.p.length), steer = (input.held("right") ? 1 : 0) - (input.held("left") ? 1 : 0); S.cruise *= this.pull; S.turbo *= this.pull; this.steer = go ? steer : 0; drive(b, { steer: this.steer, brake: input.held("brake"), turbo: this.boost > 0, go }, S, dt);
+    const S = carSpec(this.p.ride, this.p.level, b.z, !this.p.length), steer = input.steer(); S.cruise *= this.pull; S.turbo *= this.pull; this.steer = go ? steer : 0; drive(b, { steer: this.steer, brake: input.held("brake"), turbo: this.boost > 0, go }, S, dt);
     for (const o of this.live()) { const dx = b.x - o.s.x, dz = b.z - o.s.z; if (Math.abs(dx) < 1.55 && Math.abs(dz) < 3) { b.x += (Math.sign(dx) || (this.p.slot % 2 ? 1 : -1)) * Math.min(0.05, 1.55 - Math.abs(dx)); audio.play("tap", { gap: 500 }); } }
     if (!go) return; this.near = carsAt(this.p.seed, this.p.level, b.z - 9, b.z + 9, t); const hit = this.near.find((c) => touching(b, c)); if (hit && this.safe > 0) this.safe = Math.max(this.safe, 0.35);
     else if (hit) { bump(b, hit); this.safe = ROAD.SAFE; this.spin = 1; this.boost = 0; audio.play("hit"); cameras.shake(0.5); this.sparks.burst(b.x, 1, b.z + 1, 22); this.p.onHit(); if (this.finished) return; }

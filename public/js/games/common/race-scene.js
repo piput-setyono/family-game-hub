@@ -30,7 +30,7 @@ export class RaceScene extends MatchScene {
 
   step(dt) {
     const { input, audio, cameras } = this.e, b = this.b, t = this.track; this.prev = { x: b.x, y: b.y, z: b.z, a: b.a, pitch: b.pitch, lean: b.lean }; this.time += dt;
-    let inp = { steer: (input.held("right") ? 1 : 0) - (input.held("left") ? 1 : 0), gas: input.held("gas"), brake: input.held("brake") };
+    let inp = { steer: input.steer(), gas: input.held("gas"), brake: input.held("brake") };
     if (!this.running) inp = { steer: 0, gas: false, brake: false }; else if (this.finished) { inp = assistInput(t, b, { steer: 0, gas: false, brake: false }, "penuh"); if (b.v > 9) inp.gas = false; } else inp = assistInput(t, b, inp, this.assist);
     if (this.running && !this.finished && input.take("reset")) this.reset();
     const k = this.spec; k.top = this.top * onRoadFactor(t, this.q, k.rough) * this.pull; if (this.running && !this.finished) this.drive?.(inp, k, dt); this.boost = Math.max(0, this.boost - dt); inp.boost = this.boost > 0;

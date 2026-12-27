@@ -38,6 +38,10 @@ Cara kerja game 3D dijelaskan di [docs/GAME-3D.md](docs/GAME-3D.md).
 ![Juara Atletik 3D](docs/atletik.png)
 ![Taman 3D](docs/taman.png)
 
+## Menyetir dengan memiringkan HP
+
+Tekan ikon **📱** di layar permainan. Moto Rush, Super Kart, Jalan Raya, Kart Racing, dan Taman 3D: miringkan seperti setir. Sky Fighter: miring untuk berbelok, tarik ke badan untuk naik. Bola Hamster: miring ke arah tujuan. Motocross: mengatur moncong saat melayang. Maze Room: menoleh. Jago Bidik punya tombolnya sendiri. Pilihan diingat, tombol di layar tetap berfungsi, dan posisi HP saat mulai dianggap lurus.
+
 ## Obrolan suara
 
 Tekan **🎙️ Mengobrol dengan suara** di lobby, atau ikon mikrofon di layar permainan. Suara mengalir langsung antar perangkat (WebRTC, terenkripsi), hanya untuk anggota room, dan tidak direkam. Realtime Database hanya dipakai untuk saling menemukan. Tidak ada server perantara berbayar, jadi sebagian jaringan seluler atau kantor bisa menolak sambungan; pakai Wi-Fi bila itu terjadi. Alamat IP saling terlihat oleh perangkat di room yang sama, seperti panggilan langsung lainnya, jadi bagikan kode room hanya kepada orang yang dikenal.

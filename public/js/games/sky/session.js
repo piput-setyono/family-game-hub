@@ -14,7 +14,7 @@ import { RIDES, rideOf } from "../../shared/rides.js";
 import { SKY, aimAt, balloonAt, buildSky, droneAlive, droneAt, hitWorld, skySpawn, skySpec, stormAt } from "../../shared/sky.js";
 
 const FILES = [CHARACTER_FILE, RIDES.sky.file, "environment/taman.glb", "environment/langit.glb"];
-const LAYOUT = { stick: true, look: true, buttons: [{ id: "down", label: "Turun", icon: "⬇️", keys: ["KeyK", "KeyQ"] }, { id: "up", label: "Naik", icon: "⬆️", keys: ["KeyI", "KeyE"] }, { id: "boost", label: "Kencang", icon: "🚀", keys: ["ShiftLeft"] }, { id: "fire", label: "Tembak", icon: "🎯", keys: ["Space"], big: true }] };
+const LAYOUT = { tilt: "fly", stick: true, look: true, buttons: [{ id: "down", label: "Turun", icon: "⬇️", keys: ["KeyK", "KeyQ"] }, { id: "up", label: "Naik", icon: "⬆️", keys: ["KeyI", "KeyE"] }, { id: "boost", label: "Kencang", icon: "🚀", keys: ["ShiftLeft"] }, { id: "fire", label: "Tembak", icon: "🎯", keys: ["Space"], big: true }] };
 const SHOTS = 48;
 
 class SkyScene extends MatchScene {

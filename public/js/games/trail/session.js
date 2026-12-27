@@ -16,7 +16,7 @@ import { RIDES, rideOf } from "../../shared/rides.js";
 import { TRAIL, TRAIL_TRACKS, groundAt, newRider, stepTrail, trailCourse, trailSpec, trailStart, trailTrack } from "../../shared/trail.js";
 
 const STADIUM = "environment/stadion.glb", FILES = [CHARACTER_FILE, RIDES.trail.file, ...TRACK_FILES, STADIUM], AUTO = "fk.gas", TURN = Math.PI / 2 * 0.74;
-const LAYOUT = { buttons: [
+const LAYOUT = { tilt: "steer", buttons: [
   { id: "up", label: "Atas", icon: "▲", keys: ["ArrowUp", "KeyW"], side: "left", big: true }, { id: "down", label: "Bawah", icon: "▼", keys: ["ArrowDown", "KeyS"], side: "left", big: true },
   { id: "gas", label: "Gas", icon: "🔥", keys: ["ArrowRight", "KeyD"] }, { id: "turbo", label: "Turbo", icon: "🚀", keys: ["Space", "ShiftLeft"], big: true }] };
 const SAY = { hot: "🌡️ Mesin kepanasan!", fall: "Ups, jatuh!", perfect: "✨ Mendarat mulus!", cool: "❄️ Mesin dingin", mud: "Lumpur!" }, SOUND = { jump: "jump", land: "land", perfect: "boost", fall: "hit", hot: "slide", cool: "gem", mud: "slide", lane: "tap" };
@@ -48,7 +48,7 @@ class TrailScene extends MatchScene {
   begin() { if (!this.intro) return; this.intro = false; this.e.cameras.set("iso", { dist: 14.5, high: 7.2, look: 1.1, move: 10, fov: 44, yaw: this.yaw }); this.e.audio.engine(true); }
   step(dt) {
     const { input, audio, cameras } = this.e, b = this.b, go = this.running && !this.finished; this.prev = { s: b.s, d: b.d, y: b.y, pitch: b.pitch }; this.time += dt; this.spin = Math.max(0, this.spin - dt); const up = input.take("up"), down = input.take("down"), turbo = input.held("turbo");
-    stepTrail(b, { gas: this.running && (this.finished ? b.v < 6 : this.gasAuto || input.held("gas")), turbo: go && turbo, up: go && up, down: go && down, nose: (input.held("up") ? 1 : 0) - (input.held("down") ? 1 : 0) }, this.C, dt, this.spec, this.pull); this.sync();
+    stepTrail(b, { gas: this.running && (this.finished ? b.v < 6 : this.gasAuto || input.held("gas")), turbo: go && turbo, up: go && up, down: go && down, nose: (input.held("up") ? 1 : 0) - (input.held("down") ? 1 : 0) || -input.steer() }, this.C, dt, this.spec, this.pull); this.sync();
     if (go) for (const o of this.live()) { if (Math.hypot(o.s.x - b.x, o.s.z - b.z) > 1.7 || Math.abs(o.s.y - b.y) > 1) continue; const q = this.track.nearMain(o.s.x, o.s.z), ds = ((q.s - b.s) % this.track.length + this.track.length * 1.5) % this.track.length - this.track.length / 2; if (ds > 0 && Math.abs(q.d - b.d) < 0.9) { b.v = Math.min(b.v, Math.max(4, o.s.v - 0.5)); audio.play("tap", { gap: 600 }); } }
     for (const ev of b.ev) { if (SOUND[ev]) audio.play(SOUND[ev], { gap: 160 }); if (SAY[ev] && go) this.p.onEvent(SAY[ev], ev === "hot" ? 2200 : 900); if (ev === "fall") { this.spin = TRAIL.FALL_S; cameras.shake(0.4); } if (["land", "perfect", "fall"].includes(ev)) this.sparks.burst(b.x, b.y + 0.2, b.z, ev === "land" ? 7 : 16, ev === "perfect" ? ["#ffd23f", "#ffffff"] : ["#e0935a", "#ffd9a8"], 2.6); }
     if (!go) return; const ev = advance(this.track, this.pr, ((b.s % this.track.length) + this.track.length) % this.track.length); if (ev) this.p.onGate(ev);

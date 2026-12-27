@@ -1,10 +1,11 @@
 // Masukan pemain: joystick atau tombol kiri/kanan di layar sentuh, dan keyboard.
 import { TILT } from "./kart-art.js";
+import { tilt } from "../core/tilt.js";
 const KEYS = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowUp: "gas", KeyW: "gas", ArrowDown: "brake", KeyS: "brake", Space: "drift", ShiftLeft: "drift", ShiftRight: "drift" };
 
 export class Controls {
   constructor(root) {
-    this.root = root; this.keys = new Set(); this.touch = { left: 0, right: 0, gas: 0, brake: 0, drift: 0 };
+    tilt.use("steer"); this.root = root; this.keys = new Set(); this.touch = { left: 0, right: 0, gas: 0, brake: 0, drift: 0 };
     this.stick = null; this.abort = new AbortController(); this.enabled = true;
     const on = (el, type, fn) => el.addEventListener(type, fn, { signal: this.abort.signal, passive: false });
     on(window, "keydown", (e) => { if (KEYS[e.code] && this.enabled) { e.preventDefault(); this.keys.add(KEYS[e.code]); } });
@@ -43,8 +44,9 @@ export class Controls {
   read() {
     if (!this.enabled) return { steer: 0, target: null, gas: false, brake: false, drift: false };
     const on = (k) => this.keys.has(k) || !!this.touch[k];
-    return { steer: (on("right") ? 1 : 0) - (on("left") ? 1 : 0), target: this.stick, gas: on("gas"), brake: on("brake"), drift: on("drift") };
+    const own = (on("right") ? 1 : 0) - (on("left") ? 1 : 0);
+    return { steer: own || (tilt.active && this.stick === null ? tilt.x : 0), target: this.stick, gas: on("gas"), brake: on("brake"), drift: on("drift") };
   }
   reset() { this.keys.clear(); this.pointers.clear(); this.syncButtons(); this.stick = null; this.knob.style.transform = ""; }
-  destroy() { this.reset(); this.abort.abort(); }
+  destroy() { tilt.use(null); this.reset(); this.abort.abort(); }
 }

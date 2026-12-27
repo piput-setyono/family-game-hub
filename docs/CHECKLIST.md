@@ -87,3 +87,9 @@
 - [x] Suara sampai antar 3 browser di lobby dan selama permainan; ditutup saat keluar room (E2E, mikrofon tiruan)
 - [x] Keempat game dimainkan 2-3 pemain sampai hasil di semua mode (E2E); lintasan bisa diselesaikan dan karambol bisa dihabiskan (uji unit)
 - [ ] Belum diuji: mikrofon dan gyroscope di HP dan iPad sungguhan, sambungan suara lewat jaringan seluler
+
+## Menyetir dengan memiringkan HP
+
+- [x] Arah benar di empat posisi layar dan beberapa kerebahan (uji unit)
+- [x] Delapan game berbelok mengikuti sensor tiruan; pilihan diingat antar game (E2E)
+- [ ] Belum diuji: sensor dan izin gerak di HP dan iPad sungguhan

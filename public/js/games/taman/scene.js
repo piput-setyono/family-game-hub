@@ -13,8 +13,8 @@ export const FILES = [CHARACTER_FILE, "vehicles/motor.glb", "aircraft/pesawat.gl
 const JUMP = { id: "jump", label: "Lompat", icon: "⬆️", keys: ["Space"], big: true };
 export const MODES = {
   jalan:   { name: "Jalan", icon: "🚶", camera: "follow", tip: "Kumpulkan bintang. Lompat dan meluncur!", layout: { stick: true, look: true, buttons: [{ id: "slide", label: "Luncur", icon: "🛝", keys: ["ShiftLeft", "KeyK"] }, JUMP] } },
-  motor:   { name: "Motor", icon: "🏍️", camera: "chase", tip: "Ikuti jalan, lompati papan miring!", layout: { look: true, buttons: [{ id: "left", label: "Kiri", icon: "◀", keys: ["ArrowLeft", "KeyA"], side: "left", big: true }, { id: "right", label: "Kanan", icon: "▶", keys: ["ArrowRight", "KeyD"], side: "left", big: true }, { id: "brake", label: "Rem", icon: "✋", keys: ["ArrowDown", "KeyS"] }, { id: "gas", label: "Gas", icon: "🔥", keys: ["ArrowUp", "KeyW"], big: true }] } },
-  pesawat: { name: "Pesawat", icon: "✈️", camera: "follow", over: { dist: 8.5, high: 2.4, look: 0.5, ahead: 5, turn: 4.5, fov: 62, speedFov: 0.35 }, tip: "Terbang melewati cincin emas!", layout: { stick: true, look: true, buttons: [{ id: "down", label: "Turun", icon: "⬇️", keys: ["KeyK"] }, { id: "up", label: "Naik", icon: "⬆️", keys: ["KeyI"] }, { id: "boost", label: "Kencang", icon: "🚀", keys: ["Space"], big: true }] } },
+  motor:   { name: "Motor", icon: "🏍️", camera: "chase", tip: "Ikuti jalan, lompati papan miring!", layout: { tilt: "steer", look: true, buttons: [{ id: "left", label: "Kiri", icon: "◀", keys: ["ArrowLeft", "KeyA"], side: "left", big: true }, { id: "right", label: "Kanan", icon: "▶", keys: ["ArrowRight", "KeyD"], side: "left", big: true }, { id: "brake", label: "Rem", icon: "✋", keys: ["ArrowDown", "KeyS"] }, { id: "gas", label: "Gas", icon: "🔥", keys: ["ArrowUp", "KeyW"], big: true }] } },
+  pesawat: { name: "Pesawat", icon: "✈️", camera: "follow", over: { dist: 8.5, high: 2.4, look: 0.5, ahead: 5, turn: 4.5, fov: 62, speedFov: 0.35 }, tip: "Terbang melewati cincin emas!", layout: { tilt: "fly", stick: true, look: true, buttons: [{ id: "down", label: "Turun", icon: "⬇️", keys: ["KeyK"] }, { id: "up", label: "Naik", icon: "⬆️", keys: ["KeyI"] }, { id: "boost", label: "Kencang", icon: "🚀", keys: ["Space"], big: true }] } },
   arena:   { name: "Arena", icon: "⭐", camera: "iso", tip: "Kamera dari atas. Magnet menarik bintang di dekatmu.", layout: { stick: true, buttons: [{ id: "magnet", label: "Magnet", icon: "🧲", keys: ["KeyE", "KeyK"] }, JUMP] } },
   gaya:    { name: "Gaya", icon: "👕", camera: "orbit", tip: "Atur gaya karaktermu.", layout: {} },
 };
@@ -80,7 +80,7 @@ export class ParkScene {
   step(dt) {
     const { input, cameras, audio } = this.e, b = this.b; this.prev = { x: b.x, y: b.y, z: b.z, a: b.a, pitch: b.pitch ?? 0, lean: b.lean ?? b.bank ?? 0 }; this.world.step(dt); this.time += dt;
     const mv = input.move();
-    if (this.mode === "motor") stepVehicle(b, { steer: (input.held("right") ? 1 : 0) - (input.held("left") ? 1 : 0) + mv.x, gas: input.held("gas"), brake: input.held("brake") }, this.world, dt);
+    if (this.mode === "motor") stepVehicle(b, { steer: input.steer() + mv.x, gas: input.held("gas"), brake: input.held("brake") }, this.world, dt);
     else if (this.mode === "pesawat") stepFlyer(b, { x: mv.x, y: Math.max(-1, Math.min(1, mv.y + (input.held("up") ? 1 : 0) - (input.held("down") ? 1 : 0))), boost: input.held("boost") }, this.world, dt);
     else {
       const w = this.mode === "gaya" ? { x: 0, z: 0 } : cameras.toWorld(mv.x, mv.y); stepRunner(b, { x: w.x, z: w.z, jump: input.take("jump"), slide: input.take("slide") }, this.world, dt);
