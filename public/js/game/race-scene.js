@@ -23,6 +23,8 @@ export function createRace(parent, deps) {
     scale: { mode: Phaser.Scale.NONE, zoom: 1 / dpr }, render: { antialias: true, powerPreference: "high-performance" },
     input: { mouse: false, touch: false, keyboard: false }, scene,
   });
+  // Layar hemat daya: bila pembaruan layar terhenti, timer meneruskan permainan.
+  let seen = performance.now(); game.events.on("step", () => { seen = performance.now(); }); const timer = setInterval(() => { if (game.isRunning && !document.hidden && performance.now() - seen > 90) game.loop.step(performance.now()); }, 33); game.events.once("destroy", () => clearInterval(timer));
   const ro = new ResizeObserver(() => { const n = size(); if (game.isBooted && (n.w !== game.scale.width || n.h !== game.scale.height)) game.scale.resize(n.w, n.h); });
   ro.observe(parent);
   return { scene, destroy() { ro.disconnect(); game.destroy(true); } };

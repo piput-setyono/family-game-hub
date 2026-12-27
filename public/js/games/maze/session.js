@@ -25,7 +25,7 @@ export class MazeSession {
     this.controls = new MazeControls($("maze"), { use: () => this.interact(), item: (i) => this.useItem(i), map: () => this.toggleMap(), locked: (on) => { $("mzStart").hidden = on || coarse || !!this.mine?.out; } });
     this.offPos = room.onPositions((all) => this.onPositions(all));
     this.onResize = () => this.world.resize(); addEventListener("resize", this.onResize);
-    audio.startMusic(); this.update(); this.last = performance.now(); this.loop = this.loop.bind(this); requestAnimationFrame(this.loop);
+    audio.startMusic(); this.update(); this.last = performance.now(); this.loop = this.loop.bind(this); requestAnimationFrame(this.loop); this.timer = setInterval(() => { if (this.alive && !document.hidden && performance.now() - this.last > 90) this.tick(); }, 33); // layar hemat daya
   }
   // Kanvas baru tiap ronde: konteks WebGL lama tidak bisa dipakai lagi setelah dibuang.
   fresh() { const old = $("mazeView"), c = old.cloneNode(false); old.replaceWith(c); return c; }
@@ -82,8 +82,9 @@ export class MazeSession {
   }
   toggleMap() { $("mzMap").hidden = !$("mzMap").hidden; }
 
-  loop(ts) {
-    if (!this.alive) return; requestAnimationFrame(this.loop);
+  loop() { if (!this.alive) return; requestAnimationFrame(this.loop); this.tick(); }
+  tick() {
+    const ts = performance.now();
     const dt = Math.min(0.1, Math.max(0.001, (ts - this.last) / 1000)); this.last = ts;
     const now = serverNow(), { me, maze, race } = this, fx = this.fx(), doors = this.doorState();
     this.running = now >= race.startAt && now < race.endAt && !this.mine?.out;
@@ -136,5 +137,5 @@ export class MazeSession {
     if (vis(maze.exit)) { const e = maze.exitPoint; dot(e.x, e.z, 11, "#5dffc0"); }
     c.save(); c.translate(me.x * k, me.z * k); c.rotate(me.a); c.beginPath(); c.moveTo(15, 0); c.lineTo(-9, -9); c.lineTo(-9, 9); c.fillStyle = "#fff"; c.fill(); c.restore();
   }
-  destroy() { this.alive = false; this.offPos?.(); removeEventListener("resize", this.onResize); this.controls.destroy(); this.world.destroy(); audio.stopRaceAudio(); $("mzMsg").replaceChildren(); $("mazeFx").className = ""; }
+  destroy() { this.alive = false; clearInterval(this.timer); this.offPos?.(); removeEventListener("resize", this.onResize); this.controls.destroy(); this.world.destroy(); audio.stopRaceAudio(); $("mzMsg").replaceChildren(); $("mazeFx").className = ""; }
 }
