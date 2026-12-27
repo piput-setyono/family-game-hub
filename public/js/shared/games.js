@@ -10,6 +10,8 @@ export const GAMES = {
   runner: { name: "Crazy Runner", tag: "Lomba lari penuh rintangan", min: 1, max: 8, d3: true },
   arena: { name: "Hero Arena", tag: "Rebutan bintang di arena", min: 1, max: 8, d3: true },
   traffic: { name: "Jalan Raya", tag: "Menyalip di jalan dua arah", min: 1, max: 6, d3: true },
+  trail: { name: "Motocross", tag: "Balap tanah penuh gundukan", min: 1, max: 6, d3: true },
+  atletik: { name: "Juara Atletik", tag: "Lari, lompat, dan lempar", min: 1, max: 6, d3: true },
 };
 export const GAME_IDS = Object.keys(GAMES);
 
@@ -44,11 +46,11 @@ export const OPTIONS = {
     clock: pick("Waktu", "jam", { jam: "Dicatat", santai: "Santai, tanpa jam" }),
   },
   moto: {
-    track: pick("Trek", "hijau", { hijau: "Pulau Hijau", gurun: "Gurun Jingga", permen: "Bukit Permen" }),
+    track: pick("Trek", "hijau", { kilat: "Oval Kilat (pendek)", hijau: "Pulau Hijau (sedang)", gurun: "Gurun Jingga (sedang)", permen: "Bukit Permen (sedang)", salju: "Lereng Salju (panjang)", jamur: "Hutan Jamur (terpanjang)" }),
     laps: num("Putaran", 2, [1, "1 putaran"], [2, "2 putaran"], [3, "3 putaran"], [5, "5 putaran"]),
   },
   superkart: {
-    track: pick("Trek", "jamur", { jamur: "Kebun Jamur", salju: "Lembah Salju", pantai: "Pantai Pelangi" }),
+    track: pick("Trek", "jamur", { kilat: "Oval Permen (pendek)", jamur: "Kebun Jamur (sedang)", salju: "Lembah Salju (sedang)", pantai: "Pantai Pelangi (sedang)", gurun: "Gurun Berliku (panjang)", hutan: "Keliling Hutan (terpanjang)" }),
     laps: num("Putaran", 2, [1, "1 putaran"], [2, "2 putaran"], [3, "3 putaran"], [5, "5 putaran"]),
   },
   sky: {
@@ -67,8 +69,17 @@ export const OPTIONS = {
     mode: pick("Mode", "lomba", { lomba: "Lomba sampai finis", jarak: "Kejar jarak, 3 nyawa" }),
     level: pick("Kesulitan", "mudah", { mudah: level.easy, sedang: level.medium, sulit: level.hard }),
     place: pick("Tempat", "desa", { desa: "Desa Hijau", gurun: "Gurun", salju: "Lembah Salju" }),
-    length: num("Jarak", 1000, [1000, "1 km"], [2000, "2 km"], [3000, "3 km"]),
+    length: num("Jarak", 1000, [500, "500 m"], [1000, "1 km"], [2000, "2 km"], [3000, "3 km"], [5000, "5 km"]),
     minutes: num("Waktu", 2, [2, "2 menit"], [3, "3 menit"]),
+  },
+  trail: {
+    track: pick("Sirkuit", "stadion", { stadion: "Stadion Oval", gurun: "Gurun Berliku", pantai: "Pantai Ombak", salju: "Puncak Salju", maraton: "Maraton Rimba" }),
+    level: pick("Rintangan", "mudah", { mudah: level.easy, sedang: level.medium, sulit: level.hard }),
+    laps: num("Putaran", 2, [1, "1 putaran"], [2, "2 putaran"], [3, "3 putaran"], [5, "5 putaran"]),
+  },
+  atletik: {
+    event: pick("Cabang", "panca", { panca: "Pancalomba", lari: "Lari 100 m", gawang: "Lari gawang", jauh: "Lompat jauh", jangkit: "Lompat jangkit", lembing: "Lempar lembing" }),
+    level: pick("Kesulitan", "mudah", { mudah: level.easy, sedang: level.medium, sulit: level.hard }),
   },
 };
 

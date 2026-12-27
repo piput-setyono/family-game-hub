@@ -1,5 +1,5 @@
 // Super Kart Battle: trek dengan jalan pintas, drift, item, dan rintangan bergerak (murni).
-import { Track3D } from "./track3d.js";
+import { Track3D, loop } from "./track3d.js";
 import { rideOf } from "./rides.js";
 
 export const KART3 = { top: 19, accel: 12, brake: 26, reverse: 5, drag: 0.5, turn: 2.5, grip: 8, radius: 0.7 };
@@ -7,6 +7,9 @@ export const KART_TRACKS = {
   jamur:  { theme: "jamur", half: 5.2, edge: 4, hills: 1, ramps: 1, boosts: 3, pts: [[0, 0, 0], [46, 0, 0], [88, 6, 2], [112, 36, 4], [100, 72, 5], [64, 86, 5], [40, 66, 3], [12, 60, 2], [-14, 84, 3], [-50, 92, 4], [-82, 70, 3], [-86, 34, 1], [-56, 6, 0]], cuts: [{ at: [[112, 36], [40, 66]], via: [[78, 48]] }] },
   salju:  { theme: "salju", half: 5.2, edge: 4, hills: 1.6, ramps: 2, boosts: 3, pts: [[0, 0, 2], [44, -6, 2], [84, -26, 4], [122, -10, 7], [124, 30, 9], [92, 52, 8], [60, 40, 6], [34, 56, 5], [40, 92, 6], [10, 118, 8], [-28, 104, 7], [-36, 66, 4], [-72, 60, 3], [-96, 30, 3], [-66, 4, 2]], cuts: [{ at: [[84, -26], [92, 52]], via: [[97, 13]] }] },
   pantai: { theme: "pantai", half: 5.2, edge: 4, hills: 0.7, ramps: 2, boosts: 4, pts: [[0, 0, 0], [50, 4, 0], [92, -10, 1], [118, 20, 3], [96, 54, 4], [52, 50, 3], [30, 78, 2], [58, 108, 2], [30, 132, 3], [-10, 118, 2], [-20, 78, 1], [-58, 64, 1], [-88, 84, 2], [-112, 52, 2], [-84, 18, 1], [-44, -2, 0]], cuts: [{ at: [[-44, 69], [-70, 13]], via: [[-73, 46]] }] },
+  kilat:  { theme: "permen", half: 5.2, edge: 4, hills: 0.8, ramps: 1, boosts: 2, pts: loop(48, 0, 0, 12, 1.45, 4), cuts: [] },
+  gurun:  { theme: "gurun", half: 5.2, edge: 4, hills: 1.3, ramps: 3, boosts: 4, pts: loop(130, 4, 0.17, 24, 1.1, 8), cuts: [] },
+  hutan:  { theme: "hijau", half: 5.2, edge: 4, hills: 1.4, ramps: 3, boosts: 5, pts: loop(178, 3, 0.2, 24, 1.12, 10), cuts: [] },
 };
 const cache = {};
 export function kartTrack(id) {

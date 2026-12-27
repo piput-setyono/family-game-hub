@@ -13,7 +13,9 @@ export const THEMES = {
   pantai: { sky: ["#43b4f0", "#d9f6ff"], ground: ["#ffe3a6", "#fbdb99"], road: "#e79a6b", curb: ["#ffffff", "#2fb9e6"], ramp: "#3ecf7a", dirt: "#f3c97c", light: [0xfffaf0, 0xe2cd9c], plants: [["palem", 110], ["payung", 46], ["batu", 30], ["semak", 40]], pal: { stone: "#d6b58c", pink: "#ff6f5e" } },
   permen: { sky: ["#8f8bf5", "#ffd3ec"], ground: ["#ffc4e0", "#fbb6d8"], road: "#7a6bb5", curb: ["#ffffff", "#36c6d9"], ramp: "#ffd23f", light: [0xfff2fb, 0xe6a9d0], plants: [["permen", 110], ["pohon", 60], ["jamur", 60], ["bunga", 50]], pal: { leaf: "#7be0d0", leaf2: "#a9f0dc", wood: "#c98adf", pink: "#ff6fa8", stone: "#c9b6f2" } },
 };
-export const TRACK_FILES = ["environment/taman.glb", "environment/lintasan.glb"];
+// Lintasan tanah Motocross: tema yang sama dengan warna jalan tanah.
+for (const [id, from, road, curb] of [["tanah_hijau", "hijau", "#e0935a", "#ffd9a8"], ["tanah_gurun", "gurun", "#c96f45", "#ffe0b0"], ["tanah_pantai", "pantai", "#d98a55", "#2fb9e6"], ["tanah_salju", "salju", "#b98a78", "#8fc3f2"]]) THEMES[id] = { ...THEMES[from], road, curb: ["#ffffff", curb] };
+export const TRACK_FILES = ["environment/taman.glb", "environment/lintasan.glb", "environment/kart.glb"];
 
 export class TrackWorld {
   constructor(root, track, themeId, gltf, gates, spec) {
@@ -44,7 +46,7 @@ export class TrackWorld {
   }
   plant(geo, put) {
     const { track } = this, inCut = (p, m) => { const c = track.nearCut(p.x, p.z); return !!c && Math.abs(c.d) < c.limit + m; }, rnd = mulberry32(777), used = []; this.plants = [];
-    for (const [kind, n] of this.theme.plants) { const items = []; for (let i = 0, t = 0; i < n && t < n * 30; t++) { const s = rnd() * track.length, side = rnd() < 0.5 ? 1 : -1, d = side * (track.limit + 2.5 + rnd() ** 1.5 * 26), p = track.at(s, d), q = track.near(p.x, p.z); if (Math.abs(track.nearMain(p.x, p.z).d) < track.limit + 2 || inCut(p, 2) || used.some((u) => Math.hypot(u.x - p.x, u.z - p.z) < 3)) continue; const it = { x: p.x, y: track.height(p.x, p.z), z: p.z, a: rnd() * 6.283, s: ({ pohon: 1.25, cemara: 1.35, kaktus: 1.1, permen: 1.3, batu: 1.4, jamur: 2.2, semak: 1.3, bunga: 1.6, palem: 1.5, payung: 1.3, boneka_salju: 1.2 }[kind] ?? 1) * ((this.theme.big?.[kind] ?? 1) > 1 ? 0.6 + rnd() * 0.6 : 1) * (this.theme.big?.[kind] ? this.theme.big[kind] / 2.2 : 1) * (0.8 + rnd() * 0.5) }; used.push(it); items.push(it); i++; } if (items.length) this.plants.push(put(instances(geo(kind), this.mat, items, { cast: true }))); }
+    for (const [kind, n] of this.theme.plants) { const items = []; for (let i = 0, t = 0; i < n && t < n * 30; t++) { const s = rnd() * track.length, side = rnd() < 0.5 ? 1 : -1, d = side * (track.limit + 2.5 + rnd() ** 1.5 * 26), p = track.at(s, d), q = track.near(p.x, p.z); const nd = track.nearMain(p.x, p.z).d; if (Math.abs(nd) < track.limit + 2 || (track.clear && nd < 0 && nd > -track.clear) || inCut(p, 2) || used.some((u) => Math.hypot(u.x - p.x, u.z - p.z) < 3)) continue; const it = { x: p.x, y: track.height(p.x, p.z), z: p.z, a: rnd() * 6.283, s: ({ pohon: 1.25, cemara: 1.35, kaktus: 1.1, permen: 1.3, batu: 1.4, jamur: 2.2, semak: 1.3, bunga: 1.6, palem: 1.5, payung: 1.3, boneka_salju: 1.2 }[kind] ?? 1) * ((this.theme.big?.[kind] ?? 1) > 1 ? 0.6 + rnd() * 0.6 : 1) * (this.theme.big?.[kind] ? this.theme.big[kind] / 2.2 : 1) * (0.8 + rnd() * 0.5) }; used.push(it); items.push(it); i++; } if (items.length) this.plants.push(put(instances(geo(kind), this.mat, items, { cast: true }))); }
     this.used = used;
   }
   /** Menghitung ulang jalan dan tanah sesuai tingkat grafis. */

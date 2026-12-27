@@ -49,7 +49,7 @@ export function unpack(p) { const about = p.y / KY, n0 = Math.floor((about + 360
 export const roadStart = (slotNo) => ({ x: LANES[slotNo % 2 ? 0 : 1], y: 0, z: 2 - Math.floor(slotNo / 2) * 5, a: 0 });
 
 export const trafficRules = {
-  setup: (active, options) => { const scores = {}, p3 = {}, race = options.mode === "lomba"; active.forEach(([id], i) => { scores[id] = { score: 0, slot: i, far: 0, coins: 0, ...(race ? {} : { hp: ROAD.HP }) }; p3[id] = pack(roadStart(i)); }); return { scores, p3, lasts: race ? ROAD.MAX_MS : options.minutes * 60000 }; },
+  setup: (active, options) => { const scores = {}, p3 = {}, race = options.mode === "lomba"; active.forEach(([id], i) => { scores[id] = { score: 0, slot: i, far: 0, coins: 0, ...(race ? {} : { hp: ROAD.HP }) }; p3[id] = pack(roadStart(i)); }); return { scores, p3, lasts: race ? Math.max(ROAD.MAX_MS, options.length * 125) : options.minutes * 60000 }; },
   over: ({ live, race, options }, now, active) => {
     const list = Object.entries(live.scores); if (options.mode === "lomba") { const fins = list.map(([, s]) => s.fin).filter(Boolean); if (list.every(([id, s]) => s.fin || !active(id))) return fins.length ? now >= Math.max(...fins) + 4000 : now > race.startAt + 15000; return now >= Math.min(race.endAt, fins.length ? Math.min(...fins) + ROAD.LATE_MS : Infinity); }
     if (now >= race.endAt + 1200) return true; const last = Math.max(0, ...list.map(([, s]) => s.out ?? 0)); return now > race.startAt + 3000 && list.every(([id, s]) => s.out || !active(id)) && now > last + 2600;

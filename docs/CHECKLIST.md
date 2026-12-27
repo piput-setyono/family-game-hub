@@ -74,3 +74,10 @@
 - [x] Ketiga tingkat bisa diselesaikan di sisi sendiri; menghindar selalu lebih cepat daripada menerobos (uji unit)
 - [x] Berjalan juga dengan aturan database sebelumnya, hanya rekor waktunya tidak tersimpan (E2E)
 - [ ] Belum diuji: HP dan tablet fisik, room 6 pemain
+
+## Motocross 3D, Juara Atletik 3D, dan sirkuit tambahan
+
+- [x] Lima sirkuit Motocross di tiga tingkat rintangan selalu bisa diselesaikan; turbo terus-menerus membuat mesin mogok (uji unit dan E2E)
+- [x] Lima cabang atletik dimainkan 3 pemain sampai hasil Pancalomba (E2E)
+- [x] Enam sirkuit Moto Rush dan enam sirkuit Super Kart rapi dan bisa diselesaikan (uji unit)
+- [ ] Belum diuji: HP dan tablet fisik, room 6 pemain

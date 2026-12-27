@@ -35,6 +35,16 @@ const GUIDES = {
     { i: ["⬆️", "⬇️"], t: "Dua arah", d: "Dua jalur kiri searah denganmu. Di dua jalur kanan, kendaraan datang dari depan!" },
     { i: ["🪙", "🚀"], t: "Turbo", d: "Sepuluh koin memberi satu turbo. Tekan Turbo untuk melesat." },
     { i: ["💥", "🏁"], t: "Menang", d: "Kalau menabrak, mobil jadi lambat. Finis duluan atau melaju paling jauh!" }],
+  trail: [
+    { i: ["▲", "▼"], t: "Pindah jalur", d: "Motor jalan sendiri. Tekan Atas atau Bawah untuk pindah jalur." },
+    { i: ["🚀", "🌡️"], t: "Turbo", d: "Tahan Turbo untuk melesat. Jangan sampai mesin kepanasan!" },
+    { i: ["🟫", "❄️"], t: "Lumpur dan pendingin", d: "Hindari lumpur cokelat. Lewati garis biru untuk mendinginkan mesin." },
+    { i: ["⛰️", "🏍️"], t: "Lompat", d: "Saat melayang, Atas dan Bawah mengatur moncong. Mendarat rata supaya tidak jatuh." }],
+  atletik: [
+    { i: ["👟", "👟"], t: "Lari", d: "Ketuk dua tombol Lari bergantian secepat mungkin." },
+    { i: ["⬆️", "📐"], t: "Lompat jauh dan lembing", d: "Tahan tombol sebelum garis, lalu lepas saat sudutnya 45 derajat." },
+    { i: ["🦘"], t: "Lompat jangkit", d: "Tekan Lompat lagi setiap kaki menyentuh tanah." },
+    { i: ["🏅"], t: "Nilai", d: "Hasil terbaikmu di tiap cabang dijumlahkan. Nilai tertinggi juara!" }],
   arena: [
     { i: ["🕹️", "⬆️"], t: "Bergerak", d: "Joystick untuk berlari, Lompat untuk naik." },
     { i: ["⭐", "🌟"], t: "Bintang", d: "Rebut bintang. Bintang besar nilainya tiga kali." },

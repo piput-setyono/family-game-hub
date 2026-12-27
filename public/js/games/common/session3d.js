@@ -15,7 +15,7 @@ export const colorOf = (sc) => (sc?.team !== undefined ? TEAM_COLORS[sc.team] : 
 export class Session3D {
   constructor(room) {
     const { data } = room; this.room = room; this.round = data.meta.round; this.race = data.race; this.opt = data.options; this.alive = true; this.tracks = {}; this.wait = null; this.pend = null;
-    show("race3d"); $("race3d").dataset.game = data.meta.game; $("r3Load").hidden = false; $("r3Bar").style.transform = "scaleX(0)"; $("r3Error").hidden = true; $("r3Msg").replaceChildren(); $("r3Assist").hidden = $("r3Map").hidden = $("r3Dash").hidden = true; $("r3Info").textContent = "";
+    show("race3d"); $("race3d").dataset.game = data.meta.game; $("r3Load").hidden = false; $("r3Bar").style.transform = "scaleX(0)"; $("r3Error").hidden = true; $("r3Msg").replaceChildren(); $("r3Assist").hidden = $("r3Map").hidden = $("r3Dash").hidden = $("r3Gauge").hidden = true; $("r3Gauge").className = ""; $("r3Info").textContent = "";
     $("r3Retry").onclick = () => this.open();
   }
   /** Dipanggil anak kelas setelah siap. */

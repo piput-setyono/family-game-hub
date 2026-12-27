@@ -20,6 +20,11 @@ export const RIDES = {
     { name: "Balap", tag: "Paling kencang", part: "tipe_balap", accel: 1, top: 1.04, turn: 0.94 },
     { name: "Jip", tag: "Paling lincah", part: "tipe_jip", accel: 1, top: 0.98, turn: 1.12 },
   ] },
+  trail: { file: "vehicles/motor.glb", title: "Pilih motormu", items: [
+    { name: "Trail", tag: "Mesin cepat dingin", part: "tipe_trail", accel: 1, top: 0.99, cool: 1.25 },
+    { name: "Sport", tag: "Paling kencang", part: "tipe_sport", accel: 0.95, top: 1.03, cool: 0.9 },
+    { name: "Klasik", tag: "Cepat berangkat", part: "tipe_klasik", accel: 1.25, top: 1, cool: 1 },
+  ] },
   arena: { title: "Pilih kemampuanmu", items: [
     { name: "Kilat", tag: "Melesat dan menabrak", part: "kilat", icon: "⚡", cool: 4 },
     { name: "Magnet", tag: "Menarik bintang", part: "magnet", icon: "🧲", cool: 9 },

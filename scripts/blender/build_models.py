@@ -550,4 +550,27 @@ def traffic():
     export("environment/jalan.glb")
 
 
-character(); moto(); plane(); environment(); racing(); kart(); props(); traffic()
+def stadium():
+    """Juara Atletik 3D: tribun, penonton, gawang, lembing, dan lampu."""
+    reset(); g = Geo()
+    for i in range(5): g.box((0, i * 1.15, 0.35 + i * 0.35), (10, 1.15, 0.7 + i * 0.7), STONE, None, 0.03); g.box((0, i * 1.15 + 0.2, 0.78 + i * 0.7), (9.8, 0.5, 0.14), SHIRT if i % 2 else ACCENT, None, 0.03)
+    g.box((0, -0.72, 0.65), (10, 0.14, 1.3), WHITE, None, 0.03); g.box((0, 5.6, 2.6), (10, 0.2, 5.2), PANTS, None, 0.03)
+    for x in (-4.6, 4.6): g.tube([(x, 5.3, 0), (x, 5.3, 6.4)], [0.12, 0.1], WHITE, None, 8)
+    g.box((0, 2.9, 6.5), (10, 6.4, 0.18), WHITE, None, 0.05, Matrix.Rotation(rad(-7), 3, "X")); g.object("tribun")
+    g = Geo().ball((0, 0, 0.34), (0.24, 0.18, 0.34), SHIRT, None, 9, 6).ball((0, 0, 0.8), (0.2, 0.19, 0.2), SKIN, None, 9, 7).shell((0, 0.01, 0.82), (0.22, 0.21, 0.21), lambda a: rad(82), HAIR, None, 10, 4)
+    for s in (1, -1): g.tube([(s * 0.2, 0, 0.5), (s * 0.38, -0.04, 0.86)], [0.06, 0.05], SKIN, None, 6)
+    g.object("penonton")
+    g = Geo()
+    for s in (1, -1): g.tube([(s * 0.72, 0, 0), (s * 0.72, 0, 0.84)], [0.035, 0.035], METAL, None, 7); g.box((s * 0.72, -0.24, 0.04), (0.08, 0.6, 0.08), METAL, None, 0.02)
+    g.box((0, 0, 0.8), (1.6, 0.06, 0.18), WHITE, None, 0.02)
+    for x in (-0.55, 0, 0.55): g.box((x, -0.005, 0.8), (0.26, 0.07, 0.182), PINK, None, 0)
+    g.object("gawang")
+    g = Geo().tube([(0, 1.1, 0), (0, 0.9, 0), (0, -0.9, 0), (0, -1.25, 0)], [0.015, 0.032, 0.032, 0.004], ACCENT, None, 8); g.tube([(0, 0.2, 0), (0, -0.2, 0)], [0.046, 0.046], PINK, None, 8); g.object("lembing")
+    g = Geo().tube([(0, 0, 0), (0, 0, 9)], [0.2, 0.13], METAL, None, 8); g.box((0, 0, 9.4), (2.4, 0.3, 1.3), DARK, None, 0.05)
+    for x in (-0.8, 0, 0.8):
+        for z in (9.1, 9.7): g.ball((x, -0.17, z), (0.26, 0.08, 0.22), GOLD, None, 9, 5)
+    g.object("lampu")
+    export("environment/stadion.glb")
+
+
+character(); moto(); plane(); environment(); racing(); kart(); props(); traffic(); stadium()

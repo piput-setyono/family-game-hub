@@ -18,7 +18,7 @@ export async function openBoard(game = tab) {
       el("small", { textContent: `${r.wins} menang · ${r.games} main${r.best !== null ? ` · skor terbaik ${r.best}` : ""}` }), el("strong", { textContent: r.points }))));
     if (OPTIONS[game]?.track || game === "runner" || game === "traffic") {
       const { records } = await call("getRecords", { game }); if (tab !== game) return; const opt = OPTIONS[game];
-      $("recordList").replaceChildren(...Object.entries(records).filter(([k]) => (opt.track ?? opt.level).choices[k.split("-")[0]]).map(([k, r]) => { const [t, n] = k.split("-"); return el("li", {}, el("b", { textContent: `Rekor ${(opt.track ?? opt.level).choices[t]}${n ? `, ${game === "traffic" ? `${n / 1000} km` : `${n} putaran`}` : ""}` }), el("small", { textContent: r.names }), el("strong", { textContent: clockText(r.ms, true) })); }));
+      $("recordList").replaceChildren(...Object.entries(records).filter(([k]) => (opt.track ?? opt.level).choices[k.split("-")[0]]).map(([k, r]) => { const [t, n, lv] = k.split("-"); return el("li", {}, el("b", { textContent: `Rekor ${(opt.track ?? opt.level).choices[t]}${n ? `, ${game === "traffic" ? `${n / 1000} km` : `${n} putaran`}` : ""}${lv ? `, ${lv}` : ""}` }), el("small", { textContent: r.names }), el("strong", { textContent: clockText(r.ms, true) })); }));
     }
     if (game === "naga") {
       const { records } = await call("getRecords", {}); if (tab !== game) return;

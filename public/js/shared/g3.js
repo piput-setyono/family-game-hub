@@ -5,5 +5,7 @@ import { skyRules } from "./sky.js";
 import { runnerRules } from "./runner.js";
 import { arenaRules } from "./arena.js";
 import { trafficRules } from "./traffic.js";
+import { trailTrack } from "./trail.js";
+import { atletikRules } from "./atletik.js";
 
-export const G3 = { moto: raceRules(motoTrack), superkart: raceRules(kartTrack), sky: skyRules, runner: runnerRules, arena: arenaRules, traffic: trafficRules };
+export const G3 = { moto: raceRules(motoTrack), superkart: raceRules(kartTrack), sky: skyRules, runner: runnerRules, arena: arenaRules, traffic: trafficRules, trail: raceRules(trailTrack, (o) => `${o.track}-${o.laps}-${o.level}`), atletik: atletikRules };

@@ -27,7 +27,7 @@ export async function playMoto({ P, N, on, step, shot, sleep, ready, assert, min
   await Promise.all(P.map((p) => on(p, "results", 120000))); const res = await Promise.all(P.map((p) => p.evaluate(() => JSON.stringify([window.__fk.room.data.results, Object.values(window.__fk.room.data.runs ?? {}).at(-1)])))); assert.equal(new Set(res).size, 1); const [rows, run] = JSON.parse(res[0]); assert.equal(rows.length, N); assert.ok(rows.every((r) => r.ms > 15000 && r.ms < 200000), JSON.stringify(rows)); assert.ok(run.record && run.ms === rows[0].ms); step(`moto: hasil sama di semua HP: ${rows.map((r) => `${r.rank}. ${r.name} ${(r.ms / 1000).toFixed(1)} dtk`).join(" | ")}`);
   await sleep(1800); await shot(A, "66-hasil");
   // Trek lain, lalu pengatur mengakhiri lebih awal
-  for (const t of ["gurun", "permen"]) {
+  for (const t of ["gurun", "permen", "kilat", "salju", "jamur"]) {
     await A.click("#rematch"); await Promise.all(P.map((p) => on(p, "lobby"))); await opt("track", t); await start(); await A.waitForFunction(() => window.__fk.race.scene.running, null, { timeout: 20000 }); await sleep(6500); await shot(B, `67-${t}`); assert.ok((await R(B)).v > 6); await A.click("#race3d [data-exit]"); await A.click("#exitEnd"); await Promise.all(P.map((p) => on(p, "results"))); const r = await A.evaluate(() => window.__fk.room.data.results); assert.ok(r.every((q) => !q.ms)); step(`moto: trek ${t} dimainkan; pengatur mengakhiri lebih awal`);
   }
   await A.click("#rematch"); await Promise.all(P.map((p) => on(p, "lobby"))); for (const p of P) await p.click("#leaveLobby"); await Promise.all(P.map((p) => on(p, "home"))); assert.equal(await A.locator(".view3d").count(), 0);

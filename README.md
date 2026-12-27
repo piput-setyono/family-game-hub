@@ -1,6 +1,6 @@
 # Family Game Hub
 
-Sepuluh game web untuk dimainkan bersama dari HP masing-masing, dalam satu sistem room:
+Dua belas game web untuk dimainkan bersama dari HP masing-masing, dalam satu sistem room:
 
 | Game | Pemain | Isi |
 |---|---|---|
@@ -14,6 +14,8 @@ Sepuluh game web untuk dimainkan bersama dari HP masing-masing, dalam satu siste
 | **Crazy Runner 3D** | 1-8 | Lomba lari rintangan dengan tiga kesulitan, atau Eliminasi di ubin runtuh |
 | **Hero Arena 3D** | 1-8 | Rebutan bintang, zona bonus, tiga kemampuan. Mode Bebas dan Tim |
 | **Jalan Raya 3D** | 1-6 | Menyalip di jalan empat jalur dua arah: koin, turbo, tiga tempat. Mode Lomba dan Kejar jarak |
+| **Motocross 3D** | 1-6 | Balap tanah empat jalur: gundukan, lumpur, turbo, suhu mesin; lima sirkuit 400 m sampai 1,5 km |
+| **Juara Atletik 3D** | 1-6 | Lari, gawang, lompat jauh, lompat jangkit, lembing; per cabang atau Pancalomba |
 
 ![Tebak Wajah](docs/tebak-wajah.png)
 ![Maze Room](docs/maze.png)
@@ -28,6 +30,8 @@ Cara kerja game 3D dijelaskan di [docs/GAME-3D.md](docs/GAME-3D.md).
 ![Crazy Runner 3D](docs/runner.png)
 ![Hero Arena 3D](docs/arena.png)
 ![Jalan Raya 3D](docs/jalan.png)
+![Motocross 3D](docs/motocross.png)
+![Juara Atletik 3D](docs/atletik.png)
 ![Taman 3D](docs/taman.png)
 
 ## Mengaktifkan (sekali saja, bisa dari HP, tanpa kartu)

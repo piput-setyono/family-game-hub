@@ -1,5 +1,5 @@
 // Moto Rush 3D: trek, checkpoint, bantuan mengemudi, dan peringkat (murni; dipakai klien dan uji).
-import { Track3D, wrapA } from "./track3d.js";
+import { Track3D, loop, wrapA } from "./track3d.js";
 import { rideOf } from "./rides.js";
 
 export const MOTO = { COUNTDOWN_MS: 7000, MAX_MS: 270000, LATE_MS: 45000, END_MS: 4500, GATES: 8, BOOST_S: 1.3 };
@@ -8,6 +8,9 @@ export const TRACKS = {
   hijau:  { name: "Pulau Hijau", hills: 1, ramps: 2, boosts: 3, pts: [[0, 0, 0], [45, -4, 0], [85, 8, 2], [104, 42, 5], [86, 76, 7], [48, 80, 6], [28, 58, 3], [-4, 50, 3], [-34, 72, 5], [-70, 66, 4], [-82, 30, 1], [-58, 2, 0]] },
   gurun:  { name: "Gurun Jingga", hills: 1.5, ramps: 3, boosts: 4, pts: [[0, 0, 1], [50, 0, 1], [90, -14, 3], [118, 14, 6], [100, 46, 8], [62, 40, 5], [48, 66, 3], [70, 98, 5], [44, 124, 8], [4, 110, 7], [6, 72, 3], [-22, 52, 1], [-58, 66, 2], [-84, 40, 4], [-60, 8, 3]] },
   permen: { name: "Bukit Permen", hills: 1.8, ramps: 3, boosts: 4, pts: [[0, 0, 0], [40, 6, 1], [70, -18, 3], [108, -10, 6], [112, 30, 9], [80, 48, 7], [84, 84, 9], [50, 104, 6], [18, 82, 3], [34, 50, 2], [2, 38, 1], [-30, 54, 3], [-34, 90, 6], [-72, 98, 8], [-92, 62, 6], [-70, 24, 3], [-36, -2, 1]] },
+  kilat:  { name: "Oval Kilat", theme: "pantai", hills: 0.8, ramps: 1, boosts: 2, pts: loop(44, 0, 0, 12, 1.4, 5.5) },
+  salju:  { name: "Lereng Salju", theme: "salju", hills: 1.6, ramps: 3, boosts: 4, pts: loop(128, 3, 0.2, 18, 1.1, 10) },
+  jamur:  { name: "Keliling Hutan Jamur", theme: "jamur", hills: 1.5, ramps: 4, boosts: 5, pts: loop(176, 5, 0.13, 30, 1.1, 12) },
 };
 const cache = {};
 export const motoTrack = (id) => (cache[id] ??= new Track3D(TRACKS[id] ?? TRACKS.hijau));
@@ -63,9 +66,9 @@ export function raceOver(live, race, now, active) {
 
 const r2 = (n) => Math.round(n * 100) / 100;
 /** Aturan balapan untuk registri game 3D (g3.js). trackOf(id) memberi treknya. */
-export const raceRules = (trackOf) => ({
-  setup: (active, options) => { const track = trackOf(options.track), scores = {}, p3 = {}; active.forEach(([id], slot) => { const g = gridSpot(track, slot); scores[id] = { score: 0, n: 0, s: r2(g.s), slot }; p3[id] = { x: g.x, y: g.y, z: g.z, a: g.a }; }); return { scores, p3, lasts: MOTO.MAX_MS }; },
+export const raceRules = (trackOf, keyOf = (o) => `${o.track}-${o.laps}`) => ({
+  setup: (active, options) => { const track = trackOf(options.track), scores = {}, p3 = {}; active.forEach(([id], slot) => { const g = gridSpot(track, slot); scores[id] = { score: 0, n: 0, s: r2(g.s), slot }; p3[id] = { x: g.x, y: g.y, z: g.z, a: g.a }; }); return { scores, p3, lasts: Math.max(MOTO.MAX_MS, Math.round((track.length * options.laps) / 8) * 1000) }; },
   over: (room, now, active) => raceOver(room.live, room.race, now, active),
   results: ({ players, live, race, options, p3 }) => { const track = trackOf(options.track), scores = Object.fromEntries(Object.entries(live.scores).map(([id, s]) => [id, !s.fin && p3?.[id] ? { ...s, s: track.near(p3[id].x, p3[id].z).s } : s])); return raceResults(players, scores, track, options.laps, race.startAt); },
-  record: ({ options }, rows) => (rows[0]?.ms ? { key: `${options.track}-${options.laps}`, ms: rows[0].ms, names: rows[0].name } : null),
+  record: ({ options }, rows) => (rows[0]?.ms ? { key: keyOf(options), ms: rows[0].ms, names: rows[0].name } : null),
 });

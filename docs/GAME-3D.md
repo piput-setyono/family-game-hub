@@ -58,3 +58,9 @@ Resolusi turun otomatis sampai 60% bila berat, lalu naik perlahan. Bila Sedang/T
 
 ## Jalan Raya 3D (`traffic`)
 Jalan lurus empat jalur, lajur kiri. Lalu lintas adalah fungsi waktu dan benih acak (`shared/traffic.js`), jadi sama di semua HP tanpa data tambahan. Aturan database membatasi posisi ±400 m, sehingga posisi dilipat dengan `pack` saat dikirim dan dibuka dengan `unpack` saat diterima. Game berjalan dengan aturan database sebelumnya; aturan terbaru hanya menambah penyimpanan rekor waktu dan indeks peringkatnya.
+
+## Motocross 3D (`trail`) dan sirkuit
+Gerak dihitung sebagai jarak dan jalur (`shared/trail.js`), lalu dipetakan ke lintasan `Track3D`, sehingga peringkat, gerbang, dan peta kecil memakai kode balap yang sama. Sirkuit baru cukup satu baris: `loop(jari-jari, jumlah lekukan, kedalaman lekukan, jumlah titik, pelebaran, tinggi bukit)`. Posisi harus tetap di dalam ±400 m.
+
+## Juara Atletik 3D (`atletik`)
+Jadwal giliran adalah fungsi waktu (`schedule`), jadi semua pemain bertanding serentak tanpa wasit. Hasil terbaik tiap cabang diubah menjadi nilai 0-110 lalu dijumlahkan.

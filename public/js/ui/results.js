@@ -2,12 +2,15 @@ import { $, el } from "./dom.js";
 import { CHARACTERS } from "../shared/config.js";
 import { GAMES } from "../shared/games.js";
 import { MISSION_NAMES, ROLES, clockText } from "../shared/naga.js";
+import { EVENTS, markText } from "../shared/atletik.js";
 import { show3d } from "./avatar-view.js";
 import { portrait } from "../game/kart-art.js";
 
 const raceText = (r) => `${r.ms ? "Finis" : `Belum finis, ${Math.round((100 * r.gates) / r.total)}%`}${r.lap ? ` · putaran terbaik ${clockText(r.lap, true)}` : ""}`;
 const mark = (r) => (r.team !== undefined ? `Tim ${r.team ? "Biru" : "Merah"} · ` : r.alive ? "Bertahan sampai akhir · " : r.lasted !== undefined ? `Bertahan ${clockText(r.lasted)} · ` : "");
 const DETAIL = {
+  trail: raceText,
+  atletik: (r) => { const list = Object.keys(EVENTS).filter((e) => r.marks?.[e]); return list.map((e) => `${EVENTS[e].icon} ${list.length > 1 ? r.marks[e].toFixed(1).replace(".", ",") : markText(e, r.marks[e])}`).join(" · ") || "Belum ada hasil"; },
   traffic: (r) => (r.total ? `${raceText(r)} · ${r.coins} koin` : `${r.far} meter · ${r.coins} koin`),
   runner: (r) => (r.total ? raceText(r) : mark(r).replace(" · ", "")),
   arena: (r) => `${mark(r)}${r.stars} bintang · ${r.zone * 2} poin zona`,

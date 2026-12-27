@@ -12,7 +12,7 @@ const PROPS = "environment/kart.glb", LAYOUT = { look: true, buttons: [
   { id: "item", label: "Item", icon: "·", keys: ["KeyE", "Enter"] }, { id: "brake", label: "Rem", icon: "✋", keys: ["ArrowDown", "KeyS"] }, { id: "drift", label: "Drift", icon: "💨", keys: ["Space", "ShiftLeft"] }, { id: "gas", label: "Gas", icon: "🔥", keys: ["ArrowUp", "KeyW"], big: true }] };
 
 class KartScene extends RaceScene {
-  static files() { return [...RaceScene.files("superkart"), PROPS]; }
+  static files() { return RaceScene.files("superkart"); }
   get files() { return KartScene.files(); }
   extraLoad(g) {
     const geo = (n) => AssetManager.geometry(g[PROPS], n), t = this.track; this.propMat = paletteMaterial({ glass: "#ffd23f", accent: "#ff6f9f" }); this.own({ destroy: () => { this.propMat.map.dispose(); this.propMat.dispose(); } });

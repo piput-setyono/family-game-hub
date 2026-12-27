@@ -3,6 +3,8 @@
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = (t) => { const k = clamp(t, 0, 1); return k * k * (3 - 2 * k); };
 export const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const CELL = 4;
+/** Titik kendali sirkuit tertutup: jari-jari R, `lobes` lekukan sedalam `amp`, `wide` = dilebarkan ke samping, `hill` = tinggi bukit. */
+export const loop = (R, lobes, amp, n, wide = 1, hill = 0, ph = 0) => Array.from({ length: n }, (_, i) => { const q = -Math.PI / 2 + (i / n) * Math.PI * 2, r = R * (1 + amp * Math.sin(lobes * (q + Math.PI / 2) + ph)); return [Math.cos(q) * r * wide, Math.sin(q) * r, hill * (0.5 - 0.5 * Math.cos((i / n) * Math.PI * 4))]; });
 
 export class Track3D {
   /** pts: [x, z, tinggi]; half: setengah lebar jalan; edge: jarak pagar dari tepi jalan. */
