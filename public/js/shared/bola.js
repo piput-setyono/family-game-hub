@@ -24,7 +24,7 @@ export class Ball {
     const end = Math.floor(Math.max(0, now - S.at) / (1000 * D)); let left = 1500; while (this.k < end && left--) { this.k++; this.step(); } return p;
   }
   step() {
-    const p = this.p, C = this.C; if (this.goal) { p.vx *= 0.9; p.vz *= 0.9; p.vy -= BALL_G * D; p.x += p.vx * D; p.z += p.vz * D; p.y += p.vy * D; if (p.y < C.r) { p.y = C.r; p.vy = Math.abs(p.vy) * 0.4; } return; }
+    const p = this.p, C = this.C; if (this.goal) { p.vx *= 0.9; p.vz *= 0.9; p.vy -= BALL_G * D; p.x += p.vx * D; p.z += p.vz * D; p.y += p.vy * D; if (this.sport === "bola") { const m = C.L + 0.95 - Math.max(0, p.y - 0.3) * 0.25; if (Math.abs(p.x) > m) { p.x = Math.sign(p.x) * m; p.vx *= -0.15; } if (Math.abs(p.z) > GOAL.W - 0.2) { p.z = Math.sign(p.z) * (GOAL.W - 0.2); p.vz *= -0.3; } } if (p.y < C.r) { p.y = C.r; p.vy = Math.abs(p.vy) * 0.4; } return; }
     const y0 = p.y; if (p.y > C.r + 0.01 || p.vy > 0) p.vy -= BALL_G * D; p.x += p.vx * D; p.y += p.vy * D; p.z += p.vz * D;
     if (p.y < C.r) { p.y = C.r; if (p.vy < -1.6) { p.vy = -p.vy * C.bounce; p.vx *= 0.86; p.vz *= 0.86; this.ev.push("pantul"); } else p.vy = 0; } if (p.y <= C.r + 0.02) { const k = 1 - C.roll * D; p.vx *= k; p.vz *= k; }
     const s = Math.sign(p.x) || 1;
