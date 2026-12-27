@@ -29,7 +29,7 @@ export class RunnerScene extends FootScene {
   begin() { if (!this.intro) return; this.intro = false; this.e.cameras.set("follow", this.out ? { dist: 10.5, high: 8.5, look: 0.4, ahead: 0, turn: 3, fov: 50 } : { dist: 6.4, high: 3.5, look: 1.1, ahead: 2.4, turn: 3, fov: 60 }); this.e.audio.music(true); }
   respawn(quiet) { const q = this.course.cps[this.cp]; this.place({ x: q.x + (this.p.slot % 3 - 1) * 0.8, y: q.y, z: q.z, a: 0 }); if (!quiet) { this.e.audio.play("whoosh"); this.sparks.burst(q.x, q.y + 0.6, q.z, 14); } }
   step(dt) {
-    const b = this.b, t = Math.max(0, this.p.clock()); this.prev = { x: b.x, y: b.y, z: b.z, a: b.a }; this.time += dt; this.world.setTime(t); if (this.out && this.finished) return; this.walk(dt, t); if (!this.running) return;
+    const b = this.b, t = Math.max(0, this.p.clock()); this.prev = { x: b.x, y: b.y, z: b.z, a: b.a }; this.time += dt; this.world.setTime(t); if (this.out && this.finished) return; this.walk(dt); if (!this.running) return;
     if (!this.finished && this.stun <= 0) { const h = hazardHit(this.course.hazards, b, t, b.slide ? 0.7 : 1.5, this.wide); if (h) this.knock(h, RUN.STUN); }
     if (b.y < RUN.FALL + (this.course.cps?.[this.cp]?.y ?? 0)) { if (this.out) { if (!this.finished) this.p.onOut(); } else { this.p.onEvent("Coba lagi!", 900); this.respawn(); } return; }
     if (this.out || this.finished) return; const c = this.course; if (this.cp < c.cps.length - 1 && b.onGround && b.z > c.cps[this.cp + 1].z - 2) { this.cp++; this.e.audio.play("lap"); this.sparks.burst(b.x, b.y + 1, b.z, 20); this.p.onEvent("🚩 Titik simpan!", 1000); this.p.onCp(this.cp); } if (b.z > c.finish && b.onGround) this.p.onFinish();
