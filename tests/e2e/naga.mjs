@@ -50,5 +50,5 @@ export async function playNaga({ P, N, on, step, shot, sleep, ready, assert, min
   await A.click("#nagaExit", { delay: 1100 }); await A.click("#exitEnd"); await Promise.all(P.filter((p) => p !== B).map((p) => on(p, "results")));
   for (const p of P.filter((x) => x !== B)) await p.click("#backHome"); await Promise.all(P.map((p) => on(p, "home")));
   if (mini) { for (let i = 0; mini.dump()?.rooms && i < 40; i++) await sleep(250); assert.equal(mini.dump()?.rooms ?? null, null, "room tertinggal"); }
-  await A.click('#nav [data-go="ranks"]'); await A.click('#boardTabs button:has-text("Naga")'); await A.waitForSelector("#recordList li"); await shot(A, "45-rekor"); step("naga: rekor tampil di Peringkat"); await A.click('#nav [data-go="home"]'); await shot(A, "46-beranda");
+  await A.evaluate(() => { const h = document.getElementById(document.body.dataset.screen); if (h) h.scrollTop = 0; }); await A.waitForTimeout(280); await A.click('#nav [data-go="ranks"]'); await A.click('#boardTabs button:has-text("Naga")'); await A.waitForSelector("#recordList li"); await shot(A, "45-rekor"); step("naga: rekor tampil di Peringkat"); await A.evaluate(() => { const h = document.getElementById(document.body.dataset.screen); if (h) h.scrollTop = 0; }); await A.waitForTimeout(280); await A.click('#nav [data-go="home"]'); await shot(A, "46-beranda");
 }

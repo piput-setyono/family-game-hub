@@ -10,8 +10,8 @@ export function show(screen) {
   for (const s of document.querySelectorAll(".screen")) s.hidden = s.id !== screen;
   document.body.dataset.screen = screen; document.body.classList.toggle("scrolled", ($(screen)?.scrollTop ?? 0) > 24);
 }
-// Di HP mendatar, menu atas disembunyikan selama halaman digulir supaya tidak menutupi tombol.
-document.addEventListener("scroll", (e) => { const s = e.target; if (s.classList?.contains("screen") && !s.hidden) document.body.classList.toggle("scrolled", s.scrollTop > 24); }, { capture: true, passive: true });
+// Di HP mendatar, menu atas disembunyikan saat halaman digulir ke bawah dan muncul lagi saat digulir ke atas, supaya tidak menutupi tombol.
+document.addEventListener("scroll", (e) => { const s = e.target; if (s.classList?.contains("screen") && !s.hidden) { const y = s.scrollTop, d = y - (s.lastY ?? 0); if (Math.abs(d) > 6 || y <= 24) { s.lastY = y; document.body.classList.toggle("scrolled", y > 24 && d > 0); } } }, { capture: true, passive: true });
 let timer;
 export function toast(msg) {
   const t = $("toast"); t.textContent = msg; t.classList.add("on");

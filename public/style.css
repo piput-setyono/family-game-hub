@@ -346,4 +346,4 @@ body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webki
 @media (orientation:portrait){#guideSteps li:has(.gart>:nth-child(3)) .gart>i{width:32px;height:32px;font-size:1.05rem}}
 /* Kartu tidak boleh melebar karena judul panjang; menu atas ikut hilang saat halaman digulir di HP mendatar. */
 .gcard{grid-template-columns:minmax(0,1fr)}
-@media (orientation:landscape) and (max-height:480px){.gcard h2{font-size:clamp(1rem,2.35vw,1.25rem);line-height:1.15}#nav{transition:transform .2s,opacity .2s}body.scrolled #nav{transform:translate(-10%,-140%);opacity:0;pointer-events:none}}
+@media (orientation:landscape) and (max-height:480px){.gcard h2{font-size:clamp(1rem,2.35vw,1.25rem);line-height:1.15}#nav{transition:transform .2s,opacity .2s}body.scrolled[data-screen=home] #nav{transform:translate(-10%,-140%);opacity:0;pointer-events:none}}
