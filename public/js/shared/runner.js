@@ -28,10 +28,10 @@ export function buildCourse(level) {
 export const hammerAt = (h, t) => { const q = h.amp * Math.sin(t * h.w + h.ph); return { x: h.x + Math.sin(q) * h.len, y: h.y - Math.cos(q) * h.len, z: h.z, q }; };
 export const barAngle = (h, t) => h.ph + t * h.w + (h.up ? h.up * t * t * 0.5 : 0);
 /** Dorongan bila pemain terkena rintangan; tall = tinggi badan (lebih pendek saat meluncur). */
-export function hazardHit(list, b, t, tall) {
+export function hazardHit(list, b, t, tall, wide = 0.34) {
   for (const h of list) {
-    if (h.type === "palu") { const p = hammerAt(h, t), cy = Math.max(b.y, Math.min(b.y + tall, p.y)); if (Math.hypot(b.x - p.x, cy - p.y, (b.z - p.z) * 0.9) < h.r + 0.34) { const v = Math.cos(t * h.w + h.ph) * Math.sign(h.w); return { vx: Math.sign(v || b.x - p.x) * 8, vy: 5, vz: b.z < p.z ? -3 : 2 }; } continue; }
-    if (h.soft && t < 4) continue; const a = barAngle(h, t), w = h.w + (h.up ?? 0) * t, dx = b.x - h.x, dz = b.z - h.z, along = dx * Math.cos(a) - dz * Math.sin(a), off = dx * Math.sin(a) + dz * Math.cos(a); if (Math.abs(along) > h.half || Math.abs(off) > 0.24 + 0.34) continue; if (b.y > h.y + 0.2 || b.y + tall < h.y - 0.2) continue;
+    if (h.type === "palu") { const p = hammerAt(h, t), cy = Math.max(b.y, Math.min(b.y + tall, p.y)); if (Math.hypot(b.x - p.x, cy - p.y, (b.z - p.z) * 0.9) < h.r + wide) { const v = Math.cos(t * h.w + h.ph) * Math.sign(h.w); return { vx: Math.sign(v || b.x - p.x) * 8, vy: 5, vz: b.z < p.z ? -3 : 2 }; } continue; }
+    if (h.soft && t < 4) continue; const a = barAngle(h, t), w = h.w + (h.up ?? 0) * t, dx = b.x - h.x, dz = b.z - h.z, along = dx * Math.cos(a) - dz * Math.sin(a), off = dx * Math.sin(a) + dz * Math.cos(a); if (Math.abs(along) > h.half || Math.abs(off) > 0.24 + wide) continue; if (b.y > h.y + 0.2 || b.y + tall < h.y - 0.2) continue;
     const push = -Math.sign(along * w) || 1, k = h.soft ? 3.4 + Math.min(2.4, t * 0.04) : 5 + Math.min(5, Math.abs(along * w)); return { vx: Math.sin(a) * push * k, vy: 5.2, vz: Math.cos(a) * push * k };
   } return null;
 }
@@ -44,7 +44,8 @@ export function buildStage(seed) {
 }
 const spot = (slot, n) => { const a = (slot / Math.max(3, n)) * Math.PI * 2 + 0.5; return { x: Math.cos(a) * 6, y: 0, z: Math.sin(a) * 6, a: Math.atan2(-Math.cos(a), -Math.sin(a)) }; };
 export const runStart = (mode, slot, n) => (mode === "eliminasi" ? spot(slot, n) : { x: ((slot % 4) - 1.5) * 1.4, y: 0, z: -1.2 - Math.floor(slot / 4) * 1.5, a: 0 });
-export const runnerRules = {
+/** Aturan lomba lintasan dan eliminasi; build(level) memberi lintasannya. Dipakai juga oleh Ninja Warrior dan Bola Hamster. */
+export const courseRules = (build) => ({
   setup: (active, options) => { const scores = {}, p3 = {}, out = options.mode === "eliminasi"; active.forEach(([id], slot) => { scores[id] = { score: 0, slot, ...(out ? {} : { cp: 0, far: 0 }) }; p3[id] = runStart(options.mode, slot, active.length); }); return { scores, p3, lasts: out ? RUN.OUT_MS : RUN.MAX_MS }; },
   over: (room, now, active) => {
     if (room.options.mode === "eliminasi") return arcadeOver(room, now, active, true);
@@ -52,8 +53,9 @@ export const runnerRules = {
   },
   results: (room) => {
     const { players, live, race, options, p3 } = room; if (options.mode === "eliminasi") return arcadeResults(room, { survive: true });
-    const c = buildCourse(options.level), rows = Object.entries(live.scores).filter(([id]) => players[id]).map(([uid, s]) => ({ uid, name: players[uid].name, char: players[uid].char, ...(players[uid].look ? { look: players[uid].look } : {}), fin: s.fin ?? Infinity, far: Math.max(s.far ?? 0, p3?.[uid]?.z ?? 0) })).sort((a, b) => a.fin - b.fin || b.far - a.far || (a.uid < b.uid ? -1 : 1));
+    const c = build(options.level), rows = Object.entries(live.scores).filter(([id]) => players[id]).map(([uid, s]) => ({ uid, name: players[uid].name, char: players[uid].char, ...(players[uid].look ? { look: players[uid].look } : {}), fin: s.fin ?? Infinity, far: Math.max(s.far ?? 0, p3?.[uid]?.z ?? 0) })).sort((a, b) => a.fin - b.fin || b.far - a.far || (a.uid < b.uid ? -1 : 1));
     return rows.map(({ fin, far, ...r }, i) => { const pct = Math.max(0, Math.min(99, Math.round((100 * far) / c.finish))); return { ...r, rank: i + 1, ...(Number.isFinite(fin) ? { ms: fin - race.startAt, gates: 100 } : { gates: pct }), total: 100, score: Number.isFinite(fin) ? [100, 85, 70, 60, 50, 45, 40, 35][i] : Math.round(pct * 0.3) }; });
   },
   record: ({ options }, rows) => (options.mode !== "eliminasi" && rows[0]?.ms ? { key: options.level, ms: rows[0].ms, names: rows[0].name } : null),
-};
+});
+export const runnerRules = courseRules(buildCourse);

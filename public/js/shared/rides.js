@@ -25,6 +25,11 @@ export const RIDES = {
     { name: "Sport", tag: "Paling kencang", part: "tipe_sport", accel: 0.95, top: 1.03, cool: 0.9 },
     { name: "Klasik", tag: "Cepat berangkat", part: "tipe_klasik", accel: 1.25, top: 1, cool: 1 },
   ] },
+  panah: { title: "Pilih alatmu", items: [
+    { name: "Panah", tag: "Seimbang", part: "panah", icon: "🏹", speed: 40, drop: 6, sway: 0.5, cd: 0.8, size: 0.05 },
+    { name: "Pistol air", tag: "Cepat dan lurus", part: "pistol", icon: "🔫", speed: 70, drop: 1, sway: 0.2, cd: 0.42, size: 0 },
+    { name: "Bola salju", tag: "Besar, melambung", part: "salju", icon: "⚪", speed: 27, drop: 8, sway: 0.8, cd: 0.65, size: 0.22 },
+  ] },
   arena: { title: "Pilih kemampuanmu", items: [
     { name: "Kilat", tag: "Melesat dan menabrak", part: "kilat", icon: "⚡", cool: 4 },
     { name: "Magnet", tag: "Menarik bintang", part: "magnet", icon: "🧲", cool: 9 },

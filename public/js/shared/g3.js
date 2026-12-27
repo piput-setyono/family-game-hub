@@ -7,5 +7,9 @@ import { arenaRules } from "./arena.js";
 import { trafficRules } from "./traffic.js";
 import { trailTrack } from "./trail.js";
 import { atletikRules } from "./atletik.js";
+import { ninjaRules } from "./ninja.js";
+import { hamsterRules } from "./hamster.js";
+import { aimRules } from "./panah.js";
+import { carromRules } from "./karambol.js";
 
-export const G3 = { moto: raceRules(motoTrack), superkart: raceRules(kartTrack), sky: skyRules, runner: runnerRules, arena: arenaRules, traffic: trafficRules, trail: raceRules(trailTrack, (o) => `${o.track}-${o.laps}-${o.level}`), atletik: atletikRules };
+export const G3 = { moto: raceRules(motoTrack), superkart: raceRules(kartTrack), sky: skyRules, runner: runnerRules, arena: arenaRules, traffic: trafficRules, trail: raceRules(trailTrack, (o) => `${o.track}-${o.laps}-${o.level}`), atletik: atletikRules, ninja: ninjaRules, hamster: hamsterRules, panah: aimRules, karambol: carromRules };

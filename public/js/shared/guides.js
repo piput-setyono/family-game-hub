@@ -45,6 +45,25 @@ const GUIDES = {
     { i: ["⬆️", "📐"], t: "Lompat jauh dan lembing", d: "Tahan tombol sebelum garis, lalu lepas saat sudutnya 45 derajat." },
     { i: ["🦘"], t: "Lompat jangkit", d: "Tekan Lompat lagi setiap kaki menyentuh tanah." },
     { i: ["🏅"], t: "Nilai", d: "Hasil terbaikmu di tiap cabang dijumlahkan. Nilai tertinggi juara!" }],
+  ninja: [
+    { i: ["🕹️", "⬆️"], t: "Lari dan lompat", d: "Joystick untuk berlari, Lompat untuk menyeberang." },
+    { i: ["🐒"], t: "Palang gantung", d: "Lompat ke palang, kamu otomatis bergelantungan. Dorong joystick ke depan." },
+    { i: ["🪵", "🔨"], t: "Awas", d: "Balok menggelinding ke samping, palu berayun. Tunggu saat yang tepat." },
+    { i: ["🚩", "🏁"], t: "Finis", d: "Jatuh berarti kembali ke bendera terakhir. Lari ke atas dinding untuk menang!" }],
+  hamster: [
+    { i: ["🐹", "🕹️"], t: "Menggelinding", d: "Joystick menggerakkan bola. Bolanya sulit berhenti, jadi pelan di tepi." },
+    { i: ["💨", "💥"], t: "Seruduk", d: "Tekan Seruduk untuk melesat dan menubruk bola lain." },
+    { i: ["🏁", "⭕"], t: "Menang", d: "Lomba: finis duluan. Sumo: jangan sampai terdorong keluar panggung!" }],
+  panah: [
+    { i: ["◀", "▶", "👆"], t: "Membidik", d: "Pakai tombol putar atau geser jari di layar." },
+    { i: ["📱"], t: "Gerakkan HP", d: "Tekan tombol di atas untuk membidik dengan menggerakkan HP." },
+    { i: ["🎯"], t: "Menembak", d: "Tahan Tembak untuk memperbesar, lalu lepaskan." },
+    { i: ["💨", "⭐"], t: "Nilai", d: "Makin ke tengah makin tinggi. Di galeri, bintang paling berharga." }],
+  karambol: [
+    { i: ["◀", "▶"], t: "Geser setrika", d: "Atur letak setrika di garismu. Hijau berarti boleh." },
+    { i: ["👇", "🎯"], t: "Tarik dan lepas", d: "Tarik jari ke belakang seperti ketapel, lalu lepaskan." },
+    { i: ["⚫", "⚪", "🔴"], t: "Nilai", d: "Hitam 10, putih 20, merah 50. Kalau masuk, kamu main lagi." },
+    { i: ["🚫"], t: "Setrika masuk", d: "Setrika masuk lubang dikurangi 10 poin." }],
   arena: [
     { i: ["🕹️", "⬆️"], t: "Bergerak", d: "Joystick untuk berlari, Lompat untuk naik." },
     { i: ["⭐", "🌟"], t: "Bintang", d: "Rebut bintang. Bintang besar nilainya tiga kali." },

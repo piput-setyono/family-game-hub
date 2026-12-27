@@ -23,7 +23,7 @@ export class InputManager {
     addEventListener("keydown", this.onKey); addEventListener("keyup", this.onKey); addEventListener("blur", this.onBlur); document.addEventListener("visibilitychange", this.onHide);
     for (const t of ["touchend", "touchcancel"]) addEventListener(t, this.onLift, { capture: true, passive: true });
   }
-  reset() { this.keys.clear(); this.stick = { x: 0, y: 0 }; this.holders = {}; this.queue = new Set(); this.lookX = 0; this.root?.querySelectorAll(".on").forEach((e) => e.classList.remove("on")); if (this.nub) this.nub.style.transform = ""; }
+  reset() { this.keys.clear(); this.stick = { x: 0, y: 0 }; this.holders = {}; this.queue = new Set(); this.lookX = this.lookY = 0; this.root?.querySelectorAll(".on").forEach((e) => e.classList.remove("on")); if (this.nub) this.nub.style.transform = ""; }
   setLayout(layout) {
     this.reset(); this.release = []; this.layout = { buttons: [], ...layout }; this.nub = null; const kids = [];
     if (layout.look) kids.push(this.lookArea());
@@ -48,7 +48,7 @@ export class InputManager {
       () => { this.stick = { x: 0, y: 0 }; nub.style.transform = ""; ring.classList.remove("on"); ring.style.left = ring.style.top = ""; });
     return area;
   }
-  lookArea() { const area = el("div", { class: "look3d" }); let x = 0; this.capture(area, (e) => { x = e.clientX; }, (e) => { this.lookX += e.clientX - x; x = e.clientX; }, () => {}); return area; }
+  lookArea() { const area = el("div", { class: "look3d" }); let x = 0, y = 0; this.capture(area, (e) => { x = e.clientX; y = e.clientY; }, (e) => { this.lookX += e.clientX - x; this.lookY += e.clientY - y; x = e.clientX; y = e.clientY; }, () => {}); return area; }
   button(b) {
     const node = el("button", { type: "button", class: `key3d${b.big ? " big" : ""}`, "data-key": b.id, "aria-label": b.label }, el("i", { textContent: b.icon }), el("span", { textContent: b.label }));
     this.capture(node, () => this.press(b.id, "touch", true), () => { if (!this.held(b.id)) this.press(b.id, "touch", true, true); }, () => this.press(b.id, "touch", false)); return node;
@@ -69,5 +69,6 @@ export class InputManager {
     const l = Math.hypot(x, y); return l > 1 ? { x: x / l, y: y / l } : { x, y };
   }
   takeLook() { const v = this.lookX; this.lookX = 0; return v; }
+  takeLookY() { const v = this.lookY; this.lookY = 0; return v; }
   destroy() { removeEventListener("keydown", this.onKey); removeEventListener("keyup", this.onKey); removeEventListener("blur", this.onBlur); document.removeEventListener("visibilitychange", this.onHide); for (const t of ["touchend", "touchcancel"]) removeEventListener(t, this.onLift, { capture: true }); this.root.remove(); }
 }

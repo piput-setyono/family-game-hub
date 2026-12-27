@@ -5,13 +5,15 @@ import { newRunner, stepRunner, wrapAngle } from "../../core/arcade-physics.js";
 import { setInstance } from "../../core/scenery.js";
 import { MatchScene } from "./match-scene.js";
 
-const COLORS = { c0: "#ff8f6b", c1: "#ffd166", c2: "#5fd4a8", c3: "#7fa8ff", c4: "#d79bff", mover: "#5fd4e8", spring: "#ff6fa8", gate: "#8a66e0", save: "#fff3d6", t0: "#7fc8ff", t1: "#ffd98a", t2: "#b9e8a0", warn: "#ff5a4d" };
+const COLORS = { c0: "#ff8f6b", c1: "#ffd166", c2: "#5fd4a8", c3: "#7fa8ff", c4: "#d79bff", mover: "#5fd4e8", spring: "#ff6fa8", gate: "#8a66e0", save: "#fff3d6", ramp: "#ffb45e", log: "#b0784a", t0: "#7fc8ff", t1: "#ffd98a", t2: "#b9e8a0", warn: "#ff5a4d" };
+/** Kotak biasa, atau papan miring bila `rise` diisi (sisi depan lebih tinggi atau rendah). */
+function slab(b) { const g = new BoxGeometry(b.hx * 2, b.hy * 2, b.hz * 2); if (b.rise) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getZ(i) > 0) p.setY(i, p.getY(i) + b.rise); g.computeVertexNormals(); } return g; }
 export class FootScene extends MatchScene {
   sky(top, low, near, far) {
     const cv = document.createElement("canvas"); cv.width = 2; cv.height = 256; const c = cv.getContext("2d"), g = c.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, top); g.addColorStop(0.7, low); g.addColorStop(1, low); c.fillStyle = g; c.fillRect(0, 0, 2, 256); const t = this.own(new CanvasTexture(cv)); t.colorSpace = SRGBColorSpace; this.root.background = t; this.root.fog = new Fog(new Color(low), near, far);
     this.sun = new DirectionalLight(0xfff0d2, 1.9); this.sun.position.set(9, 22, -7); this.sun.shadow.mapSize.set(1024, 1024); Object.assign(this.sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 70 }); this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.04; this.root.add(new HemisphereLight(0xf4f8ff, 0xc3cbe6, 1.85), this.sun, this.sun.target);
   }
-  buildBoxes(boxes) { this.boxMat = {}; if (boxes.some((b) => b.falls)) this.boxMat.warn = this.own(new MeshLambertMaterial({ color: new Color(COLORS.warn) })); this.boxes = boxes.map((b) => { const m = new Mesh(this.own(new BoxGeometry(b.hx * 2, b.hy * 2, b.hz * 2)), (this.boxMat[b.kind] ??= this.own(new MeshLambertMaterial({ color: new Color(COLORS[b.kind] ?? "#ffffff") })))); m.position.set(b.x, b.y, b.z); m.receiveShadow = m.castShadow = true; this.root.add(m); return m; }); }
+  buildBoxes(boxes) { this.boxMat = {}; if (boxes.some((b) => b.falls)) this.boxMat.warn = this.own(new MeshLambertMaterial({ color: new Color(COLORS.warn) })); this.boxes = boxes.map((b) => { const m = new Mesh(this.own(slab(b)), (this.boxMat[b.kind] ??= this.own(new MeshLambertMaterial({ color: new Color(COLORS[b.kind] ?? "#ffffff") })))); m.position.set(b.x, b.y, b.z); m.receiveShadow = m.castShadow = true; this.root.add(m); return m; }); }
   /** Ubin yang akan jatuh memerah dulu supaya anak sempat pindah. */
   drawBoxes() { this.boxes.forEach((m, i) => { const w = this.world.boxes[i]; if (w.move) { m.position.set(w.x, w.y, w.z); m.visible = w.y > -30; } if (w.falls) m.material = this.boxMat[w.falls - this.world.t < 1.8 ? "warn" : w.kind]; }); }
   /** Cincin warna di kaki: membedakan pemain dan tim dari jauh. */

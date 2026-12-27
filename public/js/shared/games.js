@@ -12,6 +12,10 @@ export const GAMES = {
   traffic: { name: "Jalan Raya", tag: "Menyalip di jalan dua arah", min: 1, max: 6, d3: true },
   trail: { name: "Motocross", tag: "Balap tanah penuh gundukan", min: 1, max: 6, d3: true },
   atletik: { name: "Juara Atletik", tag: "Lari, lompat, dan lempar", min: 1, max: 6, d3: true },
+  ninja: { name: "Ninja Warrior", tag: "Balap rintangan ala ninja", min: 1, max: 8, d3: true },
+  hamster: { name: "Bola Hamster", tag: "Menggelinding dan bertubrukan", min: 1, max: 8, d3: true },
+  panah: { name: "Jago Bidik", tag: "Panahan dan galeri tembak", min: 1, max: 6, d3: true },
+  karambol: { name: "Karambol", tag: "Sentil buah ke lubang", min: 1, max: 4, d3: true },
 };
 export const GAME_IDS = Object.keys(GAMES);
 
@@ -77,6 +81,21 @@ export const OPTIONS = {
     level: pick("Rintangan", "mudah", { mudah: level.easy, sedang: level.medium, sulit: level.hard }),
     laps: num("Putaran", 2, [1, "1 putaran"], [2, "2 putaran"], [3, "3 putaran"], [5, "5 putaran"]),
   },
+  ninja: { level: pick("Babak", "babak1", { babak1: "Babak 1", babak2: "Babak 2", babak3: "Final" }) },
+  hamster: {
+    mode: pick("Mode", "lomba", { lomba: "Lomba sampai finis", eliminasi: "Sumo, bertahan" }),
+    level: pick("Kesulitan", "mudah", { mudah: level.easy, sedang: level.medium, sulit: level.hard }),
+  },
+  panah: {
+    mode: pick("Mode", "sasaran", { sasaran: "Papan sasaran", galeri: "Galeri tembak" }),
+    level: pick("Kesulitan", "mudah", { mudah: level.easy, sedang: level.medium, sulit: level.hard }),
+    team: pick("Peserta", "bebas", { bebas: "Perorangan", tim: "Tim" }),
+  },
+  karambol: {
+    team: pick("Peserta", "bebas", { bebas: "Perorangan", tim: "Tim" }),
+    lawan: pick("Bila sendirian", "komputer", { komputer: "Lawan komputer", latihan: "Latihan" }),
+    level: pick("Komputer", "sedang", { mudah: level.easy, sedang: level.medium, sulit: level.hard }),
+  },
   atletik: {
     event: pick("Cabang", "panca", { panca: "Pancalomba", lari: "Lari 100 m", gawang: "Lari gawang", jauh: "Lompat jauh", jangkit: "Lompat jangkit", lembing: "Lempar lembing" }),
     level: pick("Kesulitan", "mudah", { mudah: level.easy, sedang: level.medium, sulit: level.hard }),
@@ -84,7 +103,7 @@ export const OPTIONS = {
 };
 
 /** Pengaturan foto tidak berlaku untuk mode kartun. */
-export const optionUsed = (game, key, opt) => !(game === "face" && opt?.mode === "kartun" && ["category", "difficulty", "order"].includes(key)) && !(game === "runner" && opt?.mode === "eliminasi" && key === "level") && !(game === "traffic" && key === (opt?.mode === "jarak" ? "length" : "minutes"));
+export const optionUsed = (game, key, opt) => !(game === "face" && opt?.mode === "kartun" && ["category", "difficulty", "order"].includes(key)) && !(["runner", "hamster"].includes(game) && opt?.mode === "eliminasi" && key === "level") && !(game === "traffic" && key === (opt?.mode === "jarak" ? "length" : "minutes"));
 
 /** Hanya nilai yang ada di daftar yang diterima; sisanya memakai nilai bawaan. */
 export function cleanOptions(game, raw) {

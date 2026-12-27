@@ -81,3 +81,9 @@
 - [x] Lima cabang atletik dimainkan 3 pemain sampai hasil Pancalomba (E2E)
 - [x] Enam sirkuit Moto Rush dan enam sirkuit Super Kart rapi dan bisa diselesaikan (uji unit)
 - [ ] Belum diuji: HP dan tablet fisik, room 6 pemain
+
+## Obrolan suara, Ninja Warrior, Bola Hamster, Jago Bidik, Karambol
+
+- [x] Suara sampai antar 3 browser di lobby dan selama permainan; ditutup saat keluar room (E2E, mikrofon tiruan)
+- [x] Keempat game dimainkan 2-3 pemain sampai hasil di semua mode (E2E); lintasan bisa diselesaikan dan karambol bisa dihabiskan (uji unit)
+- [ ] Belum diuji: mikrofon dan gyroscope di HP dan iPad sungguhan, sambungan suara lewat jaringan seluler

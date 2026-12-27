@@ -1,6 +1,6 @@
 # Family Game Hub
 
-Dua belas game web untuk dimainkan bersama dari HP masing-masing, dalam satu sistem room:
+Enam belas game web untuk dimainkan bersama dari HP masing-masing, dalam satu sistem room:
 
 | Game | Pemain | Isi |
 |---|---|---|
@@ -16,6 +16,10 @@ Dua belas game web untuk dimainkan bersama dari HP masing-masing, dalam satu sis
 | **Jalan Raya 3D** | 1-6 | Menyalip di jalan empat jalur dua arah: koin, turbo, tiga tempat. Mode Lomba dan Kejar jarak |
 | **Motocross 3D** | 1-6 | Balap tanah empat jalur: gundukan, lumpur, turbo, suhu mesin; lima sirkuit 400 m sampai 1,5 km |
 | **Juara Atletik 3D** | 1-6 | Lari, gawang, lompat jauh, lompat jangkit, lembing; per cabang atau Pancalomba |
+| **Ninja Warrior 3D** | 1-8 | Balap rintangan tiga babak: palang gantung, balok gelinding, trampolin, dinding |
+| **Bola Hamster 3D** | 1-8 | Bola menggelinding yang saling bertubrukan: lomba lintasan atau sumo |
+| **Jago Bidik 3D** | 1-6 | Papan sasaran atau galeri tembak; bidik dengan tombol putar, geseran, atau gyroscope |
+| **Karambol** | 1-4 | Bergiliran, tampilan 2D atau 3D, perorangan, tim, atau lawan komputer |
 
 ![Tebak Wajah](docs/tebak-wajah.png)
 ![Maze Room](docs/maze.png)

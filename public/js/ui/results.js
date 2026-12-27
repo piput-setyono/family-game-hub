@@ -9,6 +9,10 @@ import { portrait } from "../game/kart-art.js";
 const raceText = (r) => `${r.ms ? "Finis" : `Belum finis, ${Math.round((100 * r.gates) / r.total)}%`}${r.lap ? ` · putaran terbaik ${clockText(r.lap, true)}` : ""}`;
 const mark = (r) => (r.team !== undefined ? `Tim ${r.team ? "Biru" : "Merah"} · ` : r.alive ? "Bertahan sampai akhir · " : r.lasted !== undefined ? `Bertahan ${clockText(r.lasted)} · ` : "");
 const DETAIL = {
+  ninja: raceText,
+  hamster: (r) => (r.total ? raceText(r) : mark(r).replace(" · ", "")),
+  panah: (r) => `${mark(r)}${r.hits} kena dari ${r.shots} tembakan${r.bull ? ` · ${r.bull} tepat di tengah` : ""}`,
+  karambol: (r) => (r.bot !== undefined ? `Komputer ${r.bot} poin` : mark(r).replace(" · ", "") || "Buah masuk"),
   trail: raceText,
   atletik: (r) => { const list = Object.keys(EVENTS).filter((e) => r.marks?.[e]); return list.map((e) => `${EVENTS[e].icon} ${list.length > 1 ? r.marks[e].toFixed(1).replace(".", ",") : markText(e, r.marks[e])}`).join(" · ") || "Belum ada hasil"; },
   traffic: (r) => (r.total ? `${raceText(r)} · ${r.coins} koin` : `${r.far} meter · ${r.coins} koin`),
