@@ -100,3 +100,10 @@
 - [x] Rantai Warna: tiga jalur, tiga tingkat, dan gangguan ke lawan (uji unit dan E2E)
 - [x] Perang Benteng dihitung persis sama di semua HP walau data datang terlambat (uji unit dan E2E)
 - [ ] Belum diuji: HP dan iPad sungguhan, tingkat kesulitan bersama anak-anak
+
+## Taman Trik dan Olahraga Bola
+
+- [x] Tiga alat dan tiga taman; mendarat rapi lebih untung daripada asal pencet (uji unit dan E2E)
+- [x] Sepak bola, basket, dan bisbol dimainkan sampai hasil; pemain komputer sama di semua HP (uji unit dan E2E)
+- [x] Mode bersama melawan komputer (E2E)
+- [ ] Belum diuji: HP dan iPad sungguhan, jaringan lambat, room 6 pemain

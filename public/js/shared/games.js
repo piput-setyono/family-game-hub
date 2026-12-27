@@ -19,6 +19,8 @@ export const GAMES = {
   petualang: { name: "Dunia Lompat", tag: "Petualangan lompat dan koin", min: 1, max: 6, d3: true },
   zuma: { name: "Rantai Warna", tag: "Tembak bola, cocokkan warna", min: 1, max: 6, d3: true },
   benteng: { name: "Perang Benteng", tag: "Taruh pasukan, runtuhkan benteng", min: 1, max: 6, d3: true },
+  ekstrem: { name: "Taman Trik", tag: "Papan luncur, BMX, sepatu roda", min: 1, max: 6, d3: true },
+  olahraga: { name: "Olahraga Bola", tag: "Sepak bola, basket, bisbol", min: 1, max: 6, d3: true },
 };
 export const GAME_IDS = Object.keys(GAMES);
 
@@ -117,6 +119,17 @@ export const OPTIONS = {
     lawan: pick("Lawan", "tim", { tim: "Tim lawan tim", komputer: "Bersama melawan komputer" }),
     level: pick("Komputer", "mudah", { mudah: level.easy, sedang: level.medium, sulit: level.hard }),
     rounds: num("Ronde", 3, [1, "1 ronde"], [3, "3 ronde"], [5, "5 ronde"]),
+  },
+  ekstrem: {
+    mode: pick("Mode", "bebas", { bebas: "Bebas", tim: "Tim" }),
+    park: pick("Taman", "kota", { kota: "Taman Kota", pantai: "Taman Pantai", bulan: "Taman Bulan (lompatan tinggi)" }),
+    minutes: num("Waktu", 2, [1, "1 menit"], [2, "2 menit"], [3, "3 menit"]),
+  },
+  olahraga: {
+    sport: pick("Olahraga", "bola", { bola: "Sepak bola", basket: "Basket", bisbol: "Bisbol" }),
+    lawan: pick("Lawan", "tim", { tim: "Tim lawan tim", komputer: "Bersama melawan komputer" }),
+    level: pick("Komputer", "mudah", { mudah: level.easy, sedang: level.medium, sulit: level.hard }),
+    lama: pick("Lama main", "sedang", { pendek: "Pendek", sedang: "Sedang", panjang: "Panjang" }),
   },
 };
 

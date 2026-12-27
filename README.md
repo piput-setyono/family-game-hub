@@ -1,6 +1,6 @@
 # Family Game Hub
 
-Sembilan belas game web untuk dimainkan bersama dari HP masing-masing, dalam satu sistem room:
+Dua puluh satu game web untuk dimainkan bersama dari HP masing-masing, dalam satu sistem room:
 
 | Game | Pemain | Isi |
 |---|---|---|
@@ -23,6 +23,8 @@ Sembilan belas game web untuk dimainkan bersama dari HP masing-masing, dalam sat
 | **Dunia Lompat 3D** | 1-6 | Lari dan lompat dari samping di tiga dunia: koin, kotak bintang, makhluk. Saingan atau satu tim |
 | **Rantai Warna 3D** | 1-6 | Tembak bola supaya tiga warna sama bertemu; ledakan beruntun mengganggu lawan |
 | **Perang Benteng 3D** | 1-6 | Beli dan taruh pasukan dengan uang, beberapa ronde; antar tim atau bersama melawan komputer |
+| **Taman Trik 3D** | 1-6 | Papan luncur, BMX, atau sepatu roda: tanjakan, rel, putaran, dan salto di tiga taman. Bebas dan Tim |
+| **Olahraga Bola 3D** | 1-6 | Sepak bola, basket, dan bisbol; tim lawan tim atau bersama melawan komputer |
 
 ![Tebak Wajah](docs/tebak-wajah.png)
 ![Maze Room](docs/maze.png)

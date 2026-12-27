@@ -30,6 +30,11 @@ export const RIDES = {
     { name: "Pistol air", tag: "Cepat dan lurus", part: "pistol", icon: "🔫", speed: 70, drop: 1, sway: 0.2, cd: 0.42, size: 0 },
     { name: "Bola salju", tag: "Besar, melambung", part: "salju", icon: "⚪", speed: 27, drop: 8, sway: 0.8, cd: 0.65, size: 0.22 },
   ] },
+  ekstrem: { file: "vehicles/ekstrem.glb", title: "Pilih alatmu", items: [
+    { name: "Papan luncur", tag: "Trik paling cepat", part: "tipe_skate", speed: 1, air: 1, spin: 1.14 },
+    { name: "BMX", tag: "Lompat paling tinggi", part: "tipe_bmx", speed: 1, air: 1.1, spin: 1 },
+    { name: "Sepatu roda", tag: "Paling kencang", part: "tipe_roda", speed: 1.1, air: 1, spin: 1.03 },
+  ] },
   arena: { title: "Pilih kemampuanmu", items: [
     { name: "Kilat", tag: "Melesat dan menabrak", part: "kilat", icon: "⚡", cool: 4 },
     { name: "Magnet", tag: "Menarik bintang", part: "magnet", icon: "🧲", cool: 9 },

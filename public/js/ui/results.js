@@ -9,6 +9,8 @@ import { portrait } from "../game/kart-art.js";
 const raceText = (r) => `${r.ms ? "Finis" : `Belum finis, ${Math.round((100 * r.gates) / r.total)}%`}${r.lap ? ` · putaran terbaik ${clockText(r.lap, true)}` : ""}`;
 const mark = (r) => (r.team !== undefined ? `Tim ${r.team ? "Biru" : "Merah"} · ` : r.alive ? "Bertahan sampai akhir · " : r.lasted !== undefined ? `Bertahan ${clockText(r.lasted)} · ` : "");
 const DETAIL = {
+  olahraga: (r) => `Tim ${r.team ? "Biru" : "Merah"} · ${r.wins}-${r.lost} · ${r.sport === "bisbol" ? `${r.hits} pukulan, ${r.catches} tangkapan` : `${r.gol} ${r.sport === "basket" ? "masuk" : "gol"}, ${r.oper} operan, ${r.rebut} rebut`}`,
+  ekstrem: (r) => `${r.tricks} trik · terbaik ${r.best}`,
   petualang: (r) => `${raceText(r)} · ${r.coins} koin · ${r.foes} makhluk`,
   zuma: (r) => `${mark(r)}${r.popped} bola meledak · beruntun x${r.best}`,
   benteng: (r) => `Tim ${r.team ? "Biru" : "Merah"} · ${r.wins}-${r.lost} ronde · ${r.dealt} serangan`,
@@ -31,7 +33,7 @@ const DETAIL = {
 };
 export function renderResults(room, uid, again) {
   const list = room.data.results ?? [], top = list[0], solo = list.length === 1, game = room.game;
-  $("winner").textContent = !top ? "Permainan selesai!" : top.co ? (top.co === "menang" ? "Kerja sama hebat!" : "Hampir! Coba lagi, yuk!") : top.bot && top.rank ? (top.wins > top.lost ? "Benteng komputer runtuh!" : top.wins === top.lost ? "Seri!" : "Komputer menang. Coba lagi!") : solo ? "Permainan selesai!" : top.team !== undefined ? `Tim ${top.team ? "Biru" : "Merah"} menang!` : top.uid === uid ? "Kamu juaranya!" : `${top.name} juaranya!`;
+  $("winner").textContent = !top ? "Permainan selesai!" : top.co ? (top.co === "menang" ? "Kerja sama hebat!" : "Hampir! Coba lagi, yuk!") : top.seri ? "Seri!" : top.bot && top.rank ? (top.wins > top.lost ? (top.sport ? "Kalian menang!" : "Benteng komputer runtuh!") : top.wins === top.lost ? "Seri!" : "Komputer menang. Coba lagi!") : solo ? "Permainan selesai!" : top.team !== undefined ? `Tim ${top.team ? "Biru" : "Merah"} menang!` : top.uid === uid ? "Kamu juaranya!" : `${top.name} juaranya!`;
   $("podium").replaceChildren(...[1, 0, 2].filter((i) => list[i]).map((i) => el("div", { class: `step s${i + 1}` },
     show3d(el("img", { src: portrait(list[i].char), alt: CHARACTERS[list[i].char].animal }), GAMES[game].d3 ? list[i].look : null), el("b", { textContent: list[i].name }), el("span", { textContent: i + 1 }))));
   const run = game === "naga" ? room.data.runs?.[`r${room.data.meta.round}`] : null, runs = Object.entries(room.data.runs ?? {}).sort((a, b) => Number(a[0].slice(1)) - Number(b[0].slice(1))).map(([, r]) => r);

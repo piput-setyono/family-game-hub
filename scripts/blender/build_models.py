@@ -621,5 +621,67 @@ def toys():
     for s in (1, -1): g.ball((s * 0.42, -0.1, 1.0), 0.19, WHITE, None, 12, 8); g.ball((s * 0.42, -0.24, 1.03), 0.1, DARK, None, 10, 7)
     g.object("meriam"); export("environment/mainan.glb")
 
+def stunt():
+    """Papan luncur, BMX, dan sepatu roda untuk Taman Trik; hanya satu bagian tipe_* yang ditampilkan."""
+    reset(); root = empty("papan")
+    g = Geo().box((0, 0, 0.13), (0.24, 0.66, 0.035), SHIRT, None, 0.015)
+    for s in (1, -1): g.box((0, s * 0.4, 0.165), (0.24, 0.2, 0.035), SHIRT, None, 0.015, Matrix.Rotation(rad(s * 22), 3, "X"))
+    g.box((0, 0, 0.152), (0.2, 0.6, 0.012), DARK, None, 0.004)
+    for y in (0.24, -0.24):
+        g.tube([(-0.11, y, 0.075), (0.11, y, 0.075)], [0.022, 0.022], METAL, None, 6)
+        for x in (0.11, -0.11): g.tube([(x - 0.025, y, 0.06), (x + 0.025, y, 0.06)], [0.058, 0.058], WHITE, None, 12)
+    g.object("tipe_skate").parent = root
+    t = empty("tipe_bmx", (0, 0, 0), root); g = Geo()
+    g.tube([(0, -0.3, 0.6), (0, 0.16, 0.56)], [0.035, 0.032], SHIRT, None, 9); g.tube([(0, -0.28, 0.54), (0, 0.06, 0.26)], [0.038, 0.035], SHIRT, None, 9); g.tube([(0, 0.18, 0.66), (0, 0.06, 0.26)], [0.028, 0.03], SHIRT, None, 8)
+    for x in (0.055, -0.055): g.tube([(x, 0.06, 0.26), (x, 0.42, 0.25)], [0.018, 0.018], SHIRT, None, 6); g.tube([(x, 0.17, 0.54), (x, 0.42, 0.25)], [0.016, 0.016], SHIRT, None, 6)
+    g.box((0, 0.2, 0.68), (0.13, 0.26, 0.05), DARK, None, 0.022); g.tube([(-0.05, 0.06, 0.26), (0.05, 0.06, 0.26)], [0.075, 0.075], METAL, None, 12); g.tube([(-0.17, 0.06, 0.18), (0.17, 0.06, 0.34)], [0.014, 0.014], METAL, None, 5)
+    for x, z in ((-0.2, 0.17), (0.2, 0.35)): g.box((x, 0.06, z), (0.1, 0.09, 0.03), DARK, None, 0.01)
+    g.tube([(-0.15, 0.42, 0.25), (0.15, 0.42, 0.25)], [0.02, 0.02], METAL, None, 6); g.object("rangka").parent = t
+    wheel("roda_belakang", (0, 0.42, 0.25), 0.2, 0.048, t); fork = empty("setang", (0, -0.32, 0.62), t); f = Geo()
+    for x in (0.06, -0.06): f.tube([(x, 0, 0), (x, -0.12, -0.37)], [0.02, 0.018], ACCENT, None, 7)
+    f.tube([(0, 0, -0.04), (0, 0.03, 0.12)], [0.03, 0.026], METAL, None, 8)
+    for x in (1, -1): f.tube([(0, 0.03, 0.1), (x * 0.14, 0.04, 0.24), (x * 0.33, 0.12, 0.27)], [0.018, 0.018, 0.02], METAL, None, 7); f.tube([(x * 0.24, 0.09, 0.26), (x * 0.36, 0.13, 0.275)], [0.03, 0.03], DARK, None, 7)
+    f.box((0, -0.03, 0.17), (0.2, 0.02, 0.14), WHITE, None, 0.01); f.object("setang_bentuk").parent = fork; wheel("roda_depan", (0, -0.12, -0.37), 0.2, 0.048, fork)
+    g = Geo()
+    for x in (0.1, -0.1):
+        g.box((x, -0.03, 0.17), (0.13, 0.3, 0.11), SHIRT, None, 0.045); g.box((x, -0.03, 0.115), (0.1, 0.32, 0.03), WHITE, None, 0.01); g.ball((x, -0.2, 0.15), (0.05, 0.05, 0.045), ACCENT, None, 8, 6)
+        for y in (-0.15, -0.05, 0.05, 0.13): g.tube([(x - 0.02, y, 0.05), (x + 0.02, y, 0.05)], [0.048, 0.048], GOLD, None, 11)
+    g.object("tipe_roda").parent = root; empty("dudukan", (0, 0, 0), root); export("vehicles/ekstrem.glb")
 
-character(); moto(); plane(); environment(); racing(); kart(); props(); traffic(); stadium(); toys()
+def sports():
+    """Bola, gawang, ring, dan perlengkapan bisbol."""
+    reset()
+    g = Geo().ball((0, 0, 0), 0.24, WHITE, None, 20, 14)
+    phi = (1 + 5 ** 0.5) / 2
+    for a in (1, -1):
+        for b in (phi, -phi):
+            for v in ((0, a, b), (a, b, 0), (b, 0, a)): d = Vector(v).normalized(); g.ball(d * 0.182, 0.0815, DARK, None, 9, 6)
+    g.object("bola_sepak")
+    g = Geo().ball((0, 0, 0), 0.24, ACCENT, None, 20, 14)
+    for ax in ("X", "Y", "Z"): g.torus((0, 0, 0), 0.237, 0.009, DARK, None, ax, 28, 5)
+    g.object("bola_basket")
+    g = Geo().ball((0, 0, 0), 0.15, WHITE, None, 16, 11); g.torus((0.07, 0, 0), 0.127, 0.012, PINK, None, "X", 20, 5); g.torus((-0.07, 0, 0), 0.127, 0.012, PINK, None, "X", 20, 5); g.object("bola_bisbol")
+    # Gawang: mulut menghadap -Y, lebar 5, tinggi 2,2
+    g = Geo()
+    for x in (2.5, -2.5): g.tube([(x, 0, 0), (x, 0, 2.2)], [0.08, 0.08], WHITE, None, 10); g.tube([(x, 0, 2.2), (x, 0.8, 2.0), (x, 1.3, 0)], [0.04, 0.04, 0.04], METAL, None, 6)
+    g.tube([(-2.58, 0, 2.2), (2.58, 0, 2.2)], [0.08, 0.08], WHITE, None, 10)
+    for i in range(11): x = -2.5 + i * 0.5; g.tube([(x, 0.02, 2.18), (x, 0.8, 2.0), (x, 1.3, 0.02)], [0.012, 0.012, 0.012], WHITE, None, 4)
+    for k in range(5): y = 0.8 + k * 0.11; z = 2.0 - k * 0.44; g.tube([(-2.5, y, z), (2.5, y, z)], [0.012, 0.012], WHITE, None, 4)
+    for x in (2.5, -2.5):
+        for k in range(1, 5): z = 2.05 - k * 0.42; g.tube([(x, 0, z), (x, 0.8 + (2.0 - z) * 0.25, z)], [0.012, 0.012], WHITE, None, 4)
+    g.object("gawang")
+    # Ring: papan menghadap -Y, ring di tinggi 2,9
+    g = Geo().tube([(0, 1.5, 0), (0, 1.5, 2.9), (0, 0.9, 3.35)], [0.13, 0.12, 0.09], SHIRT, None, 10); g.tube([(0, 1.5, 0), (0, 1.5, 0.3)], [0.4, 0.34], DARK, None, 14); g.box((0, 0.72, 3.45), (1.9, 0.08, 1.25), WHITE, None, 0.03)
+    for x in (0.32, -0.32): g.box((x, 0.67, 3.25), (0.05, 0.02, 0.5), PINK, None)
+    for z in (3.02, 3.48): g.box((0, 0.67, z), (0.69, 0.02, 0.05), PINK, None)
+    g.box((0, 0.6, 2.9), (0.2, 0.2, 0.06), PINK, None, 0.01); g.torus((0, 0, 2.9), 0.5, 0.035, PINK, None, "Z", 26, 7)
+    for i in range(12): a = 2 * math.pi * i / 12; b = a + 0.26; g.tube([(math.cos(a) * 0.49, math.sin(a) * 0.49, 2.88), (math.cos(b) * 0.36, math.sin(b) * 0.36, 2.6), (math.cos(a) * 0.3, math.sin(a) * 0.3, 2.32)], [0.012, 0.012, 0.012], WHITE, None, 4)
+    g.object("ring")
+    g = Geo().tube([(0, 0, 0), (0, 0, 0.03), (0, 0, 0.3), (0, 0, 0.62), (0, 0, 0.92), (0, 0, 0.98)], [0.045, 0.03, 0.028, 0.055, 0.07, 0.03], WOOD, None, 12); g.tube([(0, 0, 0.03), (0, 0, 0.24)], [0.034, 0.034], DARK, None, 9); g.object("tongkat")
+    g = Geo().box((0, 0, 0.05), (0.8, 0.8, 0.1), WHITE, None, 0.03); g.object("alas")
+    g = Geo().box((0, 0, 1.0), (4, 0.18, 2.0), SHIRT, None, 0.04); g.box((0, 0, 2.05), (4, 0.26, 0.12), GOLD, None, 0.03); g.object("pagar")
+    export("environment/olahraga.glb")
+
+
+
+character(); moto(); plane(); environment(); racing(); kart(); props(); traffic(); stadium(); toys(); stunt(); sports()

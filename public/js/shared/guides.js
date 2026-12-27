@@ -79,6 +79,16 @@ const GUIDES = {
     { i: ["👇", "🟩"], t: "Menaruh pasukan", d: "Pilih pasukan di bawah, lalu ketuk petak hijau." },
     { i: ["🏹", "🧱", "💣"], t: "Bertahan", d: "Ketapel menembak, tembok menahan, bom meledak saat didekati." },
     { i: ["💂", "🏎️", "🏰"], t: "Menyerang", d: "Prajurit, ksatria, dan mobil maju meruntuhkan benteng lawan." }],
+  ekstrem: [
+    { i: ["🛹", "🕹️"], t: "Meluncur", d: "Joystick mengarahkan. Naiki tanjakan atau dinding tepi untuk terbang." },
+    { i: ["🌀", "🤸", "🙌"], t: "Trik", d: "Tekan Putar, Salto, atau Gaya di udara. Trik berbeda dalam satu lompatan nilainya berlipat." },
+    { i: ["🛬"], t: "Mendarat", d: "Trik harus selesai sebelum menyentuh tanah, kalau tidak kamu jatuh." },
+    { i: ["🌟", "✖️2"], t: "Tanjakan emas", d: "Lompat dari tanjakan yang menyala untuk nilai dua kali." }],
+  olahraga: [
+    { i: ["⚽", "🏀"], t: "Sepak bola dan basket", d: "Dekati bola untuk mengambilnya. Tekan Tendang atau Lempar ke arah kanan, atau Oper ke teman." },
+    { i: ["🦶", "💨"], t: "Merebut", d: "Bila lawan membawa bola, dekati lalu tekan Rebut. Lari membuatmu cepat sebentar." },
+    { i: ["🏏", "🟢"], t: "Memukul bisbol", d: "Tekan Pukul tepat saat lingkaran kuning mengecil dan menjadi hijau." },
+    { i: ["🧤", "🐢", "⚡"], t: "Menjaga bisbol", d: "Pelempar memilih jenis bola. Tekan Tangkap saat bola hampir jatuh." }],
   arena: [
     { i: ["🕹️", "⬆️"], t: "Bergerak", d: "Joystick untuk berlari, Lompat untuk naik." },
     { i: ["⭐", "🌟"], t: "Bintang", d: "Rebut bintang. Bintang besar nilainya tiga kali." },

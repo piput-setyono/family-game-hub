@@ -24,6 +24,10 @@ export async function g3Claim({ code, round, kind, id, n }, uid) {
 export async function g3Put({ code, round, kind, id, value }, uid) {
   const room$ = await playing(code, round), list = room$.child(`live/${kind}`), key = id ?? list.newKey(); await list.child(key).set(value ? { ...value, by: uid, t: Math.round(serverNow()) } : null); return { id: key };
 }
+/** Catatan bersama bernomor urut (bola): hanya nomor berikutnya yang diterima, jadi dua HP tidak saling menimpa. */
+export async function g3Next({ code, round, kind, id, value }) {
+  const room$ = await playing(code, round), res = await room$.child(`live/${kind}/${id}`).transaction((v) => ((v?.n ?? -1) < value.n ? value : undefined)); return { ok: res.committed };
+}
 export async function finishG3(room$, room, isHost) {
   const game = room.meta.game, rules = G3[game], { players } = room, now = serverNow();
   if (!isHost && !rules.over(room, now, (id) => players[id] && offlineFor(room, id, now) < 15000)) fail("permission-denied", "Hanya pengatur yang boleh mengakhiri permainan.");

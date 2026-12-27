@@ -67,3 +67,9 @@ Jadwal giliran adalah fungsi waktu (`schedule`), jadi semua pemain bertanding se
 
 ## Dunia Lompat (`petualang`), Rantai Warna (`zuma`), Perang Benteng (`benteng`)
 Dunia Lompat memakai pelari Crazy Runner dengan kamera samping; makhluk adalah fungsi waktu dan yang sudah diinjak dicatat sekali di `live/foes`. Rantai Warna berjalan di HP masing-masing; hanya skor dan gangguan yang dikirim. Perang Benteng hanya mengirim pembelian (`live/units`); setiap HP menghitung pertempuran sendiri per 0,1 detik dan menghitung ulang dari simpanan bila ada pembelian yang datang terlambat.
+
+## Taman Trik (`ekstrem`)
+Medan adalah fungsi tinggi murni (`shared/ekstrem.js`); trik dikirim sebagai tanda bit sehingga HP lain memutar animasi yang sama. Tanjakan emas berpindah menurut waktu server.
+
+## Olahraga Bola (`olahraga`)
+Sepak bola dan basket: bola adalah satu catatan bernomor urut di `live/ball/b` (`g3Next`), dan selama bebas lintasannya dihitung sama di semua HP. Pemain komputer dijalankan HP pengatur, lalu posisinya dikirim sekitar 6 kali per detik; bila pengatur keluar, HP lain mengambil alih. Bisbol memakai jadwal lemparan menurut waktu; hanya pilihan lempar, ayunan, dan tangkapan yang dikirim (`live/p`, `live/s`, `live/c`). Tidak ada wasit di server, jadi hasil bergantung pada kejujuran HP pemain.

@@ -64,6 +64,7 @@ export class Session3D {
   }
   claim(kind, id, n) { return call("g3Claim", { code: this.room.code, round: this.round, kind, id, n }).then((r) => r.ok, () => false); }
   put(kind, value, id) { return call("g3Put", { code: this.room.code, round: this.round, kind, id, value }).catch((e) => console.warn(kind, e.message)); }
+  next(kind, id, value) { return call("g3Next", { code: this.room.code, round: this.round, kind, id, value }).then((r) => r.ok, () => false); }
   msg(text, ms = 2200, big = false) { const p = el("p", { textContent: text, class: big ? "big" : "" }), box = $("r3Msg"); if (big) for (const o of box.querySelectorAll(".big")) o.remove(); box.append(p); while (box.children.length > 2) box.firstChild.remove(); setTimeout(() => p.remove(), ms); }
   /** rows: [{ id, me, name, color, note }] sudah terurut. */
   board(rows) { $("r3Board").replaceChildren(...rows.slice(0, 8).map((r) => { const dot = el("i"); dot.style.background = r.color; return el("li", { class: `${r.me ? "me" : ""}${r.me || this.room.isOnline(r.id) ? "" : " off"}` }, dot, el("b", { textContent: r.name }), el("span", { textContent: r.note ?? "" })); })); }
