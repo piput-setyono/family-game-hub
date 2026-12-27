@@ -8,8 +8,10 @@ export function el(tag, props = {}, ...kids) {
 }
 export function show(screen) {
   for (const s of document.querySelectorAll(".screen")) s.hidden = s.id !== screen;
-  document.body.dataset.screen = screen;
+  document.body.dataset.screen = screen; document.body.classList.toggle("scrolled", ($(screen)?.scrollTop ?? 0) > 24);
 }
+// Di HP mendatar, menu atas disembunyikan selama halaman digulir supaya tidak menutupi tombol.
+document.addEventListener("scroll", (e) => { const s = e.target; if (s.classList?.contains("screen") && !s.hidden) document.body.classList.toggle("scrolled", s.scrollTop > 24); }, { capture: true, passive: true });
 let timer;
 export function toast(msg) {
   const t = $("toast"); t.textContent = msg; t.classList.add("on");

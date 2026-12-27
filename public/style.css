@@ -273,7 +273,7 @@ dialog{max-width:min(94vw,520px);max-height:92dvh;overflow:auto}
   #naga{grid-template:auto minmax(0,1fr)/minmax(0,1.15fr) minmax(0,1fr)}#nagaStage{max-height:100%;align-self:center}#naga header{grid-column:1/-1}
   .games{grid-template-columns:repeat(4,1fr);max-width:1240px}
 }
-@media (orientation:landscape) and (max-height:480px){.ncard{padding:6px 10px;gap:5px}.ncard h2{font-size:1.1rem}.ncard .ntip{font-size:.82rem}.story h2{font-size:1.3rem}.story p{font-size:1rem}.nroles i{font-size:1.5rem}.nfruits .round{width:42px;height:42px}.nfruits .i{width:38px;height:38px}#nServe{min-height:44px}.npick{min-height:56px}.role i{font-size:1.5rem;line-height:1.2}.role em{display:none}#stars{font-size:1.9rem}.gcard h2{white-space:nowrap}}
+@media (orientation:landscape) and (max-height:480px){.ncard{padding:6px 10px;gap:5px}.ncard h2{font-size:1.1rem}.ncard .ntip{font-size:.82rem}.story h2{font-size:1.3rem}.story p{font-size:1rem}.nroles i{font-size:1.5rem}.nfruits .round{width:42px;height:42px}.nfruits .i{width:38px;height:38px}#nServe{min-height:44px}.npick{min-height:56px}.role i{font-size:1.5rem;line-height:1.2}.role em{display:none}#stars{font-size:1.9rem}}
 @media (prefers-reduced-motion:reduce){#naga *{animation-iteration-count:1!important}#nagaStage.shake,.drift,.river,.fall,.sway,.d-wing,.d-tail,.d-body{animation:none!important}}
 
 /* Dunia 3D: kontrol bersama (core/input-manager.js) dan Taman 3D */
@@ -344,3 +344,6 @@ body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webki
 
 #race3d[data-game="zuma"] #r3Gauge{left:calc(var(--sl, 0px) + 14px);top:calc(var(--st, 0px) + 62px);bottom:auto;transform:none}#race3d[data-game="zuma"] #r3Gauge b{width:86px}
 @media (orientation:portrait){#guideSteps li:has(.gart>:nth-child(3)) .gart>i{width:32px;height:32px;font-size:1.05rem}}
+/* Kartu tidak boleh melebar karena judul panjang; menu atas ikut hilang saat halaman digulir di HP mendatar. */
+.gcard{grid-template-columns:minmax(0,1fr)}
+@media (orientation:landscape) and (max-height:480px){.gcard h2{font-size:clamp(1rem,2.35vw,1.25rem);line-height:1.15}#nav{transition:transform .2s,opacity .2s}body.scrolled #nav{transform:translate(-10%,-140%);opacity:0;pointer-events:none}}

@@ -73,6 +73,12 @@ try {
   browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? (existsSync("/usr/bin/google-chrome") ? "/usr/bin/google-chrome" : undefined), args: ["--no-sandbox", "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"] });
   const P = []; for (let i = 0; i < N; i++) P.push(await phone(i));
   await shot(P[0], "1-beranda");
+  for (const [width, height] of [[667, 375], [844, 390], [858, 386], [932, 430], [390, 844], [1194, 834]]) {
+    await P[0].setViewportSize({ width, height }); await P[0].evaluate(() => { document.getElementById("home").scrollTop = 700; }); await sleep(320);
+    const bad = await P[0].evaluate(() => [...document.querySelectorAll(".gcard")].filter((c) => [...c.children].some((x) => x.getBoundingClientRect().right > c.getBoundingClientRect().right + 1 || x.scrollWidth > x.clientWidth + 1)).map((c) => c.innerText.split("\n")[0])); assert.deepEqual(bad, [], `kartu meluber di ${width}x${height}`);
+    if (width > height && height < 480) assert.equal(await P[0].evaluate(() => getComputedStyle(document.getElementById("nav")).pointerEvents), "none", "menu tidak menutupi tombol"); if (width === 858) { await P[0].evaluate(() => { document.getElementById("home").scrollTop = 1400; }); await sleep(300); await shot(P[0], "1b-beranda-gulir"); }
+  }
+  await P[0].setViewportSize({ width: 844, height: 390 }); await P[0].evaluate(() => { document.getElementById("home").scrollTop = 0; }); await sleep(300); assert.notEqual(await P[0].evaluate(() => getComputedStyle(document.getElementById("nav")).pointerEvents), "none", "menu kembali di atas"); step("beranda rapi di enam ukuran layar; menu tidak menutupi tombol");
   await P[0].click("[data-create=kart]"); await on(P[0], "lobby");
   const code = await P[0].textContent("#lobbyCode"); assert.match(code, /^[A-Z2-9]{5}$/);
   assert.equal(await P[0].isDisabled("#startRace"), true, "host belum boleh mulai sendirian"); step(`room ${code} dibuat; tombol mulai terkunci saat sendirian`);
