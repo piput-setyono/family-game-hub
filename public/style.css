@@ -343,3 +343,4 @@ body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webki
 @media (min-width:1000px) and (min-height:700px){.troop{min-width:104px;padding:8px 12px}.troop i{font-size:2.1rem}.troop b{font-size:.9rem}.troop span{font-size:.95rem}#r3Cards{gap:10px;bottom:calc(var(--sb) + 10px)}}
 
 #race3d[data-game="zuma"] #r3Gauge{left:calc(var(--sl, 0px) + 14px);top:calc(var(--st, 0px) + 62px);bottom:auto;transform:none}#race3d[data-game="zuma"] #r3Gauge b{width:86px}
+@media (orientation:portrait){#guideSteps li:has(.gart>:nth-child(3)) .gart>i{width:32px;height:32px;font-size:1.05rem}}

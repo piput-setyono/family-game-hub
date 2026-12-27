@@ -88,7 +88,7 @@ const GUIDES = {
     { i: ["⚽", "🏀"], t: "Sepak bola dan basket", d: "Dekati bola untuk mengambilnya. Tekan Tendang atau Lempar ke arah kanan, atau Oper ke teman." },
     { i: ["🦶", "💨"], t: "Merebut", d: "Bila lawan membawa bola, dekati lalu tekan Rebut. Lari membuatmu cepat sebentar." },
     { i: ["🏏", "🟢"], t: "Memukul bisbol", d: "Tekan Pukul tepat saat lingkaran kuning mengecil dan menjadi hijau." },
-    { i: ["🧤", "🐢", "⚡"], t: "Menjaga bisbol", d: "Pelempar memilih jenis bola. Tekan Tangkap saat bola hampir jatuh." }],
+    { i: ["🧤", "⚾"], t: "Menjaga bisbol", d: "Pelempar memilih jenis bola. Tekan Tangkap saat bola hampir jatuh." }],
   arena: [
     { i: ["🕹️", "⬆️"], t: "Bergerak", d: "Joystick untuk berlari, Lompat untuk naik." },
     { i: ["⭐", "🌟"], t: "Bintang", d: "Rebut bintang. Bintang besar nilainya tiga kali." },
