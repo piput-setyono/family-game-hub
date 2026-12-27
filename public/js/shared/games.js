@@ -9,6 +9,7 @@ export const GAMES = {
   sky: { name: "Sky Fighter", tag: "Pesawat, bintang, dan drone", min: 1, max: 6, d3: true },
   runner: { name: "Crazy Runner", tag: "Lomba lari penuh rintangan", min: 1, max: 8, d3: true },
   arena: { name: "Hero Arena", tag: "Rebutan bintang di arena", min: 1, max: 8, d3: true },
+  traffic: { name: "Jalan Raya", tag: "Menyalip di jalan dua arah", min: 1, max: 6, d3: true },
 };
 export const GAME_IDS = Object.keys(GAMES);
 
@@ -62,10 +63,17 @@ export const OPTIONS = {
     mode: pick("Mode", "bebas", { bebas: "Bebas", tim: "Tim" }),
     minutes: num("Waktu", 2, [1, "1 menit"], [2, "2 menit"], [3, "3 menit"]),
   },
+  traffic: {
+    mode: pick("Mode", "lomba", { lomba: "Lomba sampai finis", jarak: "Kejar jarak, 3 nyawa" }),
+    level: pick("Kesulitan", "mudah", { mudah: level.easy, sedang: level.medium, sulit: level.hard }),
+    place: pick("Tempat", "desa", { desa: "Desa Hijau", gurun: "Gurun", salju: "Lembah Salju" }),
+    length: num("Jarak", 1000, [1000, "1 km"], [2000, "2 km"], [3000, "3 km"]),
+    minutes: num("Waktu", 2, [2, "2 menit"], [3, "3 menit"]),
+  },
 };
 
 /** Pengaturan foto tidak berlaku untuk mode kartun. */
-export const optionUsed = (game, key, opt) => !(game === "face" && opt?.mode === "kartun" && ["category", "difficulty", "order"].includes(key)) && !(game === "runner" && opt?.mode === "eliminasi" && key === "level");
+export const optionUsed = (game, key, opt) => !(game === "face" && opt?.mode === "kartun" && ["category", "difficulty", "order"].includes(key)) && !(game === "runner" && opt?.mode === "eliminasi" && key === "level") && !(game === "traffic" && key === (opt?.mode === "jarak" ? "length" : "minutes"));
 
 /** Hanya nilai yang ada di daftar yang diterima; sisanya memakai nilai bawaan. */
 export function cleanOptions(game, raw) {

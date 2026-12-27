@@ -55,3 +55,6 @@ Resolusi turun otomatis sampai 60% bila berat, lalu naik perlahan. Bila Sedang/T
 
 ## Yang perlu diisi saat menambah game
 `shared/games.js` (daftar dan pengaturan), `shared/guides.js` (panduan awal), `shared/rides.js` (bila ada kendaraan atau pesawat), adegan dan sesi di `games/`, serta aturan di `backend/`.
+
+## Jalan Raya 3D (`traffic`)
+Jalan lurus empat jalur, lajur kiri. Lalu lintas adalah fungsi waktu dan benih acak (`shared/traffic.js`), jadi sama di semua HP tanpa data tambahan. Aturan database membatasi posisi ±400 m, sehingga posisi dilipat dengan `pack` saat dikirim dan dibuka dengan `unpack` saat diterima. Game berjalan dengan aturan database sebelumnya; aturan terbaru hanya menambah penyimpanan rekor waktu dan indeks peringkatnya.

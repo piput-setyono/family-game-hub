@@ -30,6 +30,11 @@ const GUIDES = {
     { i: ["⬆️", "🛝"], t: "Lompat dan luncur", d: "Lompati lubang dan batang merah. Luncur di bawah palang rendah." },
     { i: ["🚩"], t: "Titik simpan", d: "Kalau jatuh, kamu kembali ke bendera terakhir." },
     { i: ["🏁", "🧊"], t: "Menang", d: "Finis lebih dulu. Di mode Eliminasi, jangan sampai jatuh!" }],
+  traffic: [
+    { i: ["◀", "▶"], t: "Belok", d: "Mobil jalan sendiri. Tahan Kiri atau Kanan untuk pindah jalur." },
+    { i: ["⬆️", "⬇️"], t: "Dua arah", d: "Dua jalur kiri searah denganmu. Di dua jalur kanan, kendaraan datang dari depan!" },
+    { i: ["🪙", "🚀"], t: "Turbo", d: "Sepuluh koin memberi satu turbo. Tekan Turbo untuk melesat." },
+    { i: ["💥", "🏁"], t: "Menang", d: "Kalau menabrak, mobil jadi lambat. Finis duluan atau melaju paling jauh!" }],
   arena: [
     { i: ["🕹️", "⬆️"], t: "Bergerak", d: "Joystick untuk berlari, Lompat untuk naik." },
     { i: ["⭐", "🌟"], t: "Bintang", d: "Rebut bintang. Bintang besar nilainya tiga kali." },

@@ -1,6 +1,6 @@
 # Family Game Hub
 
-Sembilan game web untuk dimainkan bersama dari HP masing-masing, dalam satu sistem room:
+Sepuluh game web untuk dimainkan bersama dari HP masing-masing, dalam satu sistem room:
 
 | Game | Pemain | Isi |
 |---|---|---|
@@ -13,6 +13,7 @@ Sembilan game web untuk dimainkan bersama dari HP masing-masing, dalam satu sist
 | **Sky Fighter 3D** | 1-6 | Pesawat mainan: bintang, cincin, dan drone. Mode Tim dan Bertahan |
 | **Crazy Runner 3D** | 1-8 | Lomba lari rintangan dengan tiga kesulitan, atau Eliminasi di ubin runtuh |
 | **Hero Arena 3D** | 1-8 | Rebutan bintang, zona bonus, tiga kemampuan. Mode Bebas dan Tim |
+| **Jalan Raya 3D** | 1-6 | Menyalip di jalan empat jalur dua arah: koin, turbo, tiga tempat. Mode Lomba dan Kejar jarak |
 
 ![Tebak Wajah](docs/tebak-wajah.png)
 ![Maze Room](docs/maze.png)
@@ -26,6 +27,7 @@ Cara kerja game 3D dijelaskan di [docs/GAME-3D.md](docs/GAME-3D.md).
 ![Sky Fighter 3D](docs/sky.png)
 ![Crazy Runner 3D](docs/runner.png)
 ![Hero Arena 3D](docs/arena.png)
+![Jalan Raya 3D](docs/jalan.png)
 ![Taman 3D](docs/taman.png)
 
 ## Mengaktifkan (sekali saja, bisa dari HP, tanpa kartu)

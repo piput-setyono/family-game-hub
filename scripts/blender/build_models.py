@@ -481,4 +481,73 @@ def props():
     export("environment/arena.glb")
 
 
-character(); moto(); plane(); environment(); racing(); kart(); props()
+def traffic():
+    """Jalan Raya 3D: mobil pemain beratap terbuka (vehicles/mobil.glb) dan lalu lintas (environment/jalan.glb)."""
+    reset(); root = empty("mobil"); g = Geo()
+    g.box((0, 0, 0.4), (1.5, 3.0, 0.3), SHIRT, None, 0.12); g.box((0, 0.35, 0.6), (1.1, 1.15, 0.12), DARK, None, 0.04)
+    for s in (1, -1): g.box((s * 0.66, 0.25, 0.68), (0.2, 1.7, 0.34), SHIRT, None, 0.09)
+    g.box((0, 0.74, 0.92), (0.9, 0.2, 0.62), WOOD, None, 0.08, Matrix.Rotation(rad(-10), 3, "X"))
+    g.box((0, -0.55, 0.98), (1.2, 0.05, 0.42), GLASS, None, 0.02, Matrix.Rotation(rad(-24), 3, "X"))
+    for y, c in ((-1.52, WHITE), (1.52, WHITE)): g.box((0, y, 0.34), (1.44, 0.16, 0.16), c, None, 0.06)
+    for s in (1, -1): g.ball((s * 0.5, -1.47, 0.55), (0.16, 0.08, 0.13), GOLD, None, 10, 7); g.box((s * 0.52, 1.5, 0.56), (0.26, 0.06, 0.12), PINK, None, 0.02)
+    g.tube([(0, -0.5, 0.7), (0, -0.2, 0.88)], [0.03, 0.03], METAL, None, 6); g.object("bodi").parent = root
+    def axle(name, y, R, half):
+        a = Geo().tube([(-half, 0, 0), (half, 0, 0)], [0.05, 0.05], METAL, None, 7)
+        for s in (1, -1):
+            a.torus((s * half, 0, 0), R * 0.66, R * 0.36, DARK, None, "X", 18, 8, 1.2); a.ball((s * (half + 0.06), 0, 0), (0.06, R * 0.5, R * 0.5), WHITE, None, 12, 6)
+            for i in range(4): q = math.pi * i / 2; a.ball((s * (half + 0.11), math.cos(q) * R * 0.3, math.sin(q) * R * 0.3), 0.035, METAL, None, 6, 4)
+        o = a.object(name); o.location = (0, y, R); o.parent = root
+    axle("roda_depan", -0.95, 0.33, 0.74); axle("roda_belakang", 0.98, 0.33, 0.74)
+    w = Geo().torus((0, 0, 0), 0.17, 0.03, DARK, None, "Y", 16, 6); w.box((0, 0, 0), (0.28, 0.03, 0.05), METAL, None, 0.01); o = w.object("setang_bentuk"); st = empty("setang", (0, -0.16, 0.9), root); o.parent = st
+    t = Geo().box((0, -1.02, 0.62), (1.3, 0.95, 0.26), SHIRT, None, 0.12); t.box((0, 1.18, 0.64), (1.3, 0.62, 0.24), SHIRT, None, 0.11)
+    for s in (1, -1): t.box((s * 0.17, -1.02, 0.755), (0.16, 0.84, 0.02), ACCENT, None, 0); t.box((s * 0.17, 1.18, 0.765), (0.16, 0.5, 0.02), ACCENT, None, 0)
+    t.object("tipe_kabrio").parent = root
+    t = Geo().tube([(0, -0.5, 0.6), (0, -1.0, 0.58), (0, -1.5, 0.46), (0, -1.74, 0.4)], [0.62, 0.58, 0.4, 0.05], SHIRT, None, 16, 0.42); t.box((0, 1.2, 0.62), (1.3, 0.6, 0.2), SHIRT, None, 0.09); t.box((0, 1.5, 1.14), (1.6, 0.34, 0.06), ACCENT, None, 0.02); t.box((0, -1.6, 0.24), (1.6, 0.3, 0.05), ACCENT, None, 0.02)
+    for s in (1, -1): t.box((s * 0.5, 1.46, 0.92), (0.07, 0.2, 0.42), DARK, None, 0.02); t.tube([(s * 0.3, 1.45, 0.4), (s * 0.3, 1.76, 0.4)], [0.1, 0.12], METAL, None, 10)
+    t.object("tipe_balap").parent = root
+    t = Geo().box((0, -1.02, 0.7), (1.24, 0.95, 0.42), SHIRT, None, 0.07); t.box((0, 1.2, 0.68), (1.3, 0.56, 0.36), SHIRT, None, 0.07); t.torus((0, 1.62, 0.8), 0.24, 0.11, DARK, None, "Y", 16, 7); t.ball((0, 1.68, 0.8), (0.15, 0.05, 0.15), WHITE, None, 10, 5); t.box((0, -1.5, 0.72), (0.7, 0.05, 0.22), METAL, None, 0.02)
+    for s in (1, -1): t.tube([(s * 0.62, 1.0, 0.8), (s * 0.6, 0.98, 1.95)], [0.045, 0.045], DARK, None, 7)
+    t.tube([(-0.6, 0.98, 1.95), (0.6, 0.98, 1.95)], [0.045, 0.045], DARK, None, 7)
+    for s in (0.36, -0.36): t.ball((s, 0.96, 2.05), (0.12, 0.08, 0.1), GOLD, None, 9, 6)
+    t.object("tipe_jip").parent = root
+    empty("dudukan", (0, 0.42, 0.62), root); export("vehicles/mobil.glb")
+
+    reset()
+    def wheels(g, half, ys, R=0.34):
+        for y in ys:
+            for s in (1, -1): g.torus((s * half, y, R), R * 0.64, R * 0.36, DARK, None, "X", 12, 5, 1.2); g.ball((s * (half + 0.07), y, R), (0.05, R * 0.46, R * 0.46), WHITE, None, 8, 4)
+    def lamps(g, half, y0, y1, z):
+        for s in (1, -1): g.ball((s * half, y0, z), (0.17, 0.08, 0.13), GOLD, None, 9, 6); g.box((s * half, y1, z), (0.3, 0.06, 0.14), PINK, None, 0.02)
+        for y in (y0, y1): g.box((0, y, z - 0.24), (half * 2 + 0.4, 0.14, 0.14), WHITE, None, 0.05)
+    g = Geo().box((0, 0, 0.55), (1.72, 3.7, 0.5), SHIRT, None, 0.17); g.box((0, 0.2, 0.98), (1.5, 2.0, 0.5), GLASS, None, 0.12, None, 0.8); g.box((0, 0.2, 1.22), (1.2, 1.36, 0.1), SHIRT, None, 0.04); g.box((0, -1.35, 0.805), (0.34, 0.8, 0.02), ACCENT, None, 0); g.box((0, 0.2, 1.28), (0.34, 1.3, 0.02), ACCENT, None, 0); lamps(g, 0.6, -1.85, 1.85, 0.6); wheels(g, 0.82, (-1.15, 1.15)); g.object("sedan")
+    g = Geo().box((0, 0, 0.55), (1.72, 3.7, 0.5), SHIRT, None, 0.17); g.box((0, 0.2, 0.98), (1.5, 2.0, 0.5), GLASS, None, 0.12, None, 0.8); g.box((0, 0.2, 1.22), (1.2, 1.36, 0.1), SHIRT, None, 0.04); g.box((0, 0.1, 1.4), (0.7, 0.26, 0.26), WHITE, None, 0.05); g.box((0, 0.1, 1.4), (0.5, 0.28, 0.12), DARK, None, 0.02)
+    for i in range(6): g.box((-0.55 + i * 0.22, -1.2, 0.805), (0.11, 0.16, 0.02), DARK, None, 0)
+    lamps(g, 0.6, -1.85, 1.85, 0.6); wheels(g, 0.82, (-1.15, 1.15)); g.object("taksi")
+    g = Geo().box((0, 0.1, 0.95), (1.8, 3.9, 1.2), SHIRT, None, 0.22); g.box((0, -1.72, 1.2), (1.5, 0.34, 0.5), GLASS, None, 0.08, Matrix.Rotation(rad(-12), 3, "X")); g.box((0, 0.2, 1.24), (1.86, 2.4, 0.4), GLASS, None, 0.05); g.box((0, 0.3, 1.6), (1.2, 2.6, 0.1), WHITE, None, 0.04)
+    for i in range(4): g.box((0, -0.6 + i * 0.6, 1.67), (1.3, 0.1, 0.08), METAL, None, 0.03)
+    lamps(g, 0.66, -1.9, 2.06, 0.66); wheels(g, 0.86, (-1.2, 1.3)); g.object("van")
+    g = Geo().box((0, 0, 0.6), (1.78, 4.0, 0.46), SHIRT, None, 0.14); g.box((0, -0.45, 1.08), (1.56, 1.3, 0.62), GLASS, None, 0.12, None, 0.84); g.box((0, -0.45, 1.38), (1.26, 0.95, 0.1), SHIRT, None, 0.04); g.box((0, 1.1, 0.86), (1.46, 1.6, 0.1), DARK, None, 0.02)
+    for s in (1, -1): g.box((s * 0.82, 1.1, 0.98), (0.12, 1.8, 0.36), SHIRT, None, 0.04)
+    g.box((0, 1.95, 0.98), (1.7, 0.12, 0.36), SHIRT, None, 0.04)
+    for x, y in ((-0.35, 0.8), (0.35, 0.8), (0, 1.4)): g.box((x, y, 1.12), (0.58, 0.5, 0.44), GOLD, None, 0.07)
+    lamps(g, 0.62, -2.0, 2.02, 0.66); wheels(g, 0.86, (-1.25, 1.25), 0.38); g.object("pikap")
+    g = Geo().box((0, -2.15, 1.05), (1.9, 1.5, 1.5), SHIRT, None, 0.2); g.box((0, -2.78, 1.36), (1.6, 0.3, 0.62), GLASS, None, 0.07, Matrix.Rotation(rad(-8), 3, "X")); g.box((0, 0.75, 1.42), (2.0, 4.1, 1.9), WHITE, None, 0.1); g.box((0, 0.75, 1.3), (2.04, 4.14, 0.3), SHIRT, None, 0.03); g.box((0, 0.75, 2.39), (0.5, 3.8, 0.02), ACCENT, None, 0); g.box((0, 0.1, 0.42), (1.3, 5.6, 0.2), DARK, None, 0.04)
+    lamps(g, 0.7, -2.92, 2.84, 0.62); wheels(g, 0.9, (-2.05, 0.9, 1.9), 0.42); g.object("truk")
+    g = Geo().box((0, 0, 1.25), (2.05, 6.8, 1.75), SHIRT, None, 0.22); g.box((0, 0.1, 1.55), (2.11, 5.9, 0.56), GLASS, None, 0.05); g.box((0, -3.3, 1.5), (1.75, 0.26, 0.85), GLASS, None, 0.07); g.box((0, 0, 2.14), (1.5, 6.0, 0.08), WHITE, None, 0.03); g.box((0, 0, 0.8), (2.1, 6.3, 0.14), ACCENT, None, 0.02)
+    for y in (-1.5, 1.5): g.box((0, y, 2.24), (0.9, 0.9, 0.16), METAL, None, 0.05)
+    lamps(g, 0.76, -3.42, 3.42, 0.7); wheels(g, 0.96, (-2.2, 2.1), 0.44); g.object("bus")
+    g = Geo().box((0, 0, 1.1), (4.0, 3.0, 2.4), SHIRT, None, 0.05)
+    for s in (1, -1): g.box((s * 1.12, 0, 2.86), (2.72, 3.5, 0.18), STONE, None, 0.04, Matrix.Rotation(rad(s * 33), 3, "Y"))
+    g.grid([[Vector((-2, y, 2.25)), Vector((2, y, 2.25)), Vector((0, y, 3.5))] for y in (-1.45, 1.45)], SHIRT, None, cap0=Vector((0, -1.45, 2.6)), cap1=Vector((0, 1.45, 2.6)))
+    g.box((0, -1.52, 0.85), (1.1, 0.08, 1.7), WOOD, None, 0.02)
+    for s in (1, -1): g.box((s * 1.3, -1.52, 1.4), (0.75, 0.08, 0.7), WHITE, None, 0.02); g.box((s * 1.3, -1.56, 1.4), (0.58, 0.06, 0.53), GLASS, None, 0.01)
+    g.object("rumah")
+    g = Geo()
+    for y in (-1.95, 0.0): g.box((0, y, 0.45), (0.16, 0.16, 1.1), WOOD, None, 0.03)
+    for z in (0.42, 0.78): g.box((0, 0, z), (0.08, 4.0, 0.14), WOOD, None, 0.02)
+    g.object("pagar_kayu")
+    Geo().tube([(-0.62, 0, 0.55), (-0.58, 0, 0.55), (0.58, 0, 0.55), (0.62, 0, 0.55)], [0.5, 0.56, 0.56, 0.5], GOLD, None, 16).torus((-0.3, 0, 0.55), 0.56, 0.03, WOOD, None, "X", 16, 5).torus((0.3, 0, 0.55), 0.56, 0.03, WOOD, None, "X", 16, 5).object("jerami")
+    export("environment/jalan.glb")
+
+
+character(); moto(); plane(); environment(); racing(); kart(); props(); traffic()

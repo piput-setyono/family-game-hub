@@ -67,3 +67,10 @@
 - [x] Crazy Runner: ketiga lintasan bisa diselesaikan lewat fisika asli (uji unit); yang jatuh kembali ke bendera terakhir (E2E)
 - [x] Hero Arena: Dorong mementalkan lawan di HP lain; bintang dan zona selalu bisa dicapai (E2E dan uji unit)
 - [ ] Belum diuji: FPS dan kenyamanan kontrol di HP dan tablet fisik, serta room 7-8 pemain
+
+## Jalan Raya 3D
+
+- [x] Lomba dan Kejar jarak dimainkan 3 pemain di browser terpisah; lalu lintas dan hasil sama di semua HP (E2E)
+- [x] Ketiga tingkat bisa diselesaikan di sisi sendiri; menghindar selalu lebih cepat daripada menerobos (uji unit)
+- [x] Berjalan juga dengan aturan database sebelumnya, hanya rekor waktunya tidak tersimpan (E2E)
+- [ ] Belum diuji: HP dan tablet fisik, room 6 pemain

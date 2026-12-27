@@ -44,12 +44,14 @@ export class Session3D {
   update(key) { this.onLive?.(key); }
   otherInfo(p, sc) { return { look: p.look, name: p.name, slot: sc.slot, color: colorOf(sc) }; }
   flags() { return this.scene.finished ? 1 : 0; }
+  /** Bentuk posisi yang dikirim ke pemain lain. */
+  wire(b) { return b; }
   hint() { return null; }
   /** Dipanggil tiap bingkai oleh adegan. */
   frame(dt) {
     const s = this.scene, now = serverNow(); if (!s || !this.alive) return; const { players, live } = this.room.data; s.running = now >= this.race.startAt && now < this.race.endAt; if (now > this.race.startAt - 3400) s.begin();
     for (const [id, t] of Object.entries(this.tracks)) { const p = players?.[id], sc = live?.scores?.[id]; if (!p || !sc) continue; if (!s.others.has(id)) s.addOther(id, this.otherInfo(p, sc)); const v = t.sample(now, dt); if (v) s.setOther(id, v, this.room.isOnline(id)); }
-    if (now > this.race.startAt - 400) this.sender.tick(s.b, this.flags(), performance.now());
+    if (now > this.race.startAt - 400) this.sender.tick(this.wire(s.b), this.flags(), performance.now());
     const wait = Math.ceil((this.race.startAt - now) / 1000); if (wait !== this.wait) { const was = this.wait; this.wait = wait; if (wait > 0 && wait <= 3) { this.msg(String(wait), 900, true); this.engine.audio.play("count"); } else if (wait === 0 && was === 1) { this.msg("Mulai!", 1100, true); this.engine.audio.play("go"); } else if (was === null && wait > 3) { const h = this.hint(); if (h) this.msg(h, 3000); } }
     this.extraFrame?.(dt, now);
   }

@@ -15,6 +15,11 @@ export const RIDES = {
     { name: "Jet", tag: "Paling kencang", part: "tipe_jet", top: 1.08, turn: 0.95, climb: 0.95 },
     { name: "Apung", tag: "Cepat naik turun", part: "tipe_apung", top: 1, turn: 1, climb: 1.25 },
   ] },
+  traffic: { file: "vehicles/mobil.glb", title: "Pilih mobilmu", items: [
+    { name: "Kabrio", tag: "Cepat berangkat", part: "tipe_kabrio", accel: 1.2, top: 1, turn: 1 },
+    { name: "Balap", tag: "Paling kencang", part: "tipe_balap", accel: 1, top: 1.04, turn: 0.94 },
+    { name: "Jip", tag: "Paling lincah", part: "tipe_jip", accel: 1, top: 0.98, turn: 1.12 },
+  ] },
   arena: { title: "Pilih kemampuanmu", items: [
     { name: "Kilat", tag: "Melesat dan menabrak", part: "kilat", icon: "⚡", cool: 4 },
     { name: "Magnet", tag: "Menarik bintang", part: "magnet", icon: "🧲", cool: 9 },

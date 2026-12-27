@@ -5,7 +5,7 @@
     "profiles": {
       // Papan peringkat: hanya 50 teratas yang bisa diambil. Tiap pemain menulis profilnya sendiri.
       ".read": "auth != null && query.limitToLast <= 50",
-      ".indexOn": ["points", "by/kart/points", "by/face/points", "by/maze/points", "by/naga/points", "by/moto/points", "by/superkart/points", "by/sky/points", "by/runner/points", "by/arena/points"],
+      ".indexOn": ["points", "by/kart/points", "by/face/points", "by/maze/points", "by/naga/points", "by/moto/points", "by/superkart/points", "by/sky/points", "by/runner/points", "by/arena/points", "by/traffic/points"],
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && auth.uid === $uid",
@@ -26,7 +26,7 @@
       "$game": {
         ".read": "auth != null",
         "$k": {
-          ".write": "auth != null && newData.exists() && $game.matches(/^(moto|superkart|sky|runner|arena)$/) && $k.matches(/^[a-z0-9-]{1,24}$/)",
+          ".write": "auth != null && newData.exists() && $game.matches(/^(moto|superkart|sky|runner|arena|traffic)$/) && $k.matches(/^[a-z0-9-]{1,24}$/)",
           ".validate": "newData.hasChildren(['ms', 'names', 'at']) && newData.child('ms').isNumber() && newData.child('ms').val() >= 15000 && (!data.exists() || newData.child('ms').val() < data.child('ms').val()) && newData.child('names').isString() && newData.child('names').val().length <= 110 && newData.child('at').val() === now"
         }
       }

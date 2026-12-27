@@ -8,6 +8,7 @@ import { portrait } from "../game/kart-art.js";
 const raceText = (r) => `${r.ms ? "Finis" : `Belum finis, ${Math.round((100 * r.gates) / r.total)}%`}${r.lap ? ` · putaran terbaik ${clockText(r.lap, true)}` : ""}`;
 const mark = (r) => (r.team !== undefined ? `Tim ${r.team ? "Biru" : "Merah"} · ` : r.alive ? "Bertahan sampai akhir · " : r.lasted !== undefined ? `Bertahan ${clockText(r.lasted)} · ` : "");
 const DETAIL = {
+  traffic: (r) => (r.total ? `${raceText(r)} · ${r.coins} koin` : `${r.far} meter · ${r.coins} koin`),
   runner: (r) => (r.total ? raceText(r) : mark(r).replace(" · ", "")),
   arena: (r) => `${mark(r)}${r.stars} bintang · ${r.zone * 2} poin zona`,
   sky: (r) => `${mark(r)}${r.stars} bintang · ${r.rings} cincin · ${r.drones} drone`,
