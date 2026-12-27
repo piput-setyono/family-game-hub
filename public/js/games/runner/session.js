@@ -12,13 +12,13 @@ import { Session3D, colorOf, preloadFiles } from "../common/session3d.js";
 import { RUN, barAngle, buildCourse, buildStage, hammerAt, hazardHit, runStart } from "../../shared/runner.js";
 import { clockText } from "../../shared/naga.js";
 
-const FILES = [CHARACTER_FILE, "environment/arena.glb", "environment/taman.glb", "environment/lintasan.glb"];
+export const FILES = [CHARACTER_FILE, "environment/arena.glb", "environment/taman.glb", "environment/lintasan.glb"];
 const LAYOUT = { stick: true, look: true, buttons: [{ id: "slide", label: "Luncur", icon: "🛝", keys: ["ShiftLeft", "KeyK"] }, { id: "jump", label: "Lompat", icon: "⬆️", keys: ["Space"], big: true }] };
 
 export class RunnerScene extends FootScene {
   async load(progress) {
-    const g = await this.e.assets.loadAll(FILES, progress), geo = (f, n) => AssetManager.geometry(g[FILES[f]], n), out = (this.out = this.p.mode === "eliminasi"), c = (this.course = this.p.course); this.charGltf = g[FILES[0]];
-    this.sky(out ? "#7a6cf0" : "#4fb0f3", out ? "#ffd6ec" : "#cdeeff", 45, 120); this.world = new ArcadeWorld({ height: c.height ? (x, z) => c.height(x, z, this.world.t) : () => -60, boxes: c.boxes, posts: c.posts ?? [] }); this.buildBoxes(c.boxes); this.mat = paletteMaterial({ accent: "#ff6f5e", pink: "#ff6f9f", shirt: "#ff6f5e" }); this.own({ destroy: () => disposeMaterial(this.mat) });
+    const g = await this.e.assets.loadAll([...FILES, ...(this.more ?? [])], progress), geo = (f, n) => AssetManager.geometry(g[FILES[f]], n), out = (this.out = this.p.mode === "eliminasi"), c = (this.course = this.p.course); this.charGltf = g[FILES[0]];
+    this.sky(...(c.sky ?? (out ? ["#7a6cf0", "#ffd6ec"] : ["#4fb0f3", "#cdeeff"])), 45, 120); this.world = new ArcadeWorld({ height: c.height ? (x, z) => c.height(x, z, this.world.t) : () => -60, boxes: c.boxes, posts: c.posts ?? [] }); this.buildBoxes(c.boxes); this.mat = paletteMaterial({ accent: "#ff6f5e", pink: "#ff6f9f", shirt: "#ff6f5e" }); this.own({ destroy: () => disposeMaterial(this.mat) });
     const len = out ? 30 : c.length; this.add(instances(geo(2, "awan"), this.mat, Array.from({ length: 26 }, (_, i) => ({ x: Math.sin(i * 2.7) * (12 + (i % 5) * 7), y: -9 - (i % 4) * 2.5, z: (i / 26) * (len + 40) - 20, s: 2.4 + (i % 3), a: i }))));
     if (!out) { this.add(instances(geo(1, "bendera"), this.mat, c.cps.flatMap((q) => [{ x: q.x - 2.7, y: q.y, z: q.z + 1.6, a: 0 }, { x: q.x + 2.7, y: q.y, z: q.z + 1.6, a: Math.PI }]))); this.add(instances(geo(3, "gapura_mulai"), this.mat, [{ x: c.goal.x, y: c.goal.y, z: c.goal.z, s: 0.52 }])); }
     const barG = (h) => { const m = this.own(new CylinderGeometry(0.24, 0.24, h.half * 2, 12)); m.rotateZ(Math.PI / 2); return m; }; this.hz = c.hazards.map((h) => { const m = h.type === "palu" ? new Mesh(geo(1, "palu"), this.mat) : new Mesh(barG(h), this.own(new MeshLambertMaterial({ color: h.high ? 0xffd23f : 0xff5a4d }))); m.castShadow = true; m.position.set(h.x, h.y, h.z); this.root.add(m); if (h.type === "batang") { const q = new Mesh(this.own(new CylinderGeometry(0.4, 0.5, h.y + 0.5, 14)), this.own(new MeshLambertMaterial({ color: 0x3f4a86 }))); q.position.set(h.x, h.y / 2, h.z); if (!h.high || !out) this.root.add(q); } return m; });

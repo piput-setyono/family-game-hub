@@ -64,6 +64,21 @@ const GUIDES = {
     { i: ["👇", "🎯"], t: "Tarik dan lepas", d: "Tarik jari ke belakang seperti ketapel, lalu lepaskan." },
     { i: ["⚫", "⚪", "🔴"], t: "Nilai", d: "Hitam 10, putih 20, merah 50. Kalau masuk, kamu main lagi." },
     { i: ["🚫"], t: "Setrika masuk", d: "Setrika masuk lubang dikurangi 10 poin." }],
+  petualang: [
+    { i: ["🕹️", "⬆️"], t: "Lari dan lompat", d: "Geser joystick ke kanan. Tahan Lompat untuk melompat lebih tinggi." },
+    { i: ["🍮", "🦔"], t: "Makhluk", d: "Injak puding dari atas. Jangan sentuh landak berduri!" },
+    { i: ["⭐", "👟"], t: "Kotak bintang", d: "Lompat dari bawah kotak untuk membukanya." },
+    { i: ["🏁", "🤝"], t: "Menang", d: "Saingan: sampai duluan. Satu tim: semua harus sampai." }],
+  zuma: [
+    { i: ["👆", "🎯"], t: "Menembak", d: "Sentuh arah tembakan, lalu lepaskan." },
+    { i: ["🔴", "🔴", "🔴"], t: "Tiga sama", d: "Tiga bola sewarna atau lebih akan meledak." },
+    { i: ["🔥", "📦"], t: "Beruntun", d: "Ledakan beruntun mengirim bola tambahan ke lawan." },
+    { i: ["🕳️"], t: "Awas", d: "Jangan biarkan rantai sampai ke lubang merah." }],
+  benteng: [
+    { i: ["💰", "🐷"], t: "Uang", d: "Uang bertambah sendiri. Celengan membuatnya lebih cepat." },
+    { i: ["👇", "🟩"], t: "Menaruh pasukan", d: "Pilih pasukan di bawah, lalu ketuk petak hijau." },
+    { i: ["🏹", "🧱", "💣"], t: "Bertahan", d: "Ketapel menembak, tembok menahan, bom meledak saat didekati." },
+    { i: ["💂", "🏎️", "🏰"], t: "Menyerang", d: "Prajurit, ksatria, dan mobil maju meruntuhkan benteng lawan." }],
   arena: [
     { i: ["🕹️", "⬆️"], t: "Bergerak", d: "Joystick untuk berlari, Lompat untuk naik." },
     { i: ["⭐", "🌟"], t: "Bintang", d: "Rebut bintang. Bintang besar nilainya tiga kali." },

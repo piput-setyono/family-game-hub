@@ -573,4 +573,53 @@ def stadium():
     export("environment/stadion.glb")
 
 
-character(); moto(); plane(); environment(); racing(); kart(); props(); traffic(); stadium()
+def toys():
+    """Makhluk Dunia Lompat, pasukan Perang Benteng, dan meriam Rantai Warna."""
+    reset()
+    def eyes(g, y, z, gap=0.13, r=0.07):
+        for s in (1, -1): g.ball((s * gap, y, z), (r, r * 0.5, r * 1.25), WHITE, None, 9, 7); g.ball((s * gap, y - r * 0.4, z - 0.01), (r * 0.5, r * 0.35, r * 0.75), DARK, None, 7, 5)
+    g = Geo().tube([(0, 0, 0), (0, 0, 0.12), (0, 0, 0.42), (0, 0, 0.62), (0, 0, 0.7)], [0.42, 0.46, 0.38, 0.26, 0.04], SHIRT, None, 16); g.tube([(0, 0, 0.55), (0, 0, 0.66), (0, 0, 0.74)], [0.31, 0.28, 0.05], WHITE, None, 14); g.ball((0, 0, 0.8), 0.09, PINK, None, 9, 7); eyes(g, -0.36, 0.36)
+    for s in (1, -1): g.ball((s * 0.2, -0.1, 0.03), (0.15, 0.2, 0.09), WOOD, None, 9, 6)
+    g.object("puding")
+    g = Geo().ball((0, 0, 0.34), (0.42, 0.48, 0.34), WOOD, None, 14, 9); g.ball((0, -0.42, 0.26), (0.2, 0.2, 0.17), SKIN, None, 10, 7); g.ball((0, -0.61, 0.28), 0.05, DARK, None, 7, 5); eyes(g, -0.52, 0.38, 0.1, 0.05)
+    for i in range(4):
+        for j in range(7): a = rad(20 + j * 23.3); t = rad(-30 + i * 34); d = Vector((math.cos(a), math.sin(t) * 0.9, math.sin(a) * max(0.25, math.cos(t)))); c = Vector((0, 0.06, 0.34)); g.tube([c + Vector((d.x * 0.36, d.y * 0.42, d.z * 0.3)), c + Vector((d.x * 0.62, d.y * 0.66, d.z * 0.56))], [0.075, 0.005], PINK, None, 5)
+    g.object("landak")
+    # Pasukan: menghadap -Y (maju), warna tim = SHIRT.
+    g = Geo().ball((0, 0, 0.46), (0.4, 0.5, 0.36), PINK, None, 16, 10); g.tube([(0, -0.44, 0.48), (0, -0.62, 0.48)], [0.15, 0.14], SHIRT, None, 12); g.box((0, 0, 0.82), (0.08, 0.3, 0.05), DARK, None, 0.01); eyes(g, -0.42, 0.64, 0.17, 0.06); g.tube([(0, 0.05, 0.84), (0, 0.05, 1.0)], [0.16, 0.16], GOLD, None, 14, 0.25)
+    for x in (1, -1):
+        g.tube([(x * 0.26, -0.14, 0.75), (x * 0.32, -0.16, 0.94)], [0.1, 0.02], PINK, None, 7)
+        for y in (-0.26, 0.26): g.tube([(x * 0.2, y, 0.2), (x * 0.2, y, 0)], [0.1, 0.11], SHIRT, None, 8)
+    g.object("celengan")
+    g = Geo().box((0, 0, 0.16), (0.7, 0.86, 0.16), WOOD, None, 0.03)
+    for x in (1, -1): g.tube([(x * 0.3, 0.1, 0.2), (x * 0.3, -0.06, 0.8)], [0.05, 0.05], WOOD, None, 7); g.torus((x * 0.4, -0.28, 0.18), 0.14, 0.05, DARK, None, "X", 12, 5); g.torus((x * 0.4, 0.3, 0.18), 0.14, 0.05, DARK, None, "X", 12, 5)
+    g.tube([(-0.34, -0.06, 0.8), (0.34, -0.06, 0.8)], [0.05, 0.05], SHIRT, None, 7); g.tube([(0, 0.36, 0.42), (0, -0.14, 0.98)], [0.05, 0.045], WOOD, None, 7); g.tube([(0, 0.5, 0.36), (0, 0.42, 0.48), (0, 0.38, 0.52)], [0.06, 0.18, 0.19], SHIRT, None, 12); g.ball((0, 0.42, 0.56), 0.14, STONE, None, 9, 6); g.box((0, -0.44, 0.34), (0.5, 0.06, 0.26), SHIRT, None, 0.02); g.object("ketapel")
+    g = Geo()
+    for r in range(4):
+        for i in range(2 if r % 2 else 3):
+            w = 0.5 if r % 2 else 0.33; x = (i - 0.5) * 0.51 if r % 2 else (i - 1) * 0.34; g.box((x, 0, 0.13 + r * 0.26), (w * 0.96, 0.42, 0.24), PINK if (r + i) % 2 else WOOD, None, 0.03)
+    for x in (-0.36, 0, 0.36): g.box((x, 0, 1.12), (0.22, 0.42, 0.18), SHIRT, None, 0.03)
+    eyes(g, -0.22, 0.66, 0.16, 0.07); g.object("tembok")
+    def soldier(g, k, armor):
+        for s in (1, -1): g.tube([(s * 0.12 * k, 0, 0.28 * k), (s * 0.12 * k, 0, 0.02)], [0.09 * k, 0.1 * k], DARK, None, 8); g.tube([(s * 0.26 * k, 0, 0.66 * k), (s * 0.3 * k, -0.2 * k, 0.46 * k)], [0.07 * k, 0.075 * k], armor, None, 7)
+        g.tube([(0, 0, 0.26 * k), (0, 0, 0.5 * k), (0, 0, 0.74 * k)], [0.2 * k, 0.23 * k, 0.17 * k], armor, None, 12); g.ball((0, 0, 0.94 * k), (0.2 * k, 0.19 * k, 0.2 * k), SKIN, None, 12, 8)
+    g = Geo(); soldier(g, 1, SHIRT); eyes(g, -0.17, 0.96, 0.08, 0.04); g.tube([(0, 0, 1.04), (0, 0, 1.12), (0, 0, 1.42), (0, 0, 1.46)], [0.21, 0.2, 0.17, 0.06], DARK, None, 12); g.box((0, -0.2, 1.2), (0.12, 0.04, 0.14), GOLD, None, 0.01); g.tube([(0.3, -0.2, 0.3), (0.3, -0.26, 1.35)], [0.03, 0.03], WOOD, None, 6); g.tube([(0.3, -0.26, 1.35), (0.3, -0.28, 1.58)], [0.07, 0.004], METAL, None, 6); g.object("prajurit")
+    g = Geo(); soldier(g, 1.22, METAL); g.tube([(0, 0, 0.98), (0, 0, 1.36), (0, 0, 1.42)], [0.27, 0.27, 0.2], METAL, None, 14); g.box((0, -0.25, 1.18), (0.34, 0.06, 0.06), DARK, None, 0.01); g.tube([(0, 0, 1.4), (0, 0.12, 1.62), (0, 0.34, 1.58)], [0.07, 0.09, 0.03], SHIRT, None, 8); g.box((-0.38, -0.3, 0.62), (0.46, 0.08, 0.62), SHIRT, None, 0.05); g.box((-0.38, -0.35, 0.62), (0.1, 0.03, 0.5), WHITE, None, 0.01); g.box((0.4, -0.42, 0.86), (0.07, 0.07, 0.8), METAL, None, 0.02, Matrix.Rotation(rad(28), 3, "X")); g.object("ksatria")
+    g = Geo().box((0, 0, 0.34), (0.56, 0.98, 0.26), SHIRT, None, 0.1); g.box((0, 0.1, 0.56), (0.44, 0.46, 0.24), GLASS, None, 0.07, None, 0.8); g.box((0, -0.55, 0.3), (0.5, 0.12, 0.14), WHITE, None, 0.04); g.tube([(0, 0.48, 0.42), (0, 0.72, 0.42)], [0.03, 0.03], METAL, None, 6)
+    for x in (0.12, -0.12): g.torus((x, 0.76, 0.42), 0.1, 0.03, GOLD, None, "Y", 12, 5)
+    for x in (1, -1):
+        g.ball((x * 0.17, -0.5, 0.42), (0.08, 0.05, 0.07), GOLD, None, 8, 5)
+        for y in (-0.3, 0.3): g.torus((x * 0.3, y, 0.17), 0.12, 0.06, DARK, None, "X", 12, 6)
+    g.object("mobil")
+    g = Geo().ball((0, 0, 0.36), 0.36, DARK, None, 16, 11); g.tube([(0, 0, 0.7), (0, 0, 0.8)], [0.12, 0.12], METAL, None, 10); g.tube([(0, 0, 0.8), (0.06, 0, 0.94), (0.16, 0, 1.0)], [0.025, 0.025, 0.02], WOOD, None, 6); g.ball((0.18, 0, 1.02), 0.07, GOLD, None, 8, 6); g.torus((0, 0, 0.36), 0.35, 0.05, SHIRT, None, "Z", 20, 6); eyes(g, -0.33, 0.46, 0.12, 0.07); g.object("bom")
+    g = Geo().box((0, 0, 1.0), (1.5, 7.6, 2.0), STONE, None, 0.05)
+    for y in (-3.6, 3.6): g.tube([(0, y, 0), (0, y, 3.1), (0, y, 3.15), (0, y, 3.4)], [0.82, 0.8, 0.95, 0.95], STONE, None, 14); g.tube([(0, y, 3.4), (0, y, 4.7)], [1.02, 0.02], SHIRT, None, 14); g.tube([(0, y, 4.6), (0, y, 5.3)], [0.03, 0.03], METAL, None, 5); g.box((0, y - 0.32, 5.12), (0.03, 0.6, 0.34), SHIRT, None, 0.01)
+    for i in range(7): g.box((-0.6, -2.7 + i * 0.9, 2.2), (0.3, 0.5, 0.44), WHITE, None, 0.04); g.box((0.6, -2.7 + i * 0.9, 2.2), (0.3, 0.5, 0.44), WHITE, None, 0.04)
+    for x in (0.77, -0.77): g.box((x, 0, 0.8), (0.06, 1.3, 1.6), WOOD, None, 0.02); g.box((x, -2.1, 1.3), (0.05, 0.4, 0.6), DARK, None, 0.02); g.box((x, 2.1, 1.3), (0.05, 0.4, 0.6), DARK, None, 0.02)
+    g.object("istana")
+    g = Geo().tube([(0, 0, 0), (0, 0, 0.25), (0, 0, 0.32)], [1.15, 1.1, 0.8], WOOD, None, 24); g.ball((0, 0, 0.5), (0.78, 0.78, 0.5), SHIRT, None, 20, 12); g.tube([(0, 0, 0.62), (0, -0.7, 0.66), (0, -0.98, 0.67), (0, -1.0, 0.67), (0, -1.16, 0.67)], [0.4, 0.42, 0.42, 0.52, 0.52], ACCENT, None, 18)
+    for s in (1, -1): g.ball((s * 0.42, -0.1, 1.0), 0.19, WHITE, None, 12, 8); g.ball((s * 0.42, -0.24, 1.03), 0.1, DARK, None, 10, 7)
+    g.object("meriam"); export("environment/mainan.glb")
+
+
+character(); moto(); plane(); environment(); racing(); kart(); props(); traffic(); stadium(); toys()

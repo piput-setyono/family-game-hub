@@ -5,7 +5,7 @@ import { newRunner, stepRunner, wrapAngle } from "../../core/arcade-physics.js";
 import { setInstance } from "../../core/scenery.js";
 import { MatchScene } from "./match-scene.js";
 
-const COLORS = { c0: "#ff8f6b", c1: "#ffd166", c2: "#5fd4a8", c3: "#7fa8ff", c4: "#d79bff", mover: "#5fd4e8", spring: "#ff6fa8", gate: "#8a66e0", save: "#fff3d6", ramp: "#ffb45e", log: "#b0784a", t0: "#7fc8ff", t1: "#ffd98a", t2: "#b9e8a0", warn: "#ff5a4d" };
+const COLORS = { c0: "#ff8f6b", c1: "#ffd166", c2: "#5fd4a8", c3: "#7fa8ff", c4: "#d79bff", mover: "#5fd4e8", spring: "#ff6fa8", gate: "#8a66e0", save: "#fff3d6", ramp: "#ffb45e", gift: "#8a66e0", pipe: "#3ecf7a", log: "#b0784a", t0: "#7fc8ff", t1: "#ffd98a", t2: "#b9e8a0", warn: "#ff5a4d" };
 /** Kotak biasa, atau papan miring bila `rise` diisi (sisi depan lebih tinggi atau rendah). */
 function slab(b) { const g = new BoxGeometry(b.hx * 2, b.hy * 2, b.hz * 2); if (b.rise) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getZ(i) > 0) p.setY(i, p.getY(i) + b.rise); g.computeVertexNormals(); } return g; }
 export class FootScene extends MatchScene {

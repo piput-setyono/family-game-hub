@@ -1,6 +1,6 @@
 # Family Game Hub
 
-Enam belas game web untuk dimainkan bersama dari HP masing-masing, dalam satu sistem room:
+Sembilan belas game web untuk dimainkan bersama dari HP masing-masing, dalam satu sistem room:
 
 | Game | Pemain | Isi |
 |---|---|---|
@@ -20,6 +20,9 @@ Enam belas game web untuk dimainkan bersama dari HP masing-masing, dalam satu si
 | **Bola Hamster 3D** | 1-8 | Bola menggelinding yang saling bertubrukan: lomba lintasan atau sumo |
 | **Jago Bidik 3D** | 1-6 | Papan sasaran atau galeri tembak; bidik dengan tombol putar, geseran, atau gyroscope |
 | **Karambol** | 1-4 | Bergiliran, tampilan 2D atau 3D, perorangan, tim, atau lawan komputer |
+| **Dunia Lompat 3D** | 1-6 | Lari dan lompat dari samping di tiga dunia: koin, kotak bintang, makhluk. Saingan atau satu tim |
+| **Rantai Warna 3D** | 1-6 | Tembak bola supaya tiga warna sama bertemu; ledakan beruntun mengganggu lawan |
+| **Perang Benteng 3D** | 1-6 | Beli dan taruh pasukan dengan uang, beberapa ronde; antar tim atau bersama melawan komputer |
 
 ![Tebak Wajah](docs/tebak-wajah.png)
 ![Maze Room](docs/maze.png)

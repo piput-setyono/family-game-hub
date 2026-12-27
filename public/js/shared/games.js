@@ -16,6 +16,9 @@ export const GAMES = {
   hamster: { name: "Bola Hamster", tag: "Menggelinding dan bertubrukan", min: 1, max: 8, d3: true },
   panah: { name: "Jago Bidik", tag: "Panahan dan galeri tembak", min: 1, max: 6, d3: true },
   karambol: { name: "Karambol", tag: "Sentil buah ke lubang", min: 1, max: 4, d3: true },
+  petualang: { name: "Dunia Lompat", tag: "Petualangan lompat dan koin", min: 1, max: 6, d3: true },
+  zuma: { name: "Rantai Warna", tag: "Tembak bola, cocokkan warna", min: 1, max: 6, d3: true },
+  benteng: { name: "Perang Benteng", tag: "Taruh pasukan, runtuhkan benteng", min: 1, max: 6, d3: true },
 };
 export const GAME_IDS = Object.keys(GAMES);
 
@@ -99,6 +102,21 @@ export const OPTIONS = {
   atletik: {
     event: pick("Cabang", "panca", { panca: "Pancalomba", lari: "Lari 100 m", gawang: "Lari gawang", jauh: "Lompat jauh", jangkit: "Lompat jangkit", lembing: "Lempar lembing" }),
     level: pick("Kesulitan", "mudah", { mudah: level.easy, sedang: level.medium, sulit: level.hard }),
+  },
+  petualang: {
+    mode: pick("Mode", "lomba", { lomba: "Saingan", tim: "Satu tim" }),
+    level: pick("Dunia", "padang", { padang: "Padang Ceria", gua: "Gua Kristal", istana: "Istana Senja" }),
+  },
+  zuma: {
+    path: pick("Jalur", "spiral", { spiral: "Spiral", bunga: "Bunga", ular: "Ular" }),
+    level: pick("Kesulitan", "mudah", { mudah: level.easy, sedang: level.medium, sulit: level.hard }),
+    team: pick("Peserta", "bebas", { bebas: "Perorangan", tim: "Tim" }),
+    minutes: num("Waktu", 2, [2, "2 menit"], [3, "3 menit"], [5, "5 menit"]),
+  },
+  benteng: {
+    lawan: pick("Lawan", "tim", { tim: "Tim lawan tim", komputer: "Bersama melawan komputer" }),
+    level: pick("Komputer", "mudah", { mudah: level.easy, sedang: level.medium, sulit: level.hard }),
+    rounds: num("Ronde", 3, [1, "1 ronde"], [3, "3 ronde"], [5, "5 ronde"]),
   },
 };
 

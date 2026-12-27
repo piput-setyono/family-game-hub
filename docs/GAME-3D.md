@@ -64,3 +64,6 @@ Gerak dihitung sebagai jarak dan jalur (`shared/trail.js`), lalu dipetakan ke li
 
 ## Juara Atletik 3D (`atletik`)
 Jadwal giliran adalah fungsi waktu (`schedule`), jadi semua pemain bertanding serentak tanpa wasit. Hasil terbaik tiap cabang diubah menjadi nilai 0-110 lalu dijumlahkan.
+
+## Dunia Lompat (`petualang`), Rantai Warna (`zuma`), Perang Benteng (`benteng`)
+Dunia Lompat memakai pelari Crazy Runner dengan kamera samping; makhluk adalah fungsi waktu dan yang sudah diinjak dicatat sekali di `live/foes`. Rantai Warna berjalan di HP masing-masing; hanya skor dan gangguan yang dikirim. Perang Benteng hanya mengirim pembelian (`live/units`); setiap HP menghitung pertempuran sendiri per 0,1 detik dan menghitung ulang dari simpanan bila ada pembelian yang datang terlambat.

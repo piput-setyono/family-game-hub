@@ -93,3 +93,10 @@
 - [x] Arah benar di empat posisi layar dan beberapa kerebahan (uji unit)
 - [x] Delapan game berbelok mengikuti sensor tiruan; pilihan diingat antar game (E2E)
 - [ ] Belum diuji: sensor dan izin gerak di HP dan iPad sungguhan
+
+## Dunia Lompat, Rantai Warna, Perang Benteng
+
+- [x] Ketiga dunia lompat bisa diselesaikan; makhluk yang diinjak hilang di semua HP (uji unit dan E2E)
+- [x] Rantai Warna: tiga jalur, tiga tingkat, dan gangguan ke lawan (uji unit dan E2E)
+- [x] Perang Benteng dihitung persis sama di semua HP walau data datang terlambat (uji unit dan E2E)
+- [ ] Belum diuji: HP dan iPad sungguhan, tingkat kesulitan bersama anak-anak
