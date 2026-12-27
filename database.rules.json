@@ -139,6 +139,30 @@
         "race": { ".write": "auth != null && root.child('rooms').child($code).child('meta').child('hostId').val() === auth.uid" },
         "kicked": { ".write": "auth != null && root.child('rooms').child($code).child('meta').child('hostId').val() === auth.uid" },
         // Papan skor dan jalannya permainan ditulis bersama oleh anggota room (tanpa server wasit).
+        // Obrolan suara: daftar yang mikrofonnya aktif, dan surat penghubung antar perangkat (dihapus setelah dibaca).
+        "voice": {
+          "on": {
+            "$uid": {
+              ".write": "auth != null && ((auth.uid === $uid && (!newData.exists() || root.child('rooms').child($code).child('players').child($uid).exists())) || (!newData.exists() && root.child('rooms').child($code).child('meta').child('hostId').val() === auth.uid))",
+              ".validate": "newData.hasChildren(['s', 'm'])",
+              "s": { ".validate": "newData.isString() && newData.val().length <= 12" },
+              "m": { ".validate": "newData.isBoolean()" },
+              "$other": { ".validate": false }
+            }
+          },
+          "sig": {
+            "$to": {
+              ".write": "auth != null && auth.uid === $to && !newData.exists()",
+              "$from": {
+                "$key": {
+                  ".write": "auth != null && ((auth.uid === $from && !data.exists() && root.child('rooms').child($code).child('players').child($from).exists() && root.child('rooms').child($code).child('players').child($to).exists()) || (auth.uid === $to && !newData.exists()))",
+                  ".validate": "newData.hasChildren(['k', 'd', 's', 'to']) && newData.child('k').isString() && newData.child('k').val().length <= 8 && newData.child('d').isString() && newData.child('d').val().length <= 12000 && newData.child('s').isString() && newData.child('s').val().length <= 12 && newData.child('to').isString() && newData.child('to').val().length <= 12"
+                }
+              }
+            }
+          },
+          "$other": { ".validate": false }
+        },
         "live": { ".write": "auth != null && root.child('rooms').child($code).child('players').child(auth.uid).exists()" },
         "face": { ".write": "auth != null && root.child('rooms').child($code).child('players').child(auth.uid).exists()" },
         "results": { ".write": "auth != null && root.child('rooms').child($code).child('players').child(auth.uid).exists()" },

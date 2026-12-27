@@ -8,6 +8,7 @@ import { portrait } from "./game/kart-art.js";
 import { connect, uid, serverNow, isEmulator } from "./firebase/client.js";
 import { call } from "./backend/index.js";
 import { Room } from "./net/room.js";
+import { Voice } from "./net/voice.js";
 import { KartSession, preload as preloadKart } from "./games/kart/session.js";
 import { FaceSession } from "./games/face/session.js";
 import { NagaSession } from "./games/naga/session.js";
@@ -88,10 +89,21 @@ function enter(code) {
   store.set("room", code); document.body.classList.remove("reconnect");
   history.replaceState(null, "", location.pathname);
   room = new Room(code, onRoom, (why) => { exit(); toast(why); });
-  room.open();
+  room.open(); voice = new Voice(code, { onChange: paintVoice, onNotice: toast }); paintVoice();
   navigator.wakeLock?.request("screen").catch(() => {});
 }
+// ---- Obrolan suara ------------------------------------------------------------
+let voice = null;
+function paintVoice() {
+  const on = !!voice?.active; for (const b of document.querySelectorAll("[data-mic]")) { b.classList.toggle("live", on && !voice.muted); b.classList.toggle("off", !on || voice.muted); b.setAttribute("aria-label", !on ? "Ikut mengobrol dengan suara" : voice.muted ? "Nyalakan mikrofon" : "Matikan mikrofon sementara"); }
+  const n = voice?.count ?? 0; $("voiceBtn").textContent = on ? `🎙️ Keluar obrolan (${n})` : n ? `🎙️ Ikut mengobrol (${n})` : "🎙️ Mengobrol dengan suara"; if (room?.data.meta?.status === "waiting" && document.body.dataset.screen === "lobby") renderLobby(room, act, bank);
+}
+async function joinVoice() { if (!voice) return; try { await voice.join(); if (voice?.active) toast("Mikrofon menyala. Semua orang di room ini bisa mendengarmu. Suara tidak direkam."); } catch (e) { toast(e.name === "VoiceError" ? e.message : "Obrolan suara belum bisa dibuka."); } }
+const micTap = () => { if (!voice) return; if (!voice.active) return joinVoice(); voice.setMuted(!voice.muted); toast(voice.muted ? "Mikrofonmu dimatikan. Kamu tetap bisa mendengar." : "Mikrofonmu menyala lagi."); };
+document.querySelectorAll("[data-mic]").forEach((b) => (b.onclick = micTap));
+$("voiceBtn").onclick = () => (voice?.active ? voice.leave() : joinVoice());
 const act = {
+  voice: (id) => (voice?.isTalking(id) ? (voice.isMuted(id) ? "🔇" : "🎙️") : null),
   kick: (id, name) => { $("kickName").textContent = name; $("kickDialog").dataset.id = id; $("kickDialog").showModal(); },
   setRole: (role) => { audio.play("tap"); room.setRole(role).catch(() => toast("Peran belum tersimpan. Pasang aturan database terbaru (README).")); },
   myRide: () => myRide(room.game),
@@ -120,7 +132,7 @@ function lobby() {
 }
 function onRoom(key) {
   if (key === "connected") return $("offline").classList.toggle("on", !room.connected);
-  const { meta, results } = room.data;
+  const { meta, results } = room.data; if (key === "players" || !voice?.members) voice?.setMembers(Object.keys(room.data.players));
   if (meta.status === "waiting") {
     endGame(); lobby();
   } else if (meta.status === "racing" && room.data.live && (room.data.race || room.data.face || room.data.live.naga)) {
@@ -145,7 +157,7 @@ async function lazy(round, load, name) {
   try { const m = await load(); if (session === hold && room) session = new m[name](room); } catch (e) { console.error(e); toast("Game belum termuat. Muat ulang halaman ya."); }
 }
 function endGame() { const s = session; session = null; s?.destroy(); }
-function exit() { endGame(); room = null; lastGame = null; bank = null; store.set("room", null); $("offline").classList.remove("on"); for (const d of document.querySelectorAll("dialog[open]")) d.close(); go("home"); }
+function exit() { endGame(); voice?.destroy(); voice = null; room = null; lastGame = null; bank = null; store.set("room", null); $("offline").classList.remove("on"); for (const d of document.querySelectorAll("dialog[open]")) d.close(); go("home"); }
 async function leave() { const r = room; exit(); await r?.leave(); }
 
 $("leaveLobby").onclick = leave;

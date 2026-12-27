@@ -35,6 +35,7 @@ export function renderLobby(room, act, bank) {
   const slots = list.map((p) => el("li", { class: `seat${p.online ? "" : " off"}${p.me ? " me" : ""}${p.ready || p.host ? " ready" : ""}` },
     seatImage(p, spec.d3), el("b", { textContent: p.name }), el("small", { textContent: mode(p) }),
     game === "naga" && p.role && el("i", { class: "srole", textContent: ROLES[p.role]?.icon ?? "" }),
+    act.voice?.(p.id) && el("i", { class: "mic", textContent: act.voice(p.id) }),
     p.host && el("i", { class: "crown", textContent: "👑" }),
     host && !p.me && el("button", { class: "kick", type: "button", textContent: "✕", "aria-label": `Keluarkan ${p.name}`, onclick: () => act.kick(p.id, p.name) })));
   const seats = Math.max(list.length, Math.min(6, spec.max));

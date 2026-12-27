@@ -70,7 +70,7 @@ const scores = (p) => p.evaluate(() => JSON.stringify(Object.entries(window.__fk
 
 try {
   await boot(); step(`emulator siap (${MINI ? "RTDB tiruan" : "RTDB resmi"})`);
-  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? (existsSync("/usr/bin/google-chrome") ? "/usr/bin/google-chrome" : undefined), args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"] });
+  browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? (existsSync("/usr/bin/google-chrome") ? "/usr/bin/google-chrome" : undefined), args: ["--no-sandbox", "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"] });
   const P = []; for (let i = 0; i < N; i++) P.push(await phone(i));
   await shot(P[0], "1-beranda");
   await P[0].click("[data-create=kart]"); await on(P[0], "lobby");
@@ -134,10 +134,11 @@ try {
   for (const p of P) await p.evaluate(() => document.getElementById(document.body.dataset.screen === "lobby" ? "leaveLobby" : "backHome").click()); await Promise.all(P.map((p) => on(p, "home"))); for (let i = 0; mini && mini.dump()?.rooms && i < 60; i++) await sleep(250);
   if (mini) { assert.equal(mini.dump()?.rooms ?? null, null, "room kosong harus terhapus"); step("room kosong terhapus"); console.log("  penulisan:", mini.stats.writes, "| ditolak:", JSON.stringify(mini.stats.deniedPaths)); }
   if (mini) assert.deepEqual([...mini.stats.namespaces], ["demo-fantasy-kart-default-rtdb"], "klien dan server memakai database berbeda");
-  const only = (process.env.FK_GAMES ?? "awal,taman,moto,superkart,sky,runner,arena,traffic,trail,atletik,naga,face,maze").split(",");
+  const only = (process.env.FK_GAMES ?? "awal,suara,taman,moto,superkart,sky,runner,arena,traffic,trail,atletik,naga,face,maze").split(",");
   if (only.includes("awal")) await (await import("./awal.mjs")).playStart({ P, browser, on, step, shot, sleep, assert, URL0 });
   if (only.includes("taman")) await (await import("./taman.mjs")).playPark({ P, on, step, shot, sleep, assert });
   if (only.includes("moto")) await (await import("./moto.mjs")).playMoto({ P, N, on, step, shot, sleep, ready, assert, mini });
+  if (only.includes("suara")) await (await import("./suara.mjs")).playVoice({ P, N, on, step, shot, sleep, assert, mini });
   for (const g of ["superkart", "sky", "runner", "arena", "traffic", "trail", "atletik"]) if (only.includes(g)) await (await import("./g3.mjs")).play[g]({ P, N, on, step, shot, sleep, ready, assert, mini });
   if (only.includes("naga")) await (await import("./naga.mjs")).playNaga({ P, N, on, step, shot, sleep, ready, assert, mini });
   if (only.includes("face") || only.includes("maze")) await (await import("./games.mjs")).playOthers({ P, N, on, step, shot, sleep, ready, assert, mini, only });

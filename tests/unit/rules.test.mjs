@@ -99,3 +99,9 @@ test("game 3D: gaya karakter milik sendiri; posisi 3D hanya milik sendiri dan ti
   const w = (k, v) => targaryen.database(loadRules(), { records: { moto: { "hijau-2": { ms: 90000, names: "A", at: 1 } } } }, T).as({ uid: "a" }).with({ now: T }).write(`/records/${k}`, v, undefined, T).allowed, r = (ms) => ({ ms, names: "A", at: TS });
   assert.equal(w("moto/hijau-2", r(80000)), true); assert.equal(w("moto/hijau-2", r(95000)), false); assert.equal(w("moto/hijau-3", r(1000)), false); assert.equal(w("lain/x", r(80000)), false);
 });
+
+test("obrolan suara: hanya anggota room; surat hanya bisa dihapus penerimanya", () => {
+  const m = { k: "ice", d: "{}", s: "aaaa", to: "bbbb" }, d = db("waiting", { voice: { on: { budi: { s: "bbbb", m: false } }, sig: { host: { budi: { k1: m } } } } });
+  assert.equal(can(d, "budi", "/voice/on/budi", { s: "cccc", m: true }), true); assert.equal(can(d, "budi", "/voice/on/host", { s: "cccc", m: true }), false); assert.equal(can(d, "asing", "/voice/on/asing", { s: "cccc", m: true }), false); assert.equal(can(d, "budi", "/voice/on/budi", null), true);
+  assert.equal(can(d, "budi", "/voice/sig/host/budi/k2", m), true); assert.equal(can(d, "asing", "/voice/sig/host/asing/k2", m), false); assert.equal(can(d, "budi", "/voice/sig/host/host/k2", m), false, "tidak bisa menyamar"); assert.equal(can(d, "host", "/voice/sig/host/budi/k1", null), true); assert.equal(can(d, "asing", "/voice/sig/host/budi/k1", null), false); assert.equal(can(d, "host", "/voice/sig/host", null), true); assert.equal(can(d, "budi", "/voice/sig/host/budi/k3", { ...m, d: "x".repeat(13000) }), false);
+});
