@@ -10,13 +10,15 @@ export class Listing {
     const me = players?.[uid]; if (!meta || !me) return; if (meta.hostId !== uid) { this.sig = ""; return; }
     if (meta.tutup) { if (this.sig !== "tutup") { this.sig = "tutup"; fb.remove(this.ref).catch(() => {}); } return; }
     const at = placeOf(room.game, options), row = { host: uid, name: me.name, char: me.char, play: `${at.card}${at.i}`, n: Math.min(20, Object.keys(players).length), main: meta.status === "racing", ...(me.pid ? { saved: true } : {}) }, sig = JSON.stringify(row); if (sig === this.sig) return; this.sig = sig;
-    if (!this.armed) { this.armed = true; fb.onDisconnect(this.ref).remove().catch(() => {}); }
-    fb.set(this.ref, { ...row, at: fb.serverTimestamp() }).then(() => { this.tries = 0; }, () => {
+    fb.set(this.ref, { ...row, at: fb.serverTimestamp() }).then(() => {
+      // Server memeriksa izin saat pesan "hapus bila terputus" dipasang, jadi dipasang setelah barisnya diterima.
+      this.tries = 0; if (!this.armed && !this.dead) { this.armed = true; fb.onDisconnect(this.ref).remove().catch(() => { this.armed = false; }); }
+    }, () => {
       // Saat baru menjadi pengatur, catatan pengatur bisa belum sampai di server: coba lagi beberapa kali. Aturan lama: berhenti diam-diam.
       if (!this.dead && this.sig === sig && (this.tries = (this.tries ?? 0) + 1) < 5) setTimeout(() => { if (this.sig === sig) { this.sig = ""; this.update(); } }, 900 * this.tries);
     });
   }
-  destroy() { this.dead = true; if (this.armed) { fb.onDisconnect(this.ref).cancel().catch(() => {}); fb.remove(this.ref).catch(() => {}); } }
+  destroy() { this.dead = true; if (this.sig) { fb.onDisconnect(this.ref).cancel().catch(() => {}); fb.remove(this.ref).catch(() => {}); } }
 }
 /** onList([{ code, name, ... }]) dipanggil setiap ada perubahan. Mengembalikan fungsi untuk berhenti. */
 export function watchRooms(onList) {
