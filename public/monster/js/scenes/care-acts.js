@@ -1,6 +1,9 @@
 // Aktivitas perawatan di pulau: makan, tidur, mandi, dan lempar-tangkap bola. Nilainya dihitung systems/care.js lewat onAct.
-import { Mesh, MeshLambertMaterial, SphereGeometry } from "../../../vendor/three.js";
+import { InstancedMesh, Mesh, MeshLambertMaterial, SphereGeometry } from "../../../vendor/three.js";
 import { wrapAngle } from "../../../js/core/arcade-physics.js";
+import { setInstance } from "../../../js/core/scenery.js";
+import { FOAM } from "../data/care.js";
+import { Bath } from "../systems/bath.js";
 import { AREAS } from "../data/island.js";
 
 /** Titik di sebuah area: u ke samping, w ke arah alun-alun. Arah hadap a dihitung dari area. */
@@ -9,31 +12,42 @@ export const SPOTS = { feed: at("makan", 0.75, 2.15, Math.PI), rest: at("rumah",
 
 export class CareActs {
   /** onAct(kind, data): satu bagian aktivitas selesai. onChange(kind|null): aktivitas mulai atau berhenti. */
-  constructor(scene, { onAct, onChange }) { this.s = scene; this.onAct = onAct; this.onChange = onChange; this.kind = null; this.ball = new Mesh(new SphereGeometry(0.17, 14, 10), new MeshLambertMaterial({ color: 0xff5a4d })); this.ball.visible = false; this.ball.castShadow = true; scene.root.add(this.ball); }
+  constructor(scene, { onAct, onChange }) { this.s = scene; this.onAct = onAct; this.onChange = onChange; this.kind = null; this.ball = new Mesh(new SphereGeometry(0.17, 14, 10), new MeshLambertMaterial({ color: 0xff5a4d })); this.bubble = new SphereGeometry(1, 9, 7); this.white = new MeshLambertMaterial({ color: 0xffffff, emissive: 0x8fa9b8 }); this.ball.visible = false; this.ball.castShadow = true; scene.root.add(this.ball); }
   get still() { return this.kind && this.kind !== "play"; }
   start(kind, data = {}) {
     if (this.kind) this.stop(); this.kind = kind; this.data = data; this.t = 0; this.there = false; this.trip = 0;
     if (kind === "play") { const b = this.s.b, a = Math.atan2(-b.x, -b.z) + (Math.random() - 0.5) * 1.1, d = 6 + Math.random() * 2; this.from = { x: b.x + Math.sin(a) * 0.4, y: b.y + 1, z: b.z + Math.cos(a) * 0.4 }; this.to = { x: b.x + Math.sin(a) * d, z: b.z + Math.cos(a) * d }; this.phase = "fly"; this.ball.visible = true; b.a = a; this.s.e.audio.play("whoosh"); }
-    else { const p = SPOTS[kind]; this.s.e.cameras.set("iso", { dist: 4.7, high: 2.1, look: 0.3, fov: 46, move: 6, yaw: p.a + (kind === "feed" ? 1.75 : 0.65) + Math.PI }); this.s.me.root.visible = true; }
+    else { const p = SPOTS[kind]; this.s.e.cameras.set("iso", { ...(kind === "bath" ? { dist: 2.75, high: 1.25, look: 0.5 } : { dist: 4.7, high: 2.1, look: 0.3 }), fov: 46, move: 6, yaw: p.a + (kind === "feed" ? 1.75 : 0.65) + Math.PI }); this.s.me.root.visible = true; }
     this.onChange(kind);
   }
-  stop() { if (!this.kind) return; const still = this.still; this.kind = null; this.ball.visible = false; this.s.pals.main?.view.play("idle"); if (still) this.s.setView(this.s.view); this.onChange(null); }
+  stop() { if (!this.kind) return; const still = this.still, washed = this.bath?.total ?? 0; this.kind = null; this.rinseOff(); this.ball.visible = false; this.s.pals.main?.view.play("idle"); if (still) this.s.setView(this.s.view); this.onChange(null); if (washed > 0.05) this.onAct("bath", { part: washed }); }
   /** Titik tengah kamera selama aktivitas di tempat. */
   focus() { const f = this.still && this.s.pals.main?.f.b; return f ? { x: f.x, y: f.y, z: f.z, a: 0 } : null; }
-  mood() { return !this.kind || !this.there ? null : { feed: "eat", rest: "sleep", bath: "happy" }[this.kind] ?? null; }
+  mood() { return !this.kind || !this.there ? null : { feed: "eat", rest: "sleep" }[this.kind] ?? null; }
   step(dt, p, push) {
     this.trip += dt; if (this.kind === "play") return this.fetch(dt, p); if (push) return this.stop();
-    const q = SPOTS[this.kind]; this.there = p.f.toward(q.x, q.z, dt, { gap: this.there ? 0.6 : 0.3, face: q.a, warp: 30 }); if (!this.there && this.trip > 7 && !this.t) { Object.assign(p.f.b, { x: q.x, z: q.z }); this.there = true; } if (!this.there) return; this.t += dt;
+    const q = SPOTS[this.kind]; this.there = p.f.toward(q.x, q.z, dt, { gap: this.there ? 0.6 : 0.3, face: q.a, warp: 30 }); if (!this.there && this.trip > 7 && !this.t) { Object.assign(p.f.b, { x: q.x, z: q.z }); this.there = true; } if (!this.there) return; this.t += dt; if (this.kind === "bath") { if (!this.bath) { this.lather(); this.onChange("bath"); } this.wiggle = Math.max(0, (this.wiggle ?? 0) - dt); p.view.root.rotation.z = Math.sin(this.t * 34) * this.wiggle * 0.22; }
     if (this.kind === "feed" && this.t > 2.4) { const d = this.data; this.stop(); this.onAct("feed", d); }
     if (this.kind === "rest" && this.t >= 1) { this.t -= 1; this.onAct("rest"); }
   }
-  /** Mandi: setiap gosokan jari di layar menambah busa. */
-  scrub(n = 1) { if (this.kind !== "bath" || !this.there) return; const b = this.s.pals.main.f.b; for (let i = 0; i < n; i++) { this.s.sparks.burst(b.x + (Math.random() - 0.5) * 0.6, b.y + 0.5 + Math.random() * 0.6, b.z + (Math.random() - 0.5) * 0.6, 5, ["#ffffff", "#bfeeff", "#8fe3ff"], 1.6); this.onAct("bath"); } }
+  // ---- Mandi: busa menempel di bagian badan yang digosok, lalu hilang saat dibilas ----
+  lather() {
+    const view = this.s.pals.main.view; this.bath = new Bath(FOAM.length); this.suds = new InstancedMesh(this.bubble, this.white, FOAM.length * 3); this.suds.frustumCulled = false; view.root.add(this.suds); this.drawFoam();
+  }
+  rinseOff() { this.suds?.removeFromParent(); this.suds?.dispose(); this.suds = this.bath = null; }
+  drawFoam() { FOAM.forEach(([x, y, z], i) => { const v = this.bath.foam[i], k = v ? 0.35 + v * 0.65 : 0; for (let n = 0; n < 3; n++) { const a = i * 1.9 + n * 2.1; setInstance(this.suds, i * 3 + n, { x: x + Math.sin(a) * 0.075 * n * k, y: y + Math.cos(a) * 0.06 * n * k, z: z + Math.cos(a * 1.3) * 0.06 * n * k, s: [0.125, 0.09, 0.075][n] * k }); } }); this.suds.instanceMatrix.needsUpdate = true; }
+  /** Gerakan jari sejauh dist piksel di titik `at`. Hasil: { hit, phase, part, changed } atau null bila tidak mengenai badan. */
+  scrub(at, dist) {
+    if (this.kind !== "bath" || !this.there || !this.bath) return null; const S = this.s, root = S.pals.main.view.root, v = (this.v3 ??= S.e.cameras.camera.position.clone()), world = FOAM.map((p) => { v.set(...p); root.localToWorld(v); return [v.x, v.y, v.z]; }), spots = world.map((w) => S.screen(...w)), radius = Math.max(40, S.e.renderer.height * 0.1);
+    const soap = this.bath.phase === "sabun", r = this.bath.rub(at, dist, spots, radius); if (!r.hit.length && !r.changed) return null; this.drawFoam(); this.wiggle = 0.22;
+    if ((this.froth = (this.froth ?? 0) + dist) > 26) { this.froth = 0; const w = world[r.hit[0] ?? 0]; S.sparks.burst(w[0], w[1], w[2], soap ? 3 : 5, soap ? ["#ffffff", "#e6f8ff"] : ["#8fe3ff", "#45b9e6", "#ffffff"], soap ? 1.1 : 2); }
+    const out = { phase: this.bath.phase, part: this.bath.part, changed: r.changed }; if (r.changed === "selesai") { this.stop(); } return out;
+  }
   fetch(dt, p) {
     const S = this.s, f = p.f.b, ball = this.ball.position; this.t += dt; if (this.trip > 14 || Math.hypot(S.b.x - this.from.x, S.b.z - this.from.z) > 9) return this.stop();
     if (this.phase === "fly") { const k = Math.min(1, this.t / 0.95), g = S.world.ground(this.to.x, this.to.z).y + 0.17; ball.set(this.from.x + (this.to.x - this.from.x) * k, this.from.y + (g - this.from.y) * k + Math.sin(k * Math.PI) * 2.3, this.from.z + (this.to.z - this.from.z) * k); if (k === 1) { this.phase = "chase"; S.e.audio.play("land"); } if (this.t > 0.35) p.f.toward(this.to.x, this.to.z, dt, { gap: 0.5 }); else p.f.toward(f.x, f.z, dt); return; }
     if (this.phase === "chase") { if (p.f.toward(this.to.x, this.to.z, dt, { gap: 0.55 }) || this.trip > 7) { this.phase = "back"; S.e.audio.play("tap"); } return; }
     const near = p.f.toward(S.b.x, S.b.z, dt, { gap: 1.15 }); ball.set(f.x + Math.sin(f.a) * 0.62, f.y + 0.62, f.z + Math.cos(f.a) * 0.62); if (near) { this.stop(); this.onAct("play"); }
   }
-  destroy() { this.ball.geometry.dispose(); this.ball.material.dispose(); }
+  destroy() { this.rinseOff(); this.bubble.dispose(); this.white.dispose(); this.ball.geometry.dispose(); this.ball.material.dispose(); }
 }

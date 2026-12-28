@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { care, careNow, cleanCare, expBonus, fruitsNow, healthOf, isFavorite, pickFruit, tire, wants } from "../../public/monster/js/systems/care.js";
 import { ACTS, FLOOR, FOODS, FRUIT_EVERY, FRUIT_SPOTS, NEEDS } from "../../public/monster/js/data/care.js";
+import { Bath } from "../../public/monster/js/systems/bath.js";
 import { newMonster } from "../../public/monster/js/systems/monster.js";
 import { decode, encode, startSave } from "../../public/monster/js/systems/save.js";
 import { AREAS, EDGE, PAD, buildIsland } from "../../public/monster/js/data/island.js";
@@ -22,4 +23,8 @@ test("rawat: simpanan lama tanpa data perawatan tetap terbaca; nilai rusak dibat
 test("buah: bisa dicapai, tidak bisa dipetik dua kali, dan tumbuh lagi", () => {
   const land = buildIsland(); for (const [x, z] of FRUIT_SPOTS) { assert.ok(Math.hypot(x, z) < EDGE - 4); assert.ok(AREAS.every((s) => Math.hypot(s.x - x, s.z - z) > PAD)); assert.ok(land.posts.every((p) => Math.hypot(p.x - x, p.z - z) > p.r + 0.2), `${x},${z}`); }
   const a = fruitsNow(undefined, T); assert.equal(a.list.length, 8); assert.ok(a.list.every((f) => FOODS[f.food])); const st = pickFruit(pickFruit(undefined, 3, T), 5, T); assert.equal(fruitsNow(st, T).list.length, 6); assert.equal(fruitsNow(st, T + FRUIT_EVERY).list.length, 8); const seen = new Set(); for (let i = 0; i < 20; i++) fruitsNow(undefined, T + i * FRUIT_EVERY).list.forEach((f) => seen.add(f.food)); assert.equal(seen.size, 3);
+});
+test("mandi: gosokan di luar badan tidak dihitung, sentuhan sebentar tidak selesai, dan harus disabuni lalu dibilas", () => {
+  const b = new Bath(3), spots = [{ x: 0, y: 0 }, { x: 200, y: 0 }, null].map((s, i) => s ?? { x: 400, y: i }); assert.equal(b.rub({ x: 900, y: 900 }, 500, spots, 40).hit.length, 0); b.rub({ x: 0, y: 0 }, 9999, spots, 40); assert.ok(b.total < 0.08, "satu usapan panjang"); let n = 0; const all = () => { for (const s of spots) b.rub(s, 20, spots, 40); n += 60; };
+  while (b.phase === "sabun") all(); assert.ok(n >= 3 * 120, String(n)); assert.equal(b.part, 0); while (b.phase === "bilas") all(); assert.equal(b.phase, "selesai"); assert.equal(b.total, 1); const m = { ...fox(), care: { h: 50, j: 50, e: 50, c: 20, at: T } }; assert.equal(care(m, "bath", T).m.care.c, 100); assert.equal(care(m, "bath", T, { part: 0.3 }).m.care.c, 50);
 });

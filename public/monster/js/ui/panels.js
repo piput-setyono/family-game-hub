@@ -21,13 +21,15 @@ export function paintChip(m) { const need = expNeed(m), top = m.lv >= maxLevel(m
 export function paintNeeds(c) { $("needs").replaceChildren(...Object.entries(NEEDS).map(([k, n]) => el("span", { class: c[k] < 40 ? "low" : "", "aria-label": `${n.name} ${Math.round(c[k])} dari 100` }, el("i", { textContent: n.icon }), el("u", {}, el("u", { style: `height:${c[k]}%;background:${c[k] < 40 ? "#ff6f5e" : c[k] < 65 ? "#ffd23f" : "#3ecf7a"}` }))))); }
 /** Tombol aktivitas di area yang sedang didekati. busy = aktivitas yang berjalan. */
 export function paintArea(a, save, busy, on) {
-  $("area").hidden = !a || busy === "play"; if (!a) return; $("areaIcon").textContent = a.icon; $("areaName").textContent = a.name; $("areaNote").textContent = busy === "bath" ? "Gosok-gosok badannya dengan jarimu!" : busy === "rest" ? "Ssst, sedang tidur…" : a.note;
+  $("area").hidden = !a || busy === "play" || busy === "bath"; if (!a) return; $("areaIcon").textContent = a.icon; $("areaName").textContent = a.name; $("areaNote").textContent = busy === "rest" ? "Ssst, sedang tidur…" : a.note;
   const b = (t, act, data, off) => el("button", { type: "button", class: "btn go sm", "data-act": act, ...(data ? { "data-food": data.food } : {}), textContent: t, disabled: off, onclick: () => on(act, data) }), stop = () => [el("button", { type: "button", class: "btn plain sm", "data-act": "stop", textContent: "Selesai", onclick: () => on("stop") })];
-  $("areaActs").replaceChildren(...(!save ? [] : a.id === "makan" ? Object.entries(FOODS).map(([k, f]) => b(`${f.icon} ${save.inv[k] ?? 0}${isFavorite(save.main, k) ? " ♥" : ""}`, "feed", { food: k }, !!busy || !save.inv[k])) : a.id === "rumah" ? (busy === "rest" ? stop() : [b("Tidurkan", "rest", null, !!busy)]) : a.id === "hias" ? (busy === "bath" ? stop() : [b("Mandikan", "bath", null, !!busy)]) : a.id === "bermain" ? [b("Lempar bola", "play", null, !!busy)] : []));
+  $("areaActs").replaceChildren(...(!save ? [] : a.id === "makan" ? Object.entries(FOODS).map(([k, f]) => b(`${f.icon} ${save.inv[k] ?? 0}${isFavorite(save.main, k) ? " ♥" : ""}`, "feed", { food: k }, !!busy || !save.inv[k])) : a.id === "rumah" ? (busy === "rest" ? stop() : [b("Tidurkan", "rest", null, !!busy)]) : a.id === "hias" ? [b("Mandikan", "bath", null, !!busy)] : a.id === "bermain" ? [b("Lempar bola", "play", null, !!busy)] : []));
 }
 const STATUS = { hp: ["📱", "Tersimpan di HP ini saja"], kirim: ["⏳", "Mengirim ke akun…"], aman: ["✅", "Tersimpan di akun"], offline: ["📴", "Tersimpan di HP, dikirim saat ada sinyal"], aturan: ["⚠️", "Tersimpan di HP. Aturan database terbaru belum dipasang."] };
 export function paintStatus(status, account) { const [icon, text] = STATUS[status]; $("saveIcon").textContent = icon; $("saveIcon").setAttribute("aria-label", text); $("saveText").textContent = `${icon} ${text}${account ? ` ${account.name} ★` : ""}`; $("saveCard").hidden = !!account; }
 
+/** Batang kemajuan mandi dan spons yang mengikuti jari. */
+export function paintBath(on, r) { $("bathBox").hidden = !on; if (!on) return; const rinse = r?.phase === "bilas"; $("bathBar").style.width = `${(r?.part ?? 0) * 100}%`; $("bathText").textContent = rinse ? "🚿 Bilas busanya sampai hilang" : "🧽 Gosok sampai berbusa semua"; $("sponge").textContent = rinse ? "🚿" : "🧽"; }
 let shown = "main";
 /** Kartu monster: semua milik pemain, dengan statistik dan skill. onRename(slot, nama). */
 export function openCard(save, onRename, slot = shown, needs = null) {

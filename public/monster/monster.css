@@ -18,3 +18,5 @@
 .carebox{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:5px}.carebox small{grid-column:1/-1;font-weight:800;color:#33548d}.bar.bond i{background:#ff9fb6}
 @media (prefers-reduced-motion:reduce){#needs .low{animation:none}}
 #area{width:max-content}@media (orientation:portrait){#area{max-width:92vw}}
+#sponge{position:absolute;font-style:normal;font-size:3rem;line-height:1;transform:translate(-50%,-55%) rotate(-12deg);pointer-events:none;filter:drop-shadow(0 3px 0 #0d1b4c55)}
+#bathBox{position:absolute;left:50%;bottom:calc(var(--sb) + 8px);transform:translateX(-50%);width:min(430px,86vw);z-index:2;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;pointer-events:none}#bathBox[hidden]{display:none}#bathBox .btn{pointer-events:auto}#bathBox .bar{height:30px}#bathBox .bar span{font-size:.9rem}.bar.suds i{background:#8fe3ff}.mandi .stick3d{display:none}

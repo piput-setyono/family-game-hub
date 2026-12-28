@@ -5,6 +5,8 @@ import { Engine3D } from "../../js/core/engine3d.js";
 import { QUALITY } from "../../js/core/performance-manager.js";
 import { tilt } from "../../js/core/tilt.js";
 import * as audio from "../../js/audio/audio.js";
+audio.register("gosok", ({ noise }) => noise(0.11, 2600, 1500, 0.13));
+audio.register("bilas", ({ noise }) => noise(0.2, 900, 2400, 0.15));
 import { AREAS } from "./data/island.js";
 import { IslandScene, VIEWS } from "./scenes/island.js";
 import { SaveStore } from "./net/save-store.js";
@@ -16,7 +18,7 @@ import { serverNow } from "../../js/firebase/client.js";
 import { SKILLS } from "./data/skills.js";
 import { MAIN_IDS } from "./data/species.js";
 import { DUMMY } from "./data/island.js";
-import { askSave, openCard, paintArea, paintChip, paintNeeds, paintStatus, paintTraining, pickMain, pop } from "./ui/panels.js";
+import { askSave, openCard, paintArea, paintBath, paintChip, paintNeeds, paintStatus, paintTraining, pickMain, pop } from "./ui/panels.js";
 import { FpsLog } from "./fps-log.js";
 
 // Alamat situs dipakai bersama Family Game Hub, jadi kunci simpanan game ini selalu berawalan "mp.".
@@ -37,13 +39,13 @@ function gain(raw) {
 let busy = null;
 const area = () => { if (scene && !scene.training) paintArea(scene.area, saves?.data, busy, tapAct); };
 function tapAct(act, data) { engine.audio.play("tap"); if (act === "stop") return scene.care.stop(); if (act === "feed" && !saves.data.inv[data.food]) return; scene.care.start(act, data ?? {}); }
-function acting(kind) { busy = kind; $("scrub").hidden = kind !== "bath"; if (scene) scene.e.input.root.classList.toggle("sibuk", !!kind && kind !== "play"); area(); }
+function acting(kind) { busy = kind; $("scrub").hidden = kind !== "bath"; paintBath(kind === "bath", scene?.care.bath); if (scene) scene.e.input.root.classList.toggle("sibuk", !!kind && kind !== "play"); scene?.e.input.root.classList.toggle("mandi", kind === "bath"); area(); }
 /** Satu bagian aktivitas selesai: nilai kebutuhan, bond, dan EXP bertambah. */
 function acted(kind, data = {}) {
   const s = saves.data, r = care(s.main, kind, serverNow(), data), b = scene.pals.main.f.b, up = (t, cls, y = 1.5) => pop(scene.screen(b.x, b.y + y, b.z), t, cls); grow(r.m, r.exp, kind === "feed" ? { inv: { ...s.inv, [data.food]: s.inv[data.food] - 1 } } : {});
   if (kind === "pet") { up(r.bond ? "❤️ +1" : "❤️"); engine.audio.play("gem"); return; } if (r.add > 0) up(`${NEEDS[{ feed: "h", play: "j", rest: "e", bath: "c" }[kind]].icon} +${Math.round(r.add)}`, "good");
   if (kind === "feed") { scene.pals.main.view.once("happy"); engine.audio.play("coin"); toast(r.fav ? `${s.main.name} suka sekali ${FOODS[data.food].name}!` : r.add > 0 ? `${s.main.name} makan dengan lahap.` : `${s.main.name} sudah kenyang.`); } if (kind === "play") { scene.pals.main.view.once("happy", 2); engine.audio.play("coin"); }
-  const c = careNow(saves.data.main, serverNow()); if ((kind === "rest" && c.e >= 100) || (kind === "bath" && c.c >= 100)) { scene.care.stop(); scene.cheer(false); engine.audio.play("mission"); toast(kind === "rest" ? `${s.main.name} sudah segar!` : `${s.main.name} bersih dan wangi!`); }
+  const c = careNow(saves.data.main, serverNow()); if ((kind === "rest" && c.e >= 100) || (kind === "bath" && data.part === 1)) { scene.care.stop(); scene.cheer(false); engine.audio.play("mission"); toast(kind === "rest" ? `${s.main.name} sudah segar!` : `${s.main.name} bersih dan wangi!`); }
 }
 function fruit(f) { const s = saves.data; if (!s) return; const n = s.inv[f.food] ?? 0, item = FOODS[f.food]; engine.audio.play("coin"); change({ ...s, inv: { ...s.inv, [f.food]: Math.min(FOOD_MAX, n + 1) }, prog: { ...s.prog, fruit: pickFruit(s.prog.fruit, f.i, serverNow()) } }); toast(n >= FOOD_MAX ? `Keranjang ${item.name} sudah penuh.` : `Dapat ${item.icon} ${item.name}!`); }
 /** Dipanggil tiap 10 detik: kebutuhan turun pelan dan buah tumbuh lagi. */
@@ -83,8 +85,15 @@ $("w3Retry").onclick = open;
 $("mon").onclick = () => { engine.audio.play("tap"); openCard(saves.data, (slot, name) => { const s = saves.data; return change(slot === "main" ? { ...s, main: { ...s.main, name } } : { ...s, forest: { ...s.forest, [slot]: { ...s.forest[slot], name } } }, true); }, undefined, careNow(saves.data.main, serverNow())); }; $("cardClose").onclick = () => $("card").close();
 setInterval(() => { if (scene?.training) paintTraining(scene.train, engine.input); }, 120);
 setInterval(clock, 10000);
-{ // Menggosok saat mandi: tiap 70 piksel gerakan jari menghasilkan satu gosokan.
-  let last = null, sum = 0; const s = $("scrub"); s.onpointerdown = (e) => { last = [e.clientX, e.clientY]; try { s.setPointerCapture(e.pointerId); } catch { /* penunjuk hilang */ } e.preventDefault(); }; s.onpointermove = (e) => { if (!last || !scene) return; sum += Math.hypot(e.clientX - last[0], e.clientY - last[1]); last = [e.clientX, e.clientY]; if (sum > 70) { sum = 0; scene.care.scrub(); } }; s.onpointerup = s.onpointercancel = () => { last = null; };
+$("bathStop").onclick = () => tapAct("stop");
+{ // Menggosok saat mandi: spons mengikuti jari, dan hanya gosokan di badan monster yang dihitung.
+  let last = null; const s = $("scrub"), sponge = $("sponge"), move = (e) => { sponge.style.left = `${e.clientX}px`; sponge.style.top = `${e.clientY - s.getBoundingClientRect().top}px`; };
+  s.onpointerdown = (e) => { last = [e.clientX, e.clientY]; try { s.setPointerCapture(e.pointerId); } catch { /* penunjuk hilang */ } sponge.hidden = false; move(e); e.preventDefault(); };
+  s.onpointermove = (e) => {
+    if (!last || !scene) return; const d = Math.hypot(e.clientX - last[0], e.clientY - last[1]); last = [e.clientX, e.clientY]; move(e); if (!d) return; const box = $("w3View").getBoundingClientRect(), r = scene.care.scrub({ x: e.clientX - box.left, y: e.clientY - box.top }, d); if (!r) return;
+    engine.audio.play(r.phase === "sabun" ? "gosok" : "bilas", { gap: 130 }); if (r.changed === "bilas") { engine.audio.play("gem"); navigator.vibrate?.(40); toast("Sudah berbusa semua! Sekarang bilas."); } if (r.changed !== "selesai") paintBath(true, r);
+  };
+  s.onpointerup = s.onpointercancel = () => { last = null; sponge.hidden = true; };
 }
 addEventListener("online", () => saves?.push());
 document.addEventListener("visibilitychange", () => { if (document.hidden) saves?.push(); });

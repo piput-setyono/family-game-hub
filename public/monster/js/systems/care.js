@@ -13,10 +13,10 @@ export const expBonus = (c) => HEALTH_BONUS.find(([min]) => healthOf(c) >= min)[
 /** Kebutuhan yang paling mendesak, atau null bila semuanya cukup. */
 export function wants(c) { const k = KEYS.reduce((a, b) => (c[b] < c[a] ? b : a)); return c[k] < 50 ? k : null; }
 export const isFavorite = (m, food) => SPECIES[m.sp].favorite === food;
-/** Hasil: { m, add, bond, exp }. Aktivitas saat kebutuhan sudah penuh tetap boleh, tetapi tidak menambah bond dan EXP. */
-export function care(m, kind, now, { food = null } = {}) {
-  const a = ACTS[kind], c = careNow(m, now), fav = food && isFavorite(m, food), useful = c[a.need] < USEFUL && (kind !== "pet" || now - (m.pet ?? 0) >= PET_EVERY), before = c[a.need]; c[a.need] = round(clamp(before + a.add + (fav ? FAVORITE.add : 0)));
-  for (const [k, n] of Object.entries(a.cost ?? {})) c[k] = round(Math.max(Math.min(c[k], FLOOR), c[k] - n)); const add = round(c[a.need] - before), bond = useful ? a.bond + (fav ? FAVORITE.bond : 0) : 0;
+/** Hasil: { m, add, bond, exp }. part = bagian yang diselesaikan (0-1). Aktivitas saat kebutuhan sudah penuh tetap boleh, tetapi tidak menambah bond dan EXP. */
+export function care(m, kind, now, { food = null, part = 1 } = {}) {
+  const a = ACTS[kind], c = careNow(m, now), fav = food && isFavorite(m, food), useful = c[a.need] < USEFUL && (kind !== "pet" || now - (m.pet ?? 0) >= PET_EVERY), before = c[a.need]; c[a.need] = round(clamp(before + a.add * part + (fav ? FAVORITE.add : 0)));
+  for (const [k, n] of Object.entries(a.cost ?? {})) c[k] = round(Math.max(Math.min(c[k], FLOOR), c[k] - n)); const add = round(c[a.need] - before), bond = useful ? Math.round(a.bond * part * 100) / 100 + (fav ? FAVORITE.bond : 0) : 0;
   return { m: { ...m, care: c, bond: Math.min(100, Math.round((m.bond + bond) * 100) / 100), ...(kind === "pet" && useful ? { pet: now } : {}) }, add, bond, fav: !!fav, exp: useful && kind !== "pet" ? Math.max(1, Math.round((expFrom(m.lv) * CARE_EXP * add) / 100)) : 0 };
 }
 /** Latihan membuat sedikit lapar, lelah, dan kotor. */
