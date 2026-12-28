@@ -17,10 +17,11 @@
   <section id="world3d" class="screen">
     <div id="w3View"></div>
     <header><a class="round sm" href="../" aria-label="Kembali ke Family Game Hub">✕</a><button id="w3Fps" class="chip3d" type="button" aria-label="Lihat kelancaran"></button><span class="grow"></span><button id="w3Quality" class="chip3d" type="button" aria-label="Ganti tingkat grafis"></button><button id="camera" class="round sm" type="button" aria-label="Ganti kamera">📷</button><button id="tilt" class="round sm" type="button" aria-label="Main dengan memiringkan HP" hidden>📱</button><button id="mute" class="round sm" type="button">🔊</button></header>
-    <button id="mon" type="button" aria-label="Kartu monster" hidden><i id="monIcon"></i><span><b id="monName"></b><em id="monLevel"></em><u><u id="monExp"></u></u></span><i id="saveIcon" role="img"></i></button>
+    <button id="mon" type="button" aria-label="Kartu monster" hidden><i id="monIcon"></i><span><b id="monName"></b><em id="monLevel"></em><u><u id="monExp"></u></u></span><span id="needs"></span><i id="saveIcon" role="img"></i></button>
     <div id="trainBox" hidden><div class="bar hp"><i id="dummyHp"></i><span id="dummyText"></span></div><div class="bar en"><i id="energy"></i><span id="energyText"></span></div></div>
     <div id="pick" class="panel" hidden><h2>Pilih Hewan Utamamu</h2><div id="pickMain"></div><p id="pickAbout"></p><p class="hint left">Lima spesies lain menyusul. Saat sudah ada, kamu boleh memilih ulang satu kali.</p><div id="pickGender" class="tabs"></div><label for="pickName">Beri nama</label><input id="pickName" maxlength="14" placeholder="Beri nama" autocomplete="off" spellcheck="false"><p id="pickNote" class="warnnote" aria-live="polite"></p><button id="pickGo" class="btn go" type="button">Mulai berpetualang</button></div>
-    <div id="area" aria-live="polite" hidden><i id="areaIcon"></i><div><b id="areaName"></b><small id="areaNote"></small></div></div>
+    <div id="area" aria-live="polite" hidden><i id="areaIcon"></i><div><b id="areaName"></b><small id="areaNote"></small><div id="areaActs"></div></div></div>
+    <div id="scrub" hidden></div>
     <div id="fpsBox" class="panel" hidden><b>Kelancaran</b><p id="fpsText"></p><p id="fpsMore" class="hint left"></p><div class="row"><button id="fpsReset" class="btn alt sm" type="button">Ukur ulang</button><button id="fpsClose" class="btn plain sm" type="button">Tutup</button></div></div>
     <div id="w3Load" class="load3d"><h1>Monster Pals 3D</h1><b>Menyiapkan pulaumu…</b><i><i id="w3Bar"></i></i></div>
     <div id="w3Error" class="panel error3d" hidden><p id="w3ErrorText"></p><button id="w3Retry" class="btn go" type="button">Coba lagi</button></div>

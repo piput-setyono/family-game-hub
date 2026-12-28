@@ -1,5 +1,5 @@
 // Pulau pribadi: adegan 3D pertama Monster Pals. Isinya digambar dari data/island.js.
-import { BufferGeometry, CanvasTexture, CircleGeometry, Color, DirectionalLight, Float32BufferAttribute, Fog, Group, HemisphereLight, Mesh, MeshLambertMaterial, SRGBColorSpace, Scene } from "../../../vendor/three.js";
+import { BufferGeometry, SphereGeometry, CanvasTexture, CircleGeometry, Color, DirectionalLight, Float32BufferAttribute, Fog, Group, HemisphereLight, Mesh, MeshLambertMaterial, SRGBColorSpace, Scene } from "../../../vendor/three.js";
 import { AssetManager } from "../../../js/core/asset-manager.js";
 import { ArcadeWorld, newRunner, stepRunner, wrapAngle } from "../../../js/core/arcade-physics.js";
 import { savedAvatar } from "../../../js/core/avatar.js";
@@ -9,6 +9,8 @@ import { BlobShadows, Sparks, instances, setInstance } from "../../../js/core/sc
 import { Follower } from "../entities/follower.js";
 import { MonsterView, modelOf } from "../entities/monster-view.js";
 import { skillsOf } from "../systems/monster.js";
+import { CareActs } from "./care-acts.js";
+import { FOODS, FRUIT_SPOTS } from "../data/care.js";
 import { Training } from "../systems/training.js";
 import { AREAS, DOCK, DUMMY, EDGE, PAD, PATHS, PLAZA, RINGSIDE, SEA, START, areaAt, buildIsland, height } from "../data/island.js";
 
@@ -19,10 +21,10 @@ export const VIEWS = {
   mata: { name: "Mata pemain", mode: "follow", over: { dist: 0.02, high: 1.42, look: 1.32, ahead: 3, fov: 68, move: 30, turn: 2.6 } },
 };
 /** Tombol skill selalu ada di papan kendali, tetapi hanya tampil saat berlatih (kelas "latih"). */
-const LAYOUT = { stick: true, look: true, tilt: "stick", buttons: [{ id: "s3", label: "Skill 3", icon: "3", keys: ["Digit4"] }, { id: "s2", label: "Skill 2", icon: "2", keys: ["Digit3"] }, { id: "s1", label: "Skill 1", icon: "1", keys: ["Digit2", "KeyL"] }, { id: "s0", label: "Serang", icon: "0", keys: ["Digit1", "KeyK"], big: true }, { id: "jump", label: "Lompat", icon: "⬆️", keys: ["Space"], big: true }] };
+const LAYOUT = { stick: true, look: true, tilt: "stick", buttons: [{ id: "s3", label: "Skill 3", icon: "3", keys: ["Digit4"] }, { id: "s2", label: "Skill 2", icon: "2", keys: ["Digit3"] }, { id: "s1", label: "Skill 1", icon: "1", keys: ["Digit2", "KeyL"] }, { id: "s0", label: "Serang", icon: "0", keys: ["Digit1", "KeyK"], big: true }, { id: "pet", label: "Elus", icon: "❤️", keys: ["KeyE"] }, { id: "jump", label: "Lompat", icon: "⬆️", keys: ["Space"], big: true }] };
 
 export class IslandScene {
-  constructor(engine, { onArea = () => {}, onTrain = () => {}, onExp = () => {} } = {}) { this.e = engine; this.onArea = onArea; this.onTrain = onTrain; this.onExp = onExp; this.pals = {}; this.root = new Scene(); this.trash = []; this.time = 0; }
+  constructor(engine, { onArea = () => {}, onTrain = () => {}, onExp = () => {}, onAct = () => {}, onCare = () => {}, onFruit = () => {} } = {}) { this.e = engine; this.onArea = onArea; this.onTrain = onTrain; this.onExp = onExp; this.onFruit = onFruit; this.onAct = onAct; this.onCare = onCare; this.fruits = []; this.pals = {}; this.root = new Scene(); this.trash = []; this.time = 0; }
   own(...x) { this.trash.push(...x); return x[0]; }
   async load(progress) {
     const g = await this.e.assets.loadAll(FILES, progress), nature = g[FILES[1]], isle = g[FILES[2]], land = (this.land = buildIsland());
@@ -35,6 +37,7 @@ export class IslandScene {
     this.clouds = add(instances(AssetManager.geometry(nature, "awan"), this.mat, Array.from({ length: 8 }, (_, i) => ({ x: Math.cos(i * 0.8) * (34 + (i % 3) * 14), y: 19 + (i % 4) * 3, z: Math.sin(i * 0.8) * (34 + (i % 3) * 14), s: 1.5 + (i % 3) * 0.6, a: i }))));
     this.build(isle);
     this.blobs = this.own(new BlobShadows(64)); this.blobs.begin(); for (const p of land.plants) if (["palem", "pohon", "batu"].includes(p.kind)) this.blobs.add(p.x, p.y, p.z, { palem: 0.8, pohon: 1, batu: 0.62 }[p.kind] * p.s); this.fixed = this.blobs.n; this.root.add(this.blobs.mesh);
+    this.care = this.own(new CareActs(this, { onAct: this.onAct, onChange: this.onCare })); this.fruitMesh = add(instances(new SphereGeometry(0.2, 10, 8), this.own(new MeshLambertMaterial()), FRUIT_SPOTS.map(([x, z]) => ({ x, y: 0, z, s: 0 })), { dynamic: true })); this.fruitMesh.frustumCulled = false; FRUIT_SPOTS.forEach((_, i) => this.fruitMesh.setColorAt(i, new Color(0xffffff)));
     this.sparks = this.own(new Sparks(36)); this.root.add(this.sparks.mesh);
     this.me = new Character(g[FILES[0]], savedAvatar()); this.root.add(this.me.root); this.b = newRunner(START.x, START.z, START.a); this.b.y = this.world.ground(START.x, START.z).y; this.prev = { ...this.b };
     this.e.input.setLayout(LAYOUT); this.setView("belakang"); this.quality(this.e.perf.spec); this.world.step(0);
@@ -80,6 +83,8 @@ export class IslandScene {
     }
     for (const slot of Object.keys(this.pals)) if (!want[slot]) this.drop(slot);
   }
+  /** list: buah yang masih ada, dari systems/care.js. */
+  setFruits(list) { this.fruits = list; for (const f of list) this.fruitMesh.setColorAt(f.i, new Color(FOODS[f.food].color)); this.fruitMesh.instanceColor.needsUpdate = true; }
   drop(slot) { const p = this.pals[slot]; if (p) { p.view.destroy(); delete this.pals[slot]; } }
   /** Kamera mengitari hewan utama, untuk memilih gender dan nama. */
   showcase(on, wide = innerWidth > innerHeight) { this.posing = on; this.e.input.enabled = !on; this.e.input.root.hidden = on; this.me.root.visible = !on && this.view !== "mata"; if (on) { const f = this.pals.main.f; Object.assign(f.b, { x: 0, z: 16, y: 0, a: 0 }); f.prev = { ...f.b }; this.e.cameras.set("orbit", { dist: wide ? 3.6 : 4.6, high: 1.3, look: 0.62, swing: 0.7 }); this.e.cameras.shift(wide ? 0.2 : 0, wide ? 0 : 0.2); } else this.setView(this.view); }
@@ -90,9 +95,11 @@ export class IslandScene {
     const b = this.b, p = this.pals.main;
     if (p) {
       // Berlatih dimulai saat pemain berhenti di Area Latihan, dan selesai begitu joystick digerakkan: arah joystick tidak pernah berubah di tengah jalan.
-      const mv = this.e.input.move(), still = Math.hypot(mv.x, mv.y) < 0.25, training = !this.posing && this.area?.id === "latihan" && still && (this.training || b.v < 0.5); if (training !== !!this.training) { this.training = training; if (training) this.e.cameras.set("iso", { dist: 5.9, high: 2.9, look: 1.15, fov: 46, move: 5, yaw: DUMMY.a + 1.25 + Math.PI }); else this.setView(this.view); this.e.input.root.classList.toggle("latih", training); this.onTrain(training ? this.train : null); if (!training) this.e.input.queue.clear(); }
+      const mv = this.e.input.move(), still = Math.hypot(mv.x, mv.y) < 0.25; if (this.care.kind) this.care.step(dt, p, !still); const training = !this.posing && !this.care.kind && this.area?.id === "latihan" && still && (this.training || b.v < 0.5); if (training !== !!this.training) { this.training = training; if (training) this.e.cameras.set("iso", { dist: 5.9, high: 2.9, look: 1.15, fov: 46, move: 5, yaw: DUMMY.a + 1.25 + Math.PI }); else this.setView(this.view); this.e.input.root.classList.toggle("latih", training); this.onTrain(training ? this.train : null); if (!training) this.e.input.queue.clear(); }
       if (training) { p.near = p.f.toward(RINGSIDE.x, RINGSIDE.z, dt, { gap: 0.3, face: RINGSIDE.a, warp: 30 }); skillsOf(this.save.main).forEach((s, i) => { if (this.e.input.take(`s${i}`)) this.strike(s, p); }); }
+      else if (this.care.kind) { /* bergerak menurut aktivitasnya */ } else if (this.petting > 0) { this.petting -= dt; p.f.toward(b.x, b.z, dt, { gap: 1, face: Math.atan2(b.x - p.f.b.x, b.z - p.f.b.z) }); if (this.petting <= 0) { p.view.once("happy", 1); b.a = Math.atan2(p.f.b.x - b.x, p.f.b.z - b.z); this.onAct("pet"); } }
       else if (this.posing) p.f.toward(0, 16, dt); else { const side = b.a + 2.5; p.f.toward(b.x + Math.sin(side) * 1.5, b.z + Math.cos(side) * 1.5, dt, { gap: 0.55 }); }
+      if (this.e.input.take("pet") && !this.care.kind && !(this.petting > 0)) this.petting = 0.7;
       for (const ev of this.train.step(dt)) this.trained(ev, p);
     }
     for (const [slot, q] of Object.entries(this.pals)) if (slot !== "main") q.f.wander(q.home, 3.2, dt);
@@ -105,7 +112,7 @@ export class IslandScene {
     if (ev.ko) this.onExp(ev.exp); if (ev.up) this.e.audio.play("land"); this.onTrain(this.training ? this.train : null, ev);
   }
   framePals(alpha, dt) {
-    for (const p of Object.values(this.pals)) { const q = p.f.prev, b = p.f.b, L = (k) => q[k] + (b[k] - q[k]) * alpha, a = q.a + wrapAngle(b.a - q.a) * alpha; p.view.root.position.set(L("x"), L("y"), L("z")); p.view.root.rotation.y = a; p.view.pose(b.v, b.onGround, p === this.pals.main ? "idle" : p.f.mood); p.view.update(dt); this.blobs.add(L("x"), this.world.ground(b.x, b.z, b.y + 0.1).y, L("z"), 0.36); }
+    for (const p of Object.values(this.pals)) { const q = p.f.prev, b = p.f.b, L = (k) => q[k] + (b[k] - q[k]) * alpha, a = q.a + wrapAngle(b.a - q.a) * alpha; p.view.root.position.set(L("x"), L("y"), L("z")); p.view.root.rotation.y = a; p.view.pose(b.v, b.onGround, p === this.pals.main ? this.care.mood() ?? "idle" : p.f.mood); p.view.update(dt); this.blobs.add(L("x"), this.world.ground(b.x, b.z, b.y + 0.1).y, L("z"), 0.36); }
     const d = this.houses.getObjectByName("latihan"); this.shakeDummy = Math.max(0, (this.shakeDummy ?? 0) - dt); d.rotation.z = Math.sin(this.shakeDummy * 60) * this.shakeDummy * 0.16;
   }
 
@@ -113,13 +120,14 @@ export class IslandScene {
     const { input, cameras, audio } = this.e, b = this.b, mv = input.move(), w = cameras.toWorld(mv.x, mv.y); this.prev = { x: b.x, y: b.y, z: b.z, a: b.a }; this.world.step(dt); this.time += dt;
     stepRunner(b, { x: w.x, z: w.z, jump: input.take("jump"), slide: false }, this.world, dt);
     this.stepPals(dt); for (const ev of b.ev) { audio.play(ev); if (ev === "land") this.sparks.burst(b.x, b.y + 0.1, b.z, 5, ["#ffffff", "#ffe9b8"], 1.4); }
+    for (const f of this.fruits) if (Math.hypot(f.x - b.x, f.z - b.z) < 1.1) { this.sparks.burst(f.x, 0.6, f.z, 10, [FOODS[f.food].color, "#ffffff"], 2.4); this.fruits = this.fruits.filter((x) => x !== f); this.onFruit(f); break; }
     const now = areaAt(b.x, b.z); if (now !== this.area) { this.area = now; this.onArea(now); }
   }
   frame(alpha, dt) {
     const p = this.prev, b = this.b, L = (k) => p[k] + (b[k] - p[k]) * alpha, a = p.a + wrapAngle(b.a - p.a) * alpha, x = L("x"), y = L("y"), z = L("z"), { cameras, input } = this.e;
     this.me.root.position.set(x, y, z); this.me.root.rotation.y = a; this.me.pose(b); this.me.update(dt); this.clouds.rotation.y += dt * 0.006; const s = 1 + Math.sin(this.time * 0.9) * 0.012; this.foam.scale.set(s, 1, s);
-    const g = this.world.ground(x, z, y + 0.1).y, up = Math.max(0, y - g); this.blobs.begin(this.fixed); if (this.view !== "mata") this.blobs.add(x, g, z, 0.38 * (1 - Math.min(0.9, up / 8))); this.framePals(alpha, dt); this.blobs.end(); this.sparks.update(dt);
-    const f = this.pals.main?.f.b, m = (this.posing && f) || (this.training && { x: (f.x + DUMMY.x) / 2, y: 0, z: (f.z + DUMMY.z) / 2, a: 0 }); cameras.drag(input.takeLook()); cameras.update(m ? { x: m.x, y: m.y, z: m.z, a: m.a, v: 0 } : { x, y, z, a, v: b.v }, dt, m || this.view !== "belakang" ? null : height);
+    const g = this.world.ground(x, z, y + 0.1).y, up = Math.max(0, y - g); this.blobs.begin(this.fixed); if (this.view !== "mata") this.blobs.add(x, g, z, 0.38 * (1 - Math.min(0.9, up / 8))); this.framePals(alpha, dt); this.blobs.end(); FRUIT_SPOTS.forEach(([fx, fz], i) => { const on = this.fruits.some((f) => f.i === i); setInstance(this.fruitMesh, i, { x: fx, y: height(fx, fz) + 0.45 + Math.sin(this.time * 2.2 + i) * 0.08, z: fz, s: on ? 1 : 0, a: this.time }); }); this.fruitMesh.instanceMatrix.needsUpdate = true; this.sparks.update(dt);
+    const f = this.pals.main?.f.b, m = (this.posing && f) || (this.training && { x: (f.x + DUMMY.x) / 2, y: 0, z: (f.z + DUMMY.z) / 2, a: 0 }) || this.care.focus(); cameras.drag(input.takeLook()); cameras.update(m ? { x: m.x, y: m.y, z: m.z, a: m.a, v: 0 } : { x, y, z, a, v: b.v }, dt, m || this.view !== "belakang" ? null : height);
     if (this.sun.castShadow) { this.sun.position.set(x + 9, y + 22, z + 7); this.sun.target.position.set(x, y, z); }
   }
   destroy() { for (const s of Object.keys(this.pals)) this.drop(s); this.me?.destroy(); this.me = null; for (const t of this.trash) t.destroy ? t.destroy() : t.dispose?.(); this.groundGeo?.dispose(); if (this.mat) disposeMaterial(this.mat); this.root.clear(); }
