@@ -62,6 +62,16 @@ Tekan ikon **📱** di layar permainan. Moto Rush, Super Kart, Jalan Raya, Kart 
 
 Tekan **🎙️ Mengobrol dengan suara** di lobby, atau ikon mikrofon di layar permainan. Suara mengalir langsung antar perangkat (WebRTC, terenkripsi), hanya untuk anggota room, dan tidak direkam. Realtime Database hanya dipakai untuk saling menemukan. Tidak ada server perantara berbayar, jadi sebagian jaringan seluler atau kantor bisa menolak sambungan; pakai Wi-Fi bila itu terjadi. Alamat IP saling terlihat oleh perangkat di room yang sama, seperti panggilan langsung lainnya, jadi bagikan kode room hanya kepada orang yang dikenal.
 
+## Monster Pals 3D (sedang dibangun)
+Game berlanjut tentang memelihara dan menangkap monster, di `public/monster/`. Halamannya terpisah dari room, tetapi memakai fondasi 3D (`public/js/core/`), Firebase, dan Kartu Petualang yang sama, sehingga mudah dipindah ke repo sendiri bila pemakainya bertambah.
+
+| Tahap | Status |
+|---|---|
+| 1. Foundation: pulau yang bisa dijelajahi, tiga kamera, tiga tingkat grafis, pengukur kelancaran | Selesai, menunggu uji 5 menit di HP |
+| 2-9. Monster, simpanan, perawatan, battle, tangkap, breeding, evolusi, multiplayer, rilis | Belum |
+
+`data/` berisi angka dan tata letak murni; `scenes/` menggambar dengan Three.js. `npm run check` menggagalkan build bila `data/` atau `systems/` mengenal Three.js, Firebase, atau DOM.
+
 ## Tamu, akun tersimpan, dan Kartu Petualang
 - **Tamu** langsung main. Namanya boleh diganti kapan saja dan boleh sama dengan pemain lain.
 - **Simpan profil** (halaman Profil) mengunci nama yang unik: besar kecil huruf dan spasi diabaikan. Pemain tersimpan bertanda ★. Tidak ada tanggal lahir, email, atau kata sandi yang diminta.

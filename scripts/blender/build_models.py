@@ -684,4 +684,74 @@ def sports():
 
 
 
-character(); moto(); plane(); environment(); racing(); kart(); props(); traffic(); stadium(); toys(); stunt(); sports()
+def isle():
+    """Pulau pribadi Monster Pals: tujuh area, pohon palem, dan dermaga. Semua menghadap -Y (ke tengah pulau)."""
+    reset()
+    # Rumah monster: kubah jamur dengan pintu bulat, jendela, dan telinga
+    g = Geo().tube([(0, 0, -0.1), (0, 0, 0.9), (0, 0, 1.7)], [1.75, 1.7, 1.55], WHITE, None, 22)
+    g.shell((0, 0, 1.45), (2.35, 2.35, 1.9), lambda a: rad(92), SHIRT, None, 24, 8)
+    for a, t, r in ((0.5, 40, 0.3), (2.0, 55, 0.36), (3.6, 38, 0.28), (4.9, 62, 0.3), (5.7, 48, 0.24)): g.ball((2.33 * math.sin(rad(t)) * math.cos(a), 2.33 * math.sin(rad(t)) * math.sin(a), 1.45 + 1.88 * math.cos(rad(t))), (r, r, r * 0.55), WHITE, None, 10, 6)
+    for x in (0.95, -0.95): g.tube([(x, 0, 2.9), (x * 1.18, 0, 3.55), (x * 1.22, 0, 3.8)], [0.42, 0.24, 0.05], SHIRT, None, 10)
+    g.ball((0, -1.62, 0.62), (0.66, 0.16, 0.78), WOOD, None, 16, 10).torus((0, -1.68, 0.66), 0.7, 0.08, GOLD, None, "Y", 22, 7).ball((0.36, -1.82, 0.6), 0.07, GOLD, None, 8, 6)
+    for x in (1.12, -1.12): g.ball((x, -1.22, 1.05), (0.28, 0.12, 0.28), GLASS, None, 12, 8)
+    g.object("rumah")
+    # Area makan: meja batang kayu, dua mangkuk besar, buah
+    g = Geo().tube([(-1.5, 0, 0.45), (1.5, 0, 0.45)], [0.42, 0.42], WOOD, None, 12, 0.7)
+    for x in (1.0, -1.0): g.tube([(x, 0, -0.05), (x, 0, 0.4)], [0.24, 0.2], WOOD, None, 9)
+    for x, c, f in ((0.75, SHIRT, LEAF2), (-0.75, ACCENT, PINK)):
+        g.tube([(x, -1.25, 0), (x, -1.25, 0.05), (x, -1.25, 0.34)], [0.4, 0.42, 0.58], c, None, 16)
+        for i in range(6): a = i * 1.05; g.ball((x + 0.3 * math.cos(a), -1.25 + 0.3 * math.sin(a), 0.38), 0.15, f, None, 8, 6)
+        g.ball((x, -1.25, 0.47), 0.17, f, None, 8, 6)
+    for x, c in ((-0.9, PINK), (-0.45, GOLD), (0.5, LEAF2), (0.95, PINK)): g.ball((x, 0, 0.88), 0.17, c, None, 10, 7).tube([(x, 0, 1.0), (x + 0.03, 0, 1.12)], [0.02, 0.015], WOOD, None, 5)
+    g.object("makan")
+    # Area bermain: ayunan ban, bola, dan perosotan kecil
+    g = Geo()
+    for x in (1.5, -1.5): g.tube([(x, 0.75, 0), (x, 0, 2.5)], [0.1, 0.09], WOOD, None, 8).tube([(x, -0.75, 0), (x, 0, 2.5)], [0.1, 0.09], WOOD, None, 8)
+    g.tube([(-1.65, 0, 2.5), (1.65, 0, 2.5)], [0.1, 0.1], ACCENT, None, 9).tube([(0.3, 0, 2.5), (0.3, 0, 1.35)], [0.03, 0.03], WHITE, None, 6).tube([(-0.3, 0, 2.5), (-0.3, 0, 1.35)], [0.03, 0.03], WHITE, None, 6).torus((0, 0, 0.95), 0.42, 0.16, DARK, None, "Y", 20, 9)
+    g.ball((2.5, -1.3, 0.45), 0.45, SHIRT, None, 16, 11).torus((2.5, -1.3, 0.45), 0.44, 0.045, WHITE, None, "Z", 20, 6).ball((-2.4, -1.4, 0.3), 0.3, GLASS, None, 14, 9)
+    g.object("bermain")
+    # Area latihan: orang-orangan, papan sasaran, dan rintangan
+    g = Geo().tube([(0, 0, 0), (0, 0, 1.5)], [0.09, 0.09], WOOD, None, 8).tube([(-0.75, 0, 1.15), (0.75, 0, 1.15)], [0.07, 0.07], WOOD, None, 7).tube([(0, 0, 0.6), (0, 0, 0.75), (0, 0, 1.25), (0, 0, 1.35)], [0.2, 0.36, 0.34, 0.16], GOLD, None, 12).ball((0, 0, 1.68), 0.32, GOLD, None, 14, 9)
+    for x in (0.11, -0.11): g.ball((x, -0.29, 1.73), 0.05, DARK, None, 7, 5)
+    g.torus((0, 0, 1.38), 0.2, 0.07, SHIRT, None, "Z", 14, 6)
+    for r, y, c in ((0.62, 0.0, WHITE), (0.45, -0.05, SHIRT), (0.28, -0.1, WHITE), (0.13, -0.15, SHIRT)): g.tube([(2.1, y + 0.04, 1.2), (2.1, y - 0.04, 1.2)], [r, r], c, None, 20)
+    for x in (1.75, 2.45): g.tube([(x, 0.25, 0), (x, 0.08, 1.0)], [0.06, 0.05], WOOD, None, 6)
+    for x in (-1.55, -2.65): g.tube([(x, 0, 0), (x, 0, 0.62)], [0.08, 0.08], WHITE, None, 8)
+    g.tube([(-2.75, 0, 0.55), (-1.45, 0, 0.55)], [0.07, 0.07], SHIRT, None, 8)
+    g.object("latihan")
+    # Sarang breeding: anyaman ranting dengan alas daun
+    g = Geo()
+    for i, (R, z) in enumerate(((1.35, 0.14), (1.5, 0.34), (1.6, 0.55), (1.52, 0.74))): g.torus((0, 0, z), R, 0.17, WOOD if i % 2 == 0 else GOLD, None, "Z", 26, 7)
+    g.ball((0, 0, 0.18), (1.35, 1.35, 0.2), LEAF2, None, 18, 6)
+    for i in range(9): a = i * 0.7; g.ball((1.15 * math.cos(a), 1.15 * math.sin(a), 0.36), (0.3, 0.14, 0.06), LEAF, None, 8, 5, Matrix.Rotation(a, 3, "Z"))
+    for x in (1.95, -1.95): g.tube([(x, 0.5, 0), (x, 0.5, 1.5)], [0.09, 0.07], WOOD, None, 8).ball((x, 0.5, 1.62), 0.22, GOLD, None, 12, 8)
+    g.object("sarang")
+    # Panggung koleksi: lima alas bundar bertingkat
+    g = Geo()
+    for i, (x, y, h) in enumerate(((0, 0.5, 0.75), (1.35, 0.1, 0.5), (-1.35, 0.1, 0.5), (2.5, -0.7, 0.28), (-2.5, -0.7, 0.28))): g.tube([(x, y, 0), (x, y, h - 0.08), (x, y, h)], [0.62, 0.6, 0.55], STONE, None, 18).torus((x, y, h - 0.06), 0.58, 0.05, GOLD, None, "Z", 20, 6)
+    g.object("panggung")
+    # Area hias: gerbang bunga, lampu, dan kolam kecil
+    g = Geo()
+    for x in (1.1, -1.1): g.tube([(x, 0, 0), (x, 0, 1.6), (x * 0.72, 0, 2.2), (0, 0, 2.45)], [0.09, 0.09, 0.08, 0.08], WHITE, None, 8)
+    for i in range(13): a = math.pi * i / 12; g.ball((1.12 * math.cos(a), -0.06, 1.45 + 1.0 * math.sin(a)), 0.17, (PINK, GOLD, LEAF, PINK, WHITE, LEAF)[i % 6], None, 8, 6)
+    g.tube([(2.4, -0.9, -0.02), (2.4, -0.9, 0.1)], [0.95, 0.9], STONE, None, 16).tube([(2.4, -0.9, 0.08), (2.4, -0.9, 0.13)], [0.74, 0.74], GLASS, None, 16)
+    g.tube([(-2.3, -0.7, 0), (-2.3, -0.7, 1.4)], [0.07, 0.05], DARK, None, 8).ball((-2.3, -0.7, 1.55), 0.22, ACCENT, None, 12, 8)
+    g.object("hias")
+    g = Geo().tube([(0, 0, -0.2), (0.15, 0, 1.2), (0.42, 0, 2.4), (0.8, 0, 3.4)], [0.2, 0.16, 0.13, 0.11], WOOD, None, 8)
+    for i in range(7):
+        a = 2 * math.pi * i / 7; d = Vector((math.cos(a), math.sin(a), 0)); o = Vector((0.8, 0, 3.42))
+        g.tube([o, o + d * 0.6 + Vector((0, 0, 0.26)), o + d * 1.25 + Vector((0, 0, 0.05)), o + d * 1.75 + Vector((0, 0, -0.55))], [0.07, 0.24, 0.2, 0.02], LEAF if i % 2 else LEAF2, None, 6, 0.25)
+    for a in (0.4, 2.5, 4.6): g.ball((0.8 + 0.17 * math.cos(a), 0.17 * math.sin(a), 3.28), 0.13, WOOD, None, 8, 6)
+    g.object("palem", 60)
+    # Dermaga: papan sepanjang 7 m ke arah +Y (laut)
+    g = Geo()
+    for i in range(12): g.box((0, 0.3 + i * 0.6, 0.0), (2.2, 0.52, 0.12), WOOD, None, 0.02)
+    for y in (0.6, 3.6, 6.7):
+        for x in (1.05, -1.05): g.tube([(x, y, -2.2), (x, y, 0.7)], [0.12, 0.11], WOOD, None, 8).ball((x, y, 0.74), (0.15, 0.15, 0.08), WHITE, None, 8, 5)
+    g.object("dermaga")
+    export("environment/pulau.glb")
+
+
+# Tanpa argumen: semua model. Dengan nama, misalnya `build_models.py isle`: hanya model itu.
+for make in (character, moto, plane, environment, racing, kart, props, traffic, stadium, toys, stunt, sports, isle):
+    if not sys.argv[1:] or make.__name__ in sys.argv[1:]: make()

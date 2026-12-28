@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob:; object-src 'none'; base-uri 'self'">
+  <meta name="theme-color" content="#0d1b4c">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Monster Pals 3D</title>
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="./monster.css">
+  <script type="module" src="./js/main.js"></script>
+</head>
+<body data-screen="world3d">
+  <section id="world3d" class="screen">
+    <div id="w3View"></div>
+    <header><a class="round sm" href="../" aria-label="Kembali ke Family Game Hub">✕</a><button id="w3Fps" class="chip3d" type="button" aria-label="Lihat kelancaran"></button><span class="grow"></span><button id="w3Quality" class="chip3d" type="button" aria-label="Ganti tingkat grafis"></button><button id="camera" class="round sm" type="button" aria-label="Ganti kamera">📷</button><button id="tilt" class="round sm" type="button" aria-label="Main dengan memiringkan HP" hidden>📱</button><button id="mute" class="round sm" type="button">🔊</button></header>
+    <div id="area" aria-live="polite" hidden><i id="areaIcon"></i><div><b id="areaName"></b><small id="areaNote"></small></div></div>
+    <div id="fpsBox" class="panel" hidden><b>Kelancaran</b><p id="fpsText"></p><p id="fpsMore" class="hint left"></p><div class="row"><button id="fpsReset" class="btn alt sm" type="button">Ukur ulang</button><button id="fpsClose" class="btn plain sm" type="button">Tutup</button></div></div>
+    <div id="w3Load" class="load3d"><h1>Monster Pals 3D</h1><b>Menyiapkan pulaumu…</b><i><i id="w3Bar"></i></i></div>
+    <div id="w3Error" class="panel error3d" hidden><p id="w3ErrorText"></p><button id="w3Retry" class="btn go" type="button">Coba lagi</button></div>
+  </section>
+  <div id="toast" role="status"></div>
+</body>
+</html>

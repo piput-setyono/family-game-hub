@@ -1,0 +1,6 @@
+/* Tambahan untuk Monster Pals; gaya dasar berasal dari ../style.css. */
+#world3d a.round{display:grid;place-items:center;text-decoration:none;color:var(--navy)}
+#area{position:absolute;left:50%;bottom:calc(var(--sb) + 8px);transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:#fff;border:3px solid var(--navy);border-radius:18px;padding:6px 16px 6px 10px;pointer-events:none;max-width:min(360px,46vw)}#area[hidden]{display:none}#area i{font-style:normal;font-size:1.7rem}#area b,#area small{display:block;line-height:1.2}#area b{font:800 1.15rem/1.15 "Baloo 2",Nunito,sans-serif}#area small{font-weight:700;color:#33548d}
+#fpsBox{position:absolute;left:var(--sl);top:calc(var(--st) + 54px);width:min(320px,88vw);padding:12px 14px;display:grid;gap:8px;z-index:3}#fpsBox[hidden]{display:none}#fpsBox p{margin:0;font-weight:700}.load3d h1{color:var(--navy)}
+@media (orientation:portrait){#area{bottom:auto;top:calc(var(--st) + 56px);max-width:88vw}}
+#world3d .chip3d{white-space:nowrap}@media (orientation:portrait){#world3d header{gap:6px}#world3d .chip3d{font-size:.76rem;padding:4px 7px}}
