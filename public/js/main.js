@@ -243,7 +243,8 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && ro
 async function boot() {
   // Tautan Kunci Akun: kuncinya langsung dihapus dari alamat supaya tidak ikut tersalin atau tersimpan di riwayat.
   const card = /k=/.test(location.hash) ? location.hash : null; if (card) history.replaceState(null, "", location.pathname + location.search);
-  bindAccount({ profile }); useAccount(acc.current()); go("home");
+  const toProfile = location.hash === "#profil"; if (toProfile) history.replaceState(null, "", location.pathname);
+  bindAccount({ profile }); useAccount(acc.current()); go(toProfile ? "profile" : "home");
   if (card) { try { if (await loginFromLink(card)) store.set("setup", "1"); } catch (e) { toast(friendly(e)); } }
   const setup = firstSetup({ store, getChar: () => char, setChar: (id) => { char = id; store.set("char", id); markPicked($("homeChars"), id); }, randomName, login: openLogin }).then((name) => { if (name && !acc.current()) { $("nickname").value = name; store.set("name", name); } paintChip(); return !!name; });
   const saved = store.get("room");

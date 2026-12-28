@@ -752,6 +752,121 @@ def isle():
     export("environment/pulau.glb")
 
 
+# ---------------------------------------------------------------- monster (Monster Pals)
+def creature(path, joints, build, hop=False):
+    """Satu kerangka 11 tulang dan 11 animasi untuk semua monster berkaki empat; hanya letak sendi dan bentuknya yang berbeda.
+    build(g, attach, extras) mengisi badan; extras = bagian yang bisa ditampilkan atau disembunyikan (gender)."""
+    reset()
+    parents = {"hips": None, "head": "hips", "eyes": "head", "earL": "head", "earR": "head", "fl": "hips", "fr": "hips", "bl": "hips", "br": "hips", "tail": "hips", "tail2": "tail"}
+    arm = bpy.data.objects.new("rangka", bpy.data.armatures.new("rangka")); bpy.context.collection.objects.link(arm)
+    bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode="EDIT")
+    for n, parent in parents.items():
+        q = joints[n]; b = arm.data.edit_bones.new(n); b.head = q; b.tail = (q[0], q[1], q[2] + 0.1); b.roll = 0
+        if parent: b.parent = arm.data.edit_bones[parent]
+    bpy.ops.object.mode_set(mode="OBJECT")
+    def attach(name, geo, bone):
+        ob = geo.object(name, 50); b = arm.data.bones[bone]; ob.parent = arm; ob.parent_type = "BONE"; ob.parent_bone = bone
+        ob.matrix_parent_inverse = (arm.matrix_world @ b.matrix_local @ Matrix.Translation((0, b.length, 0))).inverted()
+    class Lean(Geo):  # bola dengan segitiga lebih sedikit: banyak monster tampil sekaligus di HP
+        def ball(self, c, r, color, weight=None, seg=12, rings=8, rot=None): return Geo.ball(self, c, r, color, weight, max(6, round(seg * 0.78)), max(4, round(rings * 0.74)), rot)
+    g = Lean(); build(g, attach); body = g.object("badan", 60); body.parent = arm
+    mod = body.modifiers.new("rangka", "ARMATURE"); mod.object = arm
+
+    sc = bpy.context.scene; sc.render.fps = 30; arm.animation_data_create()
+    for b in arm.pose.bones: b.rotation_mode = "XYZ"
+    def clip(name, keys, loop=True):
+        act = bpy.data.actions.new(name); act.use_fake_user = True; arm.animation_data.action = act
+        for frame, pose in keys:
+            for b in arm.pose.bones:
+                b.rotation_euler = [rad(x) for x in pose.get(b.name, (0, 0, 0))]; b.keyframe_insert("rotation_euler", frame=frame)
+                if b.name == "hips": b.location = pose.get("loc", (0, 0, 0)); b.keyframe_insert("location", frame=frame)
+                if b.name in ("eyes", "hips"): b.scale = pose.get(b.name + ".s", (1, 1, 1)); b.keyframe_insert("scale", frame=frame)
+        act.frame_range = (keys[0][0], keys[-1][0]); act.use_cyclic = loop
+    shut = {"eyes.s": (1, 0.08, 1)}
+    # diam: bernapas, ekor bergoyang, sesekali berkedip dan menoleh
+    a, b = {"tail": (0, 0, 14), "tail2": (0, 0, 10)}, {"hips.s": (1.02, 1.035, 1.02), "head": (2, 7, 0), "tail": (0, 0, -14), "tail2": (0, 0, -10), "earL": (0, 0, 5), "earR": (0, 0, -5)}
+    clip("idle", [(0, a), (20, b), (40, a), (43, {**a, **shut}), (46, a), (66, {**b, "head": (2, -9, 3)}), (86, a)])
+    if hop:
+        def gait(up, long):
+            return [(0, {"loc": (0, -0.03, 0), "hips.s": (1.06, 0.9, 1.06), "bl": (24, 0, 0), "br": (24, 0, 0), "fl": (-16, 0, 0), "fr": (-16, 0, 0), "earL": (-8, 0, 0), "earR": (-8, 0, 0)}),
+                    (4, {"loc": (0, up, 0), "hips": (-14, 0, 0), "hips.s": (0.96, 1.07, 1.0), "head": (8, 0, 0), "bl": (long, 0, 0), "br": (long, 0, 0), "fl": (-long, 0, 0), "fr": (-long, 0, 0), "earL": (34, 0, 0), "earR": (34, 0, 0)}),
+                    (8, {"loc": (0, up * 0.8, 0), "hips": (12, 0, 0), "head": (-8, 0, 0), "bl": (-long, 0, 0), "br": (-long, 0, 0), "fl": (20, 0, 0), "fr": (20, 0, 0), "earL": (18, 0, 0), "earR": (18, 0, 0)}),
+                    (12, {"loc": (0, -0.03, 0), "hips.s": (1.06, 0.9, 1.06), "bl": (24, 0, 0), "br": (24, 0, 0), "fl": (-16, 0, 0), "fr": (-16, 0, 0), "earL": (-8, 0, 0), "earR": (-8, 0, 0)})]
+        clip("walk", gait(0.12, 34)); clip("run", gait(0.26, 58))
+    else:
+        w = lambda k, d: {"loc": (0, 0, 0), "hips": (0, 0, 3 * k), "head": (0, 0, -3 * k), "fl": (-d * k, 0, 0), "br": (-d * k, 0, 0), "fr": (d * k, 0, 0), "bl": (d * k, 0, 0), "tail": (0, 0, 16 * k), "tail2": (0, 0, 14 * k)}
+        mid = {"loc": (0, 0.035, 0)}
+        clip("walk", [(0, w(1, 28)), (6, mid), (12, w(-1, 28)), (18, mid), (24, w(1, 28))])
+        r0 = {"loc": (0, 0.1, 0), "hips": (-9, 0, 0), "head": (8, 0, 0), "fl": (-58, 0, 0), "fr": (-46, 0, 0), "bl": (50, 0, 0), "br": (58, 0, 0), "tail": (30, 0, 0), "tail2": (12, 0, 0), "earL": (26, 0, 0), "earR": (26, 0, 0)}
+        r1 = {"loc": (0, -0.03, 0), "hips": (9, 0, 0), "head": (-8, 0, 0), "fl": (44, 0, 0), "fr": (52, 0, 0), "bl": (-50, 0, 0), "br": (-40, 0, 0), "tail": (52, 0, 0), "tail2": (-12, 0, 0), "earL": (10, 0, 0), "earR": (10, 0, 0)}
+        clip("run", [(0, r0), (6, r1), (12, r0)])
+    e0, e1 = {"hips": (16, 0, 0), "head": (34, 0, 0), "fl": (-22, 0, 0), "fr": (-22, 0, 0), "bl": (-14, 0, 0), "br": (-14, 0, 0)}, {"hips": (16, 0, 0), "head": (20, 0, 0), "fl": (-22, 0, 0), "fr": (-22, 0, 0), "bl": (-14, 0, 0), "br": (-14, 0, 0), "earL": (0, 0, 8), "earR": (0, 0, -8)}
+    clip("eat", [(0, e0), (6, e1), (12, e0), (18, {**e1, "tail": (0, 0, 18)}), (24, e0)])
+    h0, h1 = {"loc": (0, -0.04, 0), "hips.s": (1.08, 0.86, 1.08), "head": (-6, 0, 0)}, {"loc": (0, 0.3, 0), "hips": (-12, 0, 0), "head": (-12, 0, 10), "fl": (-50, 0, 16), "fr": (-50, 0, -16), "bl": (26, 0, 0), "br": (26, 0, 0), "tail": (-10, 0, 30), "earL": (0, 0, 22), "earR": (0, 0, -22), **shut}
+    clip("happy", [(0, h0), (7, h1), (14, h0), (21, {**h1, "head": (-12, 0, -10), "tail": (-10, 0, -30)}), (28, h0)])
+    low = joints["hips"][2] * 0.42
+    z0 = {"loc": (0, -low, 0), "fl": (-82, 0, 12), "fr": (-82, 0, -12), "bl": (-82, 0, 12), "br": (-82, 0, -12), "head": (20, 0, 14), "tail": (10, 0, 62), "tail2": (0, 0, 40), "earL": (24, 0, 0), "earR": (24, 0, 0), **shut}
+    clip("sleep", [(0, z0), (32, {**z0, "hips.s": (1.05, 1.08, 1.04), "head": (17, 0, 14)}), (64, z0)])
+    back = {"loc": (0, -0.05, -0.16), "hips": (10, 0, 0), "head": (-12, 0, 0), "fl": (26, 0, 0), "fr": (26, 0, 0), "bl": (18, 0, 0), "br": (18, 0, 0), "earL": (30, 0, 0), "earR": (30, 0, 0)}
+    clip("attack", [(0, {}), (5, back), (9, {"loc": (0, 0.16, 0.42), "hips": (-16, 0, 0), "head": (14, 0, 0), "fl": (-78, 0, 0), "fr": (-62, 0, 0), "bl": (44, 0, 0), "br": (44, 0, 0), "tail": (36, 0, 0)}), (13, {"loc": (0, 0.02, 0.24), "hips": (10, 0, 0), "head": (6, 0, 0), "fl": (10, 0, 0), "fr": (10, 0, 0)}), (20, {})], False)
+    clip("skill", [(0, {}), (8, {"loc": (0, -0.08, 0), "hips.s": (1.1, 0.86, 1.1), "head": (22, 0, 0), "tail": (20, 0, 0), **shut}), (14, {"loc": (0, 0.24, 0), "hips": (-22, 0, 0), "hips.s": (0.94, 1.12, 0.94), "head": (-24, 0, 0), "fl": (-60, 0, 26), "fr": (-60, 0, -26), "tail": (-24, 0, 0), "tail2": (-20, 0, 0), "earL": (0, 0, 26), "earR": (0, 0, -26)}), (22, {"loc": (0, 0.2, 0), "hips": (-18, 0, 0), "head": (-20, 0, 0), "fl": (-54, 0, 26), "fr": (-54, 0, -26), "tail": (-24, 0, 0)}), (30, {})], False)
+    clip("hit", [(0, {}), (4, {"loc": (0, 0.05, -0.2), "hips": (-14, 0, 8), "head": (-20, 0, -12), "fl": (-26, 0, 0), "fr": (-26, 0, 0), **shut}), (12, {})], False)
+    clip("capture", [(0, {}), (8, {"loc": (0, 0.22, 0), "hips": (0, 120, 0), "hips.s": (0.9, 0.9, 0.9), **shut}), (16, {"loc": (0, 0.3, 0), "hips": (0, 240, 0), "hips.s": (0.45, 0.45, 0.45), **shut}), (22, {"loc": (0, 0.3, 0), "hips": (0, 330, 0), "hips.s": (0.04, 0.04, 0.04), **shut})], False)
+    v = {"loc": (0, 0.02, 0), "hips": (-34, 0, 0), "head": (24, 0, 0), "fl": (-46, 0, 24), "fr": (-46, 0, -24), "bl": (34, 0, 0), "br": (34, 0, 0)}
+    clip("victory", [(0, v), (8, {**v, "loc": (0, 0.24, 0), "fl": (-84, 0, 34), "fr": (-84, 0, -34), "tail": (-10, 0, 26), **shut}), (16, v), (24, {**v, "loc": (0, 0.24, 0), "fl": (-84, 0, 34), "fr": (-84, 0, -34), "tail": (-10, 0, -26), **shut}), (32, v)])
+    arm.animation_data.action = None
+    for b in arm.pose.bones: b.rotation_euler = (0, 0, 0); b.location = (0, 0, 0); b.scale = (1, 1, 1)
+    export(path, True)
+
+def face(g, c, gap, r, size):
+    """Mata besar berkilau, pipi merona."""
+    x0, y0, z0 = c
+    for s in (1, -1):
+        g.ball((s * gap, y0, z0), (size, size * 0.42, size * 1.25), DARK, {"eyes": 1}, 12, 8)
+        g.ball((s * gap + size * 0.3, y0 - size * 0.36, z0 + size * 0.45), (size * 0.34, size * 0.16, size * 0.4), WHITE, {"eyes": 1}, 7, 5)
+        g.ball((s * gap - size * 0.3, y0 - size * 0.36, z0 - size * 0.5), (size * 0.17, size * 0.1, size * 0.2), WHITE, {"eyes": 1}, 6, 4)
+        g.ball((s * (gap + size * 0.95), y0 + size * 0.5, z0 - size * 1.45), (size * 0.62, size * 0.3, size * 0.4), PINK, {"head": 1}, 9, 6)
+
+def monsters():
+    H, B = {"head": 1}, {"hips": 1}
+    def flare(g, attach):
+        g.ball((0, 0.1, 0.42), (0.235, 0.35, 0.225), SHIRT, B, 18, 12); g.ball((0, -0.13, 0.4), (0.17, 0.17, 0.19), WHITE, B, 14, 9)
+        g.ball((0, -0.3, 0.86), (0.36, 0.32, 0.31), SHIRT, H, 22, 14); g.ball((0, -0.47, 0.75), (0.22, 0.2, 0.15), WHITE, H, 16, 10); g.ball((0, -0.66, 0.8), (0.045, 0.035, 0.033), DARK, H, 9, 6)
+        for s in (1, -1):
+            g.ball((s * 0.27, -0.35, 0.73), (0.11, 0.14, 0.1), WHITE, H, 10, 7)
+            g.tube([(s * x, -0.662 + x * 0.12, 0.715 - 0.018 * math.sin(math.pi * x / 0.07)) for x in (0, 0.035, 0.07)], [0.008, 0.01, 0.006], DARK, H, 5)
+            E = {f"ear{'L' if s > 0 else 'R'}": 1}
+            g.tube([(s * 0.19, -0.24, 1.04), (s * 0.235, -0.23, 1.2), (s * 0.27, -0.22, 1.38)], [0.13, 0.092, 0.012], SHIRT, E, 12, 0.55); g.tube([(s * 0.195, -0.285, 1.08), (s * 0.235, -0.272, 1.2), (s * 0.262, -0.25, 1.31)], [0.078, 0.054, 0.01], ACCENT, E, 9, 0.4)
+            for y, n in ((-0.1, "f"), (0.32, "b")):
+                L = {n + ("l" if s > 0 else "r"): 1}; g.tube([(s * 0.13, y, 0.42), (s * 0.135, y, 0.25), (s * 0.135, y, 0.1)], [0.085, 0.078, 0.07], SHIRT, L, 11); g.ball((s * 0.135, y - 0.025, 0.065), (0.085, 0.108, 0.066), DARK, L, 11, 7)
+        for x, h, y in ((0, 0.25, -0.26), (0.085, 0.17, -0.22), (-0.085, 0.17, -0.22)): g.tube([(x, y, 1.12), (x * 1.5, y + 0.03, 1.12 + h * 0.55), (x * 1.2, y + 0.09, 1.12 + h)], [0.07, 0.052, 0.006], ACCENT if x else GOLD, H, 9)
+        face(g, (0, -0.585, 0.9), 0.15, 0, 0.068)
+        T = lambda p: {"tail": 1} if p.y < 0.72 else {"tail2": 1}
+        g.tube([(0, 0.4, 0.46), (0, 0.55, 0.54), (0, 0.72, 0.68), (0, 0.8, 0.88), (0, 0.76, 1.08), (0, 0.7, 1.2)], [0.06, 0.13, 0.185, 0.18, 0.1, 0.05], SHIRT, T, 14)
+        for x, y, z, h in ((0, 0.72, 1.12, 0.3), (0.09, 0.77, 1.06, 0.2), (-0.09, 0.77, 1.06, 0.2), (0, 0.84, 1.02, 0.2)): g.tube([(x, y, z - 0.05), (x * 1.5, y + 0.01, z + h * 0.45), (x, y - 0.06, z + h)], [0.09, 0.07, 0.006], GOLD if x == 0 and h > 0.25 else ACCENT, {"tail2": 1}, 9)
+        f = Geo(); c = Vector((0.27, -0.33, 1.08))
+        for i in range(5): a = i * 1.2566; f.ball(c + Vector((0.062 * math.cos(a), -0.01, 0.062 * math.sin(a))), (0.045, 0.022, 0.045), PINK, None, 8, 5)
+        f.ball(c + Vector((0, -0.03, 0)), 0.03, GOLD, None, 7, 5); attach("gender_betina", f, "head")
+        m = Geo().torus((0, -0.18, 0.585), 0.18, 0.042, PANTS, None, "Z", 18, 7); m.box((0.1, -0.36, 0.5), (0.1, 0.04, 0.17), PANTS, None, 0.02, Matrix.Rotation(rad(-14), 3, "Y")); attach("gender_jantan", m, "hips")
+    creature("monsters/flare_fox_1.glb", {"hips": (0, 0.1, 0.42), "head": (0, -0.18, 0.62), "eyes": (0, -0.57, 0.9), "earL": (0.19, -0.24, 1.06), "earR": (-0.19, -0.24, 1.06), "fl": (0.13, -0.1, 0.38), "fr": (-0.13, -0.1, 0.38), "bl": (0.13, 0.32, 0.38), "br": (-0.13, 0.32, 0.38), "tail": (0, 0.4, 0.46), "tail2": (0, 0.72, 0.68)}, flare)
+
+    def bunny(g, attach):
+        g.ball((0, 0.06, 0.29), (0.21, 0.25, 0.215), SHIRT, B, 18, 12); g.ball((0, -0.09, 0.27), (0.145, 0.13, 0.16), WHITE, B, 14, 9)
+        g.ball((0, -0.12, 0.62), (0.285, 0.26, 0.25), SHIRT, H, 20, 13)
+        g.ball((0, -0.34, 0.55), (0.12, 0.075, 0.075), WHITE, H, 12, 8); g.ball((0, -0.41, 0.585), (0.028, 0.02, 0.02), PINK, H, 8, 5)
+        for s in (1, -1):
+            E = {f"ear{'L' if s > 0 else 'R'}": 1}
+            g.tube([(s * 0.1, -0.06, 0.8), (s * 0.15, -0.05, 0.98), (s * 0.19, -0.02, 1.18), (s * 0.2, 0.03, 1.36), (s * 0.19, 0.08, 1.46)], [0.045, 0.1, 0.112, 0.07, 0.008], LEAF, E, 12, 0.35)
+            g.tube([(s * 0.105, -0.1, 0.86), (s * 0.15, -0.092, 0.99), (s * 0.188, -0.063, 1.18), (s * 0.195, -0.002, 1.34)], [0.02, 0.058, 0.066, 0.008], LEAF2, E, 9, 0.3)
+            for y, n, r in ((-0.1, "f", 0.052), (0.17, "b", 0.075)):
+                L = {n + ("l" if s > 0 else "r"): 1}; g.tube([(s * 0.1, y, 0.25), (s * 0.108, y, 0.13), (s * 0.11, y, 0.06)], [r + 0.015, r + 0.006, r], SHIRT, L, 10); g.ball((s * 0.112, y - 0.04, 0.045), (r * 1.08, r * 1.7, 0.045), WHITE, L, 10, 6)
+        for a in (-0.7, 0, 0.7): d = Vector((math.sin(a) * 0.09, -0.02, 0.1 * math.cos(a))); o = Vector((0, -0.17, 0.85)); g.tube([o, o + d * 0.7, o + d * 1.7], [0.014, 0.042, 0.004], LEAF if a else LEAF2, H, 7, 0.4)
+        face(g, (0, -0.35, 0.655), 0.125, 0, 0.055)
+        for x, y, z in ((0, 0.31, 0.3), (0.06, 0.29, 0.35), (-0.06, 0.29, 0.35), (0, 0.35, 0.36), (0, 0.29, 0.4)): g.ball((x, y, z), 0.075, LEAF2, {"tail": 1}, 9, 6)
+        k = Geo().torus((0, -0.06, 0.42), 0.15, 0.022, WOOD, None, "Z", 16, 6); k.ball((0, -0.215, 0.4), 0.035, GOLD, None, 9, 6); attach("tanda_pendamping", k, "hips")
+    creature("monsters/leaf_bunny.glb", {"hips": (0, 0.06, 0.28), "head": (0, -0.08, 0.44), "eyes": (0, -0.33, 0.655), "earL": (0.1, -0.06, 0.8), "earR": (-0.1, -0.06, 0.8), "fl": (0.1, -0.1, 0.22), "fr": (-0.1, -0.1, 0.22), "bl": (0.1, 0.17, 0.22), "br": (-0.1, 0.17, 0.22), "tail": (0, 0.29, 0.32), "tail2": (0, 0.36, 0.34)}, bunny, True)
+
+
 # Tanpa argumen: semua model. Dengan nama, misalnya `build_models.py isle`: hanya model itu.
-for make in (character, moto, plane, environment, racing, kart, props, traffic, stadium, toys, stunt, sports, isle):
+for make in (character, moto, plane, environment, racing, kart, props, traffic, stadium, toys, stunt, sports, isle, monsters):
     if not sys.argv[1:] or make.__name__ in sys.argv[1:]: make()

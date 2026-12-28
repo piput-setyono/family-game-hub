@@ -26,6 +26,8 @@ export function height(x, z) {
 export function pathDistance(x, z) { let best = Infinity; for (let k = 0; k < 8; k++) { const t = (k / 8) * 2 * Math.PI, sx = Math.sin(t), cz = Math.cos(t), along = x * sx + z * cz; if (along > 0 && along < (k ? RING : 29)) best = Math.min(best, Math.abs(x * cz - z * sx)); } return best; }
 /** Jalan setapak sebagai pita: titik tengah dan arah samping, mengikuti tanah. */
 export const PATHS = Array.from({ length: 8 }, (_, k) => { const t = (k / 8) * 2 * Math.PI; return { x: Math.sin(t), z: Math.cos(t), from: PLAZA - 0.3, to: k ? RING - PAD + 0.4 : 27.6, half: 0.9 }; });
+/** Boneka latihan berada di tengah area; hewan utama berdiri di depannya, pemain menonton dari jalan. */
+export const DUMMY = AREAS.find((s) => s.id === "latihan"), RINGSIDE = { x: DUMMY.x + Math.sin(DUMMY.a) * 1.55, z: DUMMY.z + Math.cos(DUMMY.a) * 1.55, a: DUMMY.a + Math.PI };
 /** Area di dekat pemain, atau null. */
 export const areaAt = (x, z) => AREAS.find((s) => Math.hypot(s.x - x, s.z - z) < PAD + 0.6) ?? null;
 

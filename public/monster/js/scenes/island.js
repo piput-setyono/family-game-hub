@@ -6,7 +6,11 @@ import { savedAvatar } from "../../../js/core/avatar.js";
 import { CHARACTER_FILE, Character } from "../../../js/core/character.js";
 import { disposeMaterial, paletteMaterial } from "../../../js/core/palette.js";
 import { BlobShadows, Sparks, instances, setInstance } from "../../../js/core/scenery.js";
-import { AREAS, DOCK, EDGE, PAD, PATHS, PLAZA, SEA, START, areaAt, buildIsland, height } from "../data/island.js";
+import { Follower } from "../entities/follower.js";
+import { MonsterView, modelOf } from "../entities/monster-view.js";
+import { skillsOf } from "../systems/monster.js";
+import { Training } from "../systems/training.js";
+import { AREAS, DOCK, DUMMY, EDGE, PAD, PATHS, PLAZA, RINGSIDE, SEA, START, areaAt, buildIsland, height } from "../data/island.js";
 
 const FILES = [CHARACTER_FILE, "environment/taman.glb", "environment/pulau.glb"];
 export const VIEWS = {
@@ -14,10 +18,11 @@ export const VIEWS = {
   atas: { name: "Dari atas", mode: "iso", over: { dist: 12, high: 17, fov: 42, yaw: Math.PI } },
   mata: { name: "Mata pemain", mode: "follow", over: { dist: 0.02, high: 1.42, look: 1.32, ahead: 3, fov: 68, move: 30, turn: 2.6 } },
 };
-const LAYOUT = { stick: true, look: true, tilt: "stick", buttons: [{ id: "jump", label: "Lompat", icon: "⬆️", keys: ["Space"], big: true }] };
+/** Tombol skill selalu ada di papan kendali, tetapi hanya tampil saat berlatih (kelas "latih"). */
+const LAYOUT = { stick: true, look: true, tilt: "stick", buttons: [{ id: "s3", label: "Skill 3", icon: "3", keys: ["Digit4"] }, { id: "s2", label: "Skill 2", icon: "2", keys: ["Digit3"] }, { id: "s1", label: "Skill 1", icon: "1", keys: ["Digit2", "KeyL"] }, { id: "s0", label: "Serang", icon: "0", keys: ["Digit1", "KeyK"], big: true }, { id: "jump", label: "Lompat", icon: "⬆️", keys: ["Space"], big: true }] };
 
 export class IslandScene {
-  constructor(engine, { onArea = () => {} } = {}) { this.e = engine; this.onArea = onArea; this.root = new Scene(); this.trash = []; this.time = 0; }
+  constructor(engine, { onArea = () => {}, onTrain = () => {}, onExp = () => {} } = {}) { this.e = engine; this.onArea = onArea; this.onTrain = onTrain; this.onExp = onExp; this.pals = {}; this.root = new Scene(); this.trash = []; this.time = 0; }
   own(...x) { this.trash.push(...x); return x[0]; }
   async load(progress) {
     const g = await this.e.assets.loadAll(FILES, progress), nature = g[FILES[1]], isle = g[FILES[2]], land = (this.land = buildIsland());
@@ -58,23 +63,64 @@ export class IslandScene {
     const g = new BufferGeometry(); for (const [n, v] of [["position", pos], ["normal", nor], ["color", col]]) g.setAttribute(n, new Float32BufferAttribute(v, 3)); this.groundGeo?.dispose(); return (this.groundGeo = g);
   }
   quality(q) {
-    this.ground.geometry = this.terrain(); this.e.cameras.resize(this.e.renderer.width, this.e.renderer.height, q.far * 1.6); this.root.fog.near = q.far * 0.42; this.root.fog.far = q.far; this.sun.castShadow = q.shadows; this.me.shadows(q.shadows);
+    this.ground.geometry = this.terrain(); this.e.cameras.resize(this.e.renderer.width, this.e.renderer.height, q.far * 1.6); this.root.fog.near = q.far * 0.42; this.root.fog.far = q.far; this.sun.castShadow = q.shadows; this.me.shadows(q.shadows); for (const p of Object.values(this.pals)) p.view.shadows(q.shadows);
     for (const k of ["semak", "bunga"]) this.plants[k].count = Math.round(this.land.plants.filter((p) => p.kind === k).length * q.density); this.root.traverse((o) => { if (o.material) o.material.needsUpdate = true; });
   }
-  setView(id) { this.view = Object.hasOwn(VIEWS, id) ? id : "belakang"; const v = VIEWS[this.view]; this.e.cameras.set(v.mode, v.over); this.me.root.visible = this.view !== "mata"; }
+  setView(id) { this.view = Object.hasOwn(VIEWS, id) ? id : "belakang"; const v = VIEWS[this.view]; this.e.cameras.set(v.mode, v.over); this.me.root.visible = this.training || this.view !== "mata"; }
+
+  /** Memasang monster milik pemain. Dipanggil lagi setiap datanya berubah. */
+  async setMonsters(save) {
+    this.save = save;
+    if (save.main) { this.train ? this.train.set(save.main) : (this.train = new Training(save.main)); skillsOf(save.main).forEach((s, i) => { this.e.input.setButton(`s${i}`, { icon: s.icon, label: s.name }); this.e.input.root.querySelector(`[data-key="s${i}"]`)?.classList.toggle("shut", !s.open); }); }
+    const want = { main: save.main, ...Object.fromEntries(Object.entries(save.forest).slice(0, 5)) };
+    for (const [slot, m] of Object.entries(want)) {
+      const file = modelOf(m), old = this.pals[slot]; if (old?.id === m.id && old.file === file) { old.view.dress(m); continue; }
+      const g = await this.e.assets.load(file); if (!this.root.parent && !this.me) return; this.drop(slot); const view = new MonsterView(g, m), home = AREAS.find((s) => s.id === "panggung"), at = slot === "main" ? { x: this.b.x + 1.4, z: this.b.z, a: this.b.a } : { x: home.x + Math.sin(home.a) * 2.6, z: home.z + Math.cos(home.a) * 2.6, a: home.a };
+      this.pals[slot] = { id: m.id, file, view, home: { x: home.x + Math.sin(home.a) * 2.2, z: home.z + Math.cos(home.a) * 2.2 }, f: new Follower(at.x, at.z, at.a, this.world) }; view.shadows(this.e.perf.spec.shadows); this.root.add(view.root);
+    }
+    for (const slot of Object.keys(this.pals)) if (!want[slot]) this.drop(slot);
+  }
+  drop(slot) { const p = this.pals[slot]; if (p) { p.view.destroy(); delete this.pals[slot]; } }
+  /** Kamera mengitari hewan utama, untuk memilih gender dan nama. */
+  showcase(on, wide = innerWidth > innerHeight) { this.posing = on; this.e.input.enabled = !on; this.e.input.root.hidden = on; this.me.root.visible = !on && this.view !== "mata"; if (on) { const f = this.pals.main.f; Object.assign(f.b, { x: 0, z: 16, y: 0, a: 0 }); f.prev = { ...f.b }; this.e.cameras.set("orbit", { dist: wide ? 3.6 : 4.6, high: 1.3, look: 0.62, swing: 0.7 }); this.e.cameras.shift(wide ? 0.2 : 0, wide ? 0 : 0.2); } else this.setView(this.view); }
+  cheer(big = true) { const p = this.pals.main; if (!p) return; p.view.once(big ? "victory" : "happy", 2); this.sparks.burst(p.f.b.x, p.f.b.y + 0.9, p.f.b.z, 18); }
+  /** Titik dunia menjadi posisi layar (piksel), untuk angka kerusakan dan batang HP. */
+  screen(x, y, z) { const v = (this.v3 ??= this.e.cameras.camera.position.clone()).set(x, y, z).project(this.e.cameras.camera); return v.z > 1 ? null : { x: ((v.x + 1) / 2) * this.e.renderer.width, y: ((1 - v.y) / 2) * this.e.renderer.height }; }
+  stepPals(dt) {
+    const b = this.b, p = this.pals.main;
+    if (p) {
+      // Berlatih dimulai saat pemain berhenti di Area Latihan, dan selesai begitu joystick digerakkan: arah joystick tidak pernah berubah di tengah jalan.
+      const mv = this.e.input.move(), still = Math.hypot(mv.x, mv.y) < 0.25, training = !this.posing && this.area?.id === "latihan" && still && (this.training || b.v < 0.5); if (training !== !!this.training) { this.training = training; if (training) this.e.cameras.set("iso", { dist: 5.9, high: 2.9, look: 1.15, fov: 46, move: 5, yaw: DUMMY.a + 1.25 + Math.PI }); else this.setView(this.view); this.e.input.root.classList.toggle("latih", training); this.onTrain(training ? this.train : null); if (!training) this.e.input.queue.clear(); }
+      if (training) { p.near = p.f.toward(RINGSIDE.x, RINGSIDE.z, dt, { gap: 0.3, face: RINGSIDE.a, warp: 30 }); skillsOf(this.save.main).forEach((s, i) => { if (this.e.input.take(`s${i}`)) this.strike(s, p); }); }
+      else if (this.posing) p.f.toward(0, 16, dt); else { const side = b.a + 2.5; p.f.toward(b.x + Math.sin(side) * 1.5, b.z + Math.cos(side) * 1.5, dt, { gap: 0.55 }); }
+      for (const ev of this.train.step(dt)) this.trained(ev, p);
+    }
+    for (const [slot, q] of Object.entries(this.pals)) if (slot !== "main") q.f.wander(q.home, 3.2, dt);
+  }
+  strike(s, p) { const why = p.near ? this.train.why(s.id) : "jalan"; if (why) { this.onTrain(this.train, { why, skill: s }); return; } this.train.use(s.id); p.view.once(s.clip); this.e.audio.play(s.kind === "hit" ? "whoosh" : "spring"); }
+  trained(ev, p) {
+    const x = DUMMY.x, z = DUMMY.z, c = p.f.b;
+    if (ev.guard) { this.sparks.burst(c.x, c.y + 0.6, c.z, 14, ["#ffd23f", "#ffffff"], 2); this.e.audio.play("gem"); }
+    if (ev.hit) { this.sparks.burst(x + Math.sin(DUMMY.a) * 0.4, 1.1, z + Math.cos(DUMMY.a) * 0.4, ev.skill.kind === "area" ? 26 : 10, ["#ff4d2e", "#ffc93c", "#ffffff"], ev.skill.kind === "area" ? 4.2 : 3); this.shakeDummy = 0.35; this.e.audio.play("hit"); if (ev.skill.power > 2) this.e.cameras.shake(0.18); }
+    if (ev.ko) this.onExp(ev.exp); if (ev.up) this.e.audio.play("land"); this.onTrain(this.training ? this.train : null, ev);
+  }
+  framePals(alpha, dt) {
+    for (const p of Object.values(this.pals)) { const q = p.f.prev, b = p.f.b, L = (k) => q[k] + (b[k] - q[k]) * alpha, a = q.a + wrapAngle(b.a - q.a) * alpha; p.view.root.position.set(L("x"), L("y"), L("z")); p.view.root.rotation.y = a; p.view.pose(b.v, b.onGround, p === this.pals.main ? "idle" : p.f.mood); p.view.update(dt); this.blobs.add(L("x"), this.world.ground(b.x, b.z, b.y + 0.1).y, L("z"), 0.36); }
+    const d = this.houses.getObjectByName("latihan"); this.shakeDummy = Math.max(0, (this.shakeDummy ?? 0) - dt); d.rotation.z = Math.sin(this.shakeDummy * 60) * this.shakeDummy * 0.16;
+  }
 
   step(dt) {
     const { input, cameras, audio } = this.e, b = this.b, mv = input.move(), w = cameras.toWorld(mv.x, mv.y); this.prev = { x: b.x, y: b.y, z: b.z, a: b.a }; this.world.step(dt); this.time += dt;
     stepRunner(b, { x: w.x, z: w.z, jump: input.take("jump"), slide: false }, this.world, dt);
-    for (const ev of b.ev) { audio.play(ev); if (ev === "land") this.sparks.burst(b.x, b.y + 0.1, b.z, 5, ["#ffffff", "#ffe9b8"], 1.4); }
+    this.stepPals(dt); for (const ev of b.ev) { audio.play(ev); if (ev === "land") this.sparks.burst(b.x, b.y + 0.1, b.z, 5, ["#ffffff", "#ffe9b8"], 1.4); }
     const now = areaAt(b.x, b.z); if (now !== this.area) { this.area = now; this.onArea(now); }
   }
   frame(alpha, dt) {
     const p = this.prev, b = this.b, L = (k) => p[k] + (b[k] - p[k]) * alpha, a = p.a + wrapAngle(b.a - p.a) * alpha, x = L("x"), y = L("y"), z = L("z"), { cameras, input } = this.e;
     this.me.root.position.set(x, y, z); this.me.root.rotation.y = a; this.me.pose(b); this.me.update(dt); this.clouds.rotation.y += dt * 0.006; const s = 1 + Math.sin(this.time * 0.9) * 0.012; this.foam.scale.set(s, 1, s);
-    const g = this.world.ground(x, z, y + 0.1).y, up = Math.max(0, y - g); this.blobs.begin(this.fixed); if (this.view !== "mata") this.blobs.add(x, g, z, 0.38 * (1 - Math.min(0.9, up / 8))); this.blobs.end(); this.sparks.update(dt);
-    cameras.drag(input.takeLook()); cameras.update({ x, y, z, a, v: b.v }, dt, this.view === "belakang" ? height : null);
+    const g = this.world.ground(x, z, y + 0.1).y, up = Math.max(0, y - g); this.blobs.begin(this.fixed); if (this.view !== "mata") this.blobs.add(x, g, z, 0.38 * (1 - Math.min(0.9, up / 8))); this.framePals(alpha, dt); this.blobs.end(); this.sparks.update(dt);
+    const f = this.pals.main?.f.b, m = (this.posing && f) || (this.training && { x: (f.x + DUMMY.x) / 2, y: 0, z: (f.z + DUMMY.z) / 2, a: 0 }); cameras.drag(input.takeLook()); cameras.update(m ? { x: m.x, y: m.y, z: m.z, a: m.a, v: 0 } : { x, y, z, a, v: b.v }, dt, m || this.view !== "belakang" ? null : height);
     if (this.sun.castShadow) { this.sun.position.set(x + 9, y + 22, z + 7); this.sun.target.position.set(x, y, z); }
   }
-  destroy() { this.me?.destroy(); for (const t of this.trash) t.destroy ? t.destroy() : t.dispose?.(); this.groundGeo?.dispose(); if (this.mat) disposeMaterial(this.mat); this.root.clear(); }
+  destroy() { for (const s of Object.keys(this.pals)) this.drop(s); this.me?.destroy(); this.me = null; for (const t of this.trash) t.destroy ? t.destroy() : t.dispose?.(); this.groundGeo?.dispose(); if (this.mat) disposeMaterial(this.mat); this.root.clear(); }
 }

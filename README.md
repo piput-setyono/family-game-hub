@@ -67,10 +67,13 @@ Game berlanjut tentang memelihara dan menangkap monster, di `public/monster/`. H
 
 | Tahap | Status |
 |---|---|
-| 1. Foundation: pulau yang bisa dijelajahi, tiga kamera, tiga tingkat grafis, pengukur kelancaran | Selesai, menunggu uji 5 menit di HP |
-| 2-9. Monster, simpanan, perawatan, battle, tangkap, breeding, evolusi, multiplayer, rilis | Belum |
+| 1. Foundation: pulau yang bisa dijelajahi, tiga kamera, tiga tingkat grafis, pengukur kelancaran | Selesai (60 FPS di HP pemilik) |
+| 2. Monster dan simpanan: Flare Fox, Leaf Bunny, level, skill, latihan, progres di HP dan akun | Selesai |
+| 3-9. Perawatan, battle, tangkap, breeding, evolusi, multiplayer, rilis | Belum |
 
-`data/` berisi angka dan tata letak murni; `scenes/` menggambar dengan Three.js. `npm run check` menggagalkan build bila `data/` atau `systems/` mengenal Three.js, Firebase, atau DOM.
+Progres ditulis ke HP lebih dulu, lalu ke `saves/{pid}/monster` bila pemain memakai Kartu Petualang. Dua perangkat yang bentrok tidak saling menimpa: pemain memilih progres yang diteruskan.
+
+`data/` berisi angka dan tata letak murni; `systems/` berisi aturan permainan; `scenes/` menggambar dengan Three.js. `npm run check` menggagalkan build bila `data/` atau `systems/` mengenal Three.js, Firebase, atau DOM.
 
 ## Tamu, akun tersimpan, dan Kartu Petualang
 - **Tamu** langsung main. Namanya boleh diganti kapan saja dan boleh sama dengan pemain lain.
