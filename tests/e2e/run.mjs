@@ -40,7 +40,7 @@ async function boot() {
 const errors = [];
 async function phone(i) {
   const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
-  const page = await ctx.newPage();
+  const page = await ctx.newPage(); page.setDefaultNavigationTimeout(90000);
   // Panduan otomatis dimatikan di sini; kemunculannya diuji tersendiri (awal.mjs).
   await page.addInitScript(() => { try { for (const g of ["kart", "face", "foto", "maze", "naga", "moto", "superkart", "sky", "runner", "arena", "traffic", "trail", "atletik", "ninja", "hamster", "panah", "karambol", "petualang", "zuma", "benteng", "ekstrem", "olahraga"]) if (localStorage.getItem(`fk.guide.${g}`) === null) localStorage.setItem(`fk.guide.${g}`, "1"); } catch { /* halaman kosong */ } });
   page.on("pageerror", (e) => errors.push(`HP${i}: ${e.message}`));
