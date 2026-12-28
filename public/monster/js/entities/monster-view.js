@@ -6,8 +6,8 @@ import { SPECIES } from "../data/species.js";
 
 export const modelOf = (m) => { const s = SPECIES[m.sp]; return s.files[Math.min(m.stage ?? 0, s.files.length - 1)]; };
 export class MonsterView {
-  constructor(gltf, monster) {
-    this.root = AssetManager.copy(gltf, (this.mat = paletteMaterial(SPECIES[monster.sp].colors))); this.mixer = new AnimationMixer(this.root); this.actions = Object.fromEntries(gltf.animations.map((c) => [c.name, this.mixer.clipAction(c)])); this.root.traverse((o) => { if (o.isSkinnedMesh) o.frustumCulled = false; }); this.dress(monster); this.play("idle", 0);
+  constructor(gltf, monster, colors = {}) {
+    this.root = AssetManager.copy(gltf, (this.mat = paletteMaterial({ ...SPECIES[monster.sp].colors, ...colors }))); this.mixer = new AnimationMixer(this.root); this.actions = Object.fromEntries(gltf.animations.map((c) => [c.name, this.mixer.clipAction(c)])); this.root.traverse((o) => { if (o.isSkinnedMesh) o.frustumCulled = false; }); this.dress(monster); this.play("idle", 0);
   }
   /** Gender hanya mengganti aksesori. */
   dress(m) { this.root.traverse((o) => { if (o.name === "gender_betina") o.visible = m.g === "f"; if (o.name === "gender_jantan") o.visible = m.g === "m"; }); }

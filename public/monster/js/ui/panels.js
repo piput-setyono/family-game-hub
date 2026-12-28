@@ -4,6 +4,8 @@ import { cleanName } from "../../../js/backend/sanitize.js";
 import { ELEMENTS, PERSONALITIES, RARITIES, ROLES } from "../data/elements.js";
 import { FOODS, NEEDS } from "../data/care.js";
 import { expBonus, healthOf, isFavorite } from "../systems/care.js";
+import { SHARD } from "../data/battle.js";
+import { upgradeCost } from "../systems/reward.js";
 import { MAIN_IDS, SPECIES } from "../data/species.js";
 import { expNeed, maxLevel, skillsOf, speciesOf, stageName, statsOf } from "../systems/monster.js";
 import { summary } from "../systems/save.js";
@@ -23,7 +25,7 @@ export function paintNeeds(c) { $("needs").replaceChildren(...Object.entries(NEE
 export function paintArea(a, save, busy, on) {
   $("area").hidden = !a || busy === "play" || busy === "bath"; if (!a) return; $("areaIcon").textContent = a.icon; $("areaName").textContent = a.name; $("areaNote").textContent = busy === "rest" ? "Ssst, sedang tidur…" : a.note;
   const b = (t, act, data, off) => el("button", { type: "button", class: "btn go sm", "data-act": act, ...(data ? { "data-food": data.food } : {}), textContent: t, disabled: off, onclick: () => on(act, data) }), stop = () => [el("button", { type: "button", class: "btn plain sm", "data-act": "stop", textContent: "Selesai", onclick: () => on("stop") })];
-  $("areaActs").replaceChildren(...(!save ? [] : a.id === "makan" ? Object.entries(FOODS).map(([k, f]) => b(`${f.icon} ${save.inv[k] ?? 0}${isFavorite(save.main, k) ? " ♥" : ""}`, "feed", { food: k }, !!busy || !save.inv[k])) : a.id === "rumah" ? (busy === "rest" ? stop() : [b("Tidurkan", "rest", null, !!busy)]) : a.id === "hias" ? [b("Mandikan", "bath", null, !!busy)] : a.id === "bermain" ? [b("Lempar bola", "play", null, !!busy)] : []));
+  $("areaActs").replaceChildren(...(!save ? [] : a.id === "makan" ? Object.entries(FOODS).map(([k, f]) => b(`${f.icon} ${save.inv[k] ?? 0}${isFavorite(save.main, k) ? " ♥" : ""}`, "feed", { food: k }, !!busy || !save.inv[k])) : a.id === "rumah" ? (busy === "rest" ? stop() : [b("Tidurkan", "rest", null, !!busy)]) : a.id === "hias" ? [b("Mandikan", "bath", null, !!busy)] : a.id === "dermaga" ? [b("Bertarung", "sail", null, !!busy)] : a.id === "bermain" ? [b("Lempar bola", "play", null, !!busy)] : []));
 }
 const STATUS = { hp: ["📱", "Tersimpan di HP ini saja"], kirim: ["⏳", "Mengirim ke akun…"], aman: ["✅", "Tersimpan di akun"], offline: ["📴", "Tersimpan di HP, dikirim saat ada sinyal"], aturan: ["⚠️", "Tersimpan di HP. Aturan database terbaru belum dipasang."] };
 export function paintStatus(status, account) { const [icon, text] = STATUS[status]; $("saveIcon").textContent = icon; $("saveIcon").setAttribute("aria-label", text); $("saveText").textContent = `${icon} ${text}${account ? ` ${account.name} ★` : ""}`; $("saveCard").hidden = !!account; }
@@ -32,16 +34,16 @@ export function paintStatus(status, account) { const [icon, text] = STATUS[statu
 export function paintBath(on, r) { $("bathBox").hidden = !on; if (!on) return; const rinse = r?.phase === "bilas"; $("bathBar").style.width = `${(r?.part ?? 0) * 100}%`; $("bathText").textContent = rinse ? "🚿 Bilas busanya sampai hilang" : "🧽 Gosok sampai berbusa semua"; $("sponge").textContent = rinse ? "🚿" : "🧽"; }
 let shown = "main";
 /** Kartu monster: semua milik pemain, dengan statistik dan skill. onRename(slot, nama). */
-export function openCard(save, onRename, slot = shown, needs = null) {
+export function openCard(save, onRename, slot = shown, needs = null, onUpgrade = null) {
   const all = { main: save.main, ...save.forest }; shown = all[slot] ? slot : "main"; const m = all[shown], s = speciesOf(m), st = statsOf(m), top = m.lv >= maxLevel(m), row = (k, v) => el("div", {}, el("small", { textContent: k }), el("b", { textContent: v }));
-  $("cardTabs").replaceChildren(...Object.entries(all).map(([k, x]) => el("button", { type: "button", "data-slot": k, "aria-pressed": String(k === shown), textContent: `${speciesOf(x).icon} ${x.name}`, onclick: () => openCard(save, onRename, k, needs) })));
+  $("cardTabs").replaceChildren(...Object.entries(all).map(([k, x]) => el("button", { type: "button", "data-slot": k, "aria-pressed": String(k === shown), textContent: `${speciesOf(x).icon} ${x.name}`, onclick: () => openCard(save, onRename, k, needs, onUpgrade) })));
   $("cardBody").replaceChildren(el("div", { class: "monhead" }, el("i", { textContent: s.icon }), el("div", {}, el("h2", { textContent: m.name }), el("small", { textContent: `${stageName(m)}, ${s.elements.map((e) => `${ELEMENTS[e].icon} ${ELEMENTS[e].name}`).join(" dan ")}` }))),
     top ? bar("Level", m.lv, maxLevel(m), "exp") : bar(`Level ${m.lv}, EXP`, m.exp, expNeed(m), "exp"),
     el("div", { class: "facts" }, row("Peran", ROLES[s.role]), row("Kelangkaan", RARITIES[s.rarity]), row("Sifat", PERSONALITIES[m.per]), ...(m.g ? [row("Gender", m.g === "f" ? "Betina" : "Jantan")] : [])),
     ...(shown === "main" && needs ? [el("div", { class: "carebox" }, ...Object.entries(NEEDS).map(([k, n]) => bar(`${n.icon} ${n.name}`, Math.round(needs[k]), 100, "exp")), bar("❤️ Bond", Math.floor(m.bond), 100, "bond"), el("small", { textContent: `Kesehatan ${healthOf(needs)}. Bonus EXP latihan ${Math.round((expBonus(needs) - 1) * 100)}%.` }))] : []),
     el("div", { class: "facts stats" }, row("HP", st.hp), row("Serang", st.attack), row("Tahan", st.defense), row("Cepat", st.speed), row("Energi", st.energy)),
-    el("ul", { class: "skills" }, ...skillsOf(m).map((k) => el("li", { class: k.open ? "" : "shut" }, el("i", { textContent: k.open ? k.icon : "🔒" }), el("b", { textContent: k.name }), el("small", { textContent: k.open ? `Tingkat ${k.tier}, energi ${k.energy}, tunggu ${String(k.cd).replace(".", ",")} dtk` : `Terbuka di level ${k.level}` })))));
-  $("nameEdit").value = m.name; $("nameNote").textContent = ""; $("nameForm").onsubmit = (e) => { e.preventDefault(); const name = cleanName($("nameEdit").value, 14); if (!name) { $("nameNote").textContent = "Coba nama lain, 2-14 huruf."; return; } if (name !== m.name) openCard(onRename(shown, name), onRename, shown, needs); $("nameEdit").blur(); };
+    el("ul", { class: "skills" }, ...skillsOf(m).map((k) => el("li", { class: k.open ? "" : "shut" }, el("i", { textContent: k.open ? k.icon : "🔒" }), el("b", { textContent: k.name }), el("small", { textContent: k.open ? `Tingkat ${k.tier}, energi ${k.energy}, tunggu ${String(k.cd).replace(".", ",")} dtk` : `Terbuka di level ${k.level}` }), upgradeCost(m, k.id) !== null && onUpgrade ? el("button", { type: "button", class: "btn alt sm", "data-up": k.id, disabled: (save.inv[SHARD.id] ?? 0) < upgradeCost(m, k.id), textContent: `Naikkan ${SHARD.icon}${upgradeCost(m, k.id)}`, onclick: () => { const next = onUpgrade(shown, k.id); if (next) openCard(next, onRename, shown, needs, onUpgrade); } }) : null))), el("small", { class: "shards", textContent: `${SHARD.icon} ${save.inv[SHARD.id] ?? 0} ${SHARD.name}, didapat dari menang bertarung.` }));
+  $("nameEdit").value = m.name; $("nameNote").textContent = ""; $("nameForm").onsubmit = (e) => { e.preventDefault(); const name = cleanName($("nameEdit").value, 14); if (!name) { $("nameNote").textContent = "Coba nama lain, 2-14 huruf."; return; } if (name !== m.name) openCard(onRename(shown, name), onRename, shown, needs, onUpgrade); $("nameEdit").blur(); };
   if (!$("card").open) $("card").showModal();
 }
 /** Batang HP boneka, energi, dan waktu tunggu tombol. */

@@ -1,11 +1,12 @@
 // Pulau pribadi: adegan 3D pertama Monster Pals. Isinya digambar dari data/island.js.
-import { BufferGeometry, SphereGeometry, CanvasTexture, CircleGeometry, Color, DirectionalLight, Float32BufferAttribute, Fog, Group, HemisphereLight, Mesh, MeshLambertMaterial, SRGBColorSpace, Scene } from "../../../vendor/three.js";
+import { BufferGeometry, SphereGeometry, CircleGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshLambertMaterial, Scene } from "../../../vendor/three.js";
 import { AssetManager } from "../../../js/core/asset-manager.js";
 import { ArcadeWorld, newRunner, stepRunner, wrapAngle } from "../../../js/core/arcade-physics.js";
 import { savedAvatar } from "../../../js/core/avatar.js";
 import { CHARACTER_FILE, Character } from "../../../js/core/character.js";
 import { disposeMaterial, paletteMaterial } from "../../../js/core/palette.js";
 import { BlobShadows, Sparks, instances, setInstance } from "../../../js/core/scenery.js";
+import { addSky } from "./sky.js";
 import { Follower } from "../entities/follower.js";
 import { MonsterView, modelOf } from "../entities/monster-view.js";
 import { skillsOf } from "../systems/monster.js";
@@ -24,11 +25,11 @@ export const VIEWS = {
 const LAYOUT = { stick: true, look: true, tilt: "stick", buttons: [{ id: "s3", label: "Skill 3", icon: "3", keys: ["Digit4"] }, { id: "s2", label: "Skill 2", icon: "2", keys: ["Digit3"] }, { id: "s1", label: "Skill 1", icon: "1", keys: ["Digit2", "KeyL"] }, { id: "s0", label: "Serang", icon: "0", keys: ["Digit1", "KeyK"], big: true }, { id: "pet", label: "Elus", icon: "❤️", keys: ["KeyE"] }, { id: "jump", label: "Lompat", icon: "⬆️", keys: ["Space"], big: true }] };
 
 export class IslandScene {
-  constructor(engine, { onArea = () => {}, onTrain = () => {}, onExp = () => {}, onAct = () => {}, onCare = () => {}, onFruit = () => {} } = {}) { this.e = engine; this.onArea = onArea; this.onTrain = onTrain; this.onExp = onExp; this.onFruit = onFruit; this.onAct = onAct; this.onCare = onCare; this.fruits = []; this.pals = {}; this.root = new Scene(); this.trash = []; this.time = 0; }
+  constructor(engine, { onArea = () => {}, onTrain = () => {}, onExp = () => {}, onAct = () => {}, onCare = () => {}, onFruit = () => {}, start = START } = {}) { this.e = engine; this.onArea = onArea; this.onTrain = onTrain; this.onExp = onExp; this.start = start; this.onFruit = onFruit; this.onAct = onAct; this.onCare = onCare; this.fruits = []; this.pals = {}; this.root = new Scene(); this.trash = []; this.time = 0; }
   own(...x) { this.trash.push(...x); return x[0]; }
   async load(progress) {
     const g = await this.e.assets.loadAll(FILES, progress), nature = g[FILES[1]], isle = g[FILES[2]], land = (this.land = buildIsland());
-    this.world = new ArcadeWorld({ height, boxes: land.boxes, posts: land.posts, radius: EDGE + 1 }); this.sky();
+    this.world = new ArcadeWorld({ height, boxes: land.boxes, posts: land.posts, radius: EDGE + 1 }); this.sun = addSky(this.root, (x) => this.own(x));
     const flat = this.own(new MeshLambertMaterial({ vertexColors: true })), seaG = this.own(new CircleGeometry(240, 36)), foamG = this.own(new CircleGeometry(EDGE + 1.6, 56)); seaG.rotateX(-Math.PI / 2); foamG.rotateX(-Math.PI / 2);
     this.sea = new Mesh(seaG, this.own(new MeshLambertMaterial({ color: 0x3fb4e4 }))); this.sea.position.y = SEA; this.foam = new Mesh(foamG, this.own(new MeshLambertMaterial({ color: 0x9fe6f7 }))); this.foam.position.y = SEA + 0.03;
     this.ground = new Mesh(this.terrain(), flat); this.ground.receiveShadow = true; this.root.add(this.sea, this.foam, this.ground);
@@ -39,13 +40,8 @@ export class IslandScene {
     this.blobs = this.own(new BlobShadows(64)); this.blobs.begin(); for (const p of land.plants) if (["palem", "pohon", "batu"].includes(p.kind)) this.blobs.add(p.x, p.y, p.z, { palem: 0.8, pohon: 1, batu: 0.62 }[p.kind] * p.s); this.fixed = this.blobs.n; this.root.add(this.blobs.mesh);
     this.care = this.own(new CareActs(this, { onAct: this.onAct, onChange: this.onCare })); this.fruitMesh = add(instances(new SphereGeometry(0.2, 10, 8), this.own(new MeshLambertMaterial()), FRUIT_SPOTS.map(([x, z]) => ({ x, y: 0, z, s: 0 })), { dynamic: true })); this.fruitMesh.frustumCulled = false; FRUIT_SPOTS.forEach((_, i) => this.fruitMesh.setColorAt(i, new Color(0xffffff)));
     this.sparks = this.own(new Sparks(36)); this.root.add(this.sparks.mesh);
-    this.me = new Character(g[FILES[0]], savedAvatar()); this.root.add(this.me.root); this.b = newRunner(START.x, START.z, START.a); this.b.y = this.world.ground(START.x, START.z).y; this.prev = { ...this.b };
-    this.e.input.setLayout(LAYOUT); this.setView("belakang"); this.quality(this.e.perf.spec); this.world.step(0);
-  }
-  sky() {
-    const cv = document.createElement("canvas"); cv.width = 2; cv.height = 256; const c = cv.getContext("2d"), grd = c.createLinearGradient(0, 0, 0, 256); grd.addColorStop(0, "#58bdf7"); grd.addColorStop(0.55, "#cdf1ff"); grd.addColorStop(1, "#cdf1ff"); c.fillStyle = grd; c.fillRect(0, 0, 2, 256);
-    const t = this.own(new CanvasTexture(cv)); t.colorSpace = SRGBColorSpace; this.root.background = t; this.root.fog = new Fog(0xcdf1ff, 40, 95);
-    this.root.add(new HemisphereLight(0xf6faff, 0xb2d6a0, 1.8)); this.sun = new DirectionalLight(0xfff0d2, 1.9); this.sun.position.set(18, 30, 12); this.sun.shadow.mapSize.set(1024, 1024); Object.assign(this.sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 80 }); this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.04; this.root.add(this.sun, this.sun.target);
+    this.me = new Character(g[FILES[0]], savedAvatar()); this.root.add(this.me.root); this.b = newRunner(this.start.x, this.start.z, this.start.a); this.b.y = this.world.ground(this.b.x, this.b.z).y; this.prev = { ...this.b };
+    this.e.input.enabled = true; this.e.input.root.hidden = false; this.e.input.setLayout(LAYOUT); this.setView("belakang"); this.quality(this.e.perf.spec); this.world.step(0);
   }
   /** Alas berwarna (satu draw call) dan bangunan tiap area. */
   build(isle) {
@@ -130,5 +126,5 @@ export class IslandScene {
     const f = this.pals.main?.f.b, m = (this.posing && f) || (this.training && { x: (f.x + DUMMY.x) / 2, y: 0, z: (f.z + DUMMY.z) / 2, a: 0 }) || this.care.focus(); cameras.drag(input.takeLook()); cameras.update(m ? { x: m.x, y: m.y, z: m.z, a: m.a, v: 0 } : { x, y, z, a, v: b.v }, dt, m || this.view !== "belakang" ? null : height);
     if (this.sun.castShadow) { this.sun.position.set(x + 9, y + 22, z + 7); this.sun.target.position.set(x, y, z); }
   }
-  destroy() { for (const s of Object.keys(this.pals)) this.drop(s); this.me?.destroy(); this.me = null; for (const t of this.trash) t.destroy ? t.destroy() : t.dispose?.(); this.groundGeo?.dispose(); if (this.mat) disposeMaterial(this.mat); this.root.clear(); }
+  destroy() { for (const s of Object.keys(this.pals)) this.drop(s); this.me?.destroy(); this.me = null; for (const t of this.trash) t.destroy ? t.destroy() : t.dispose?.(); this.groundGeo?.dispose(); if (this.mat) disposeMaterial(this.mat); this.e.input.root.className = "pad3d"; this.root.clear(); }
 }

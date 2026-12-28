@@ -20,7 +20,7 @@ export function care(m, kind, now, { food = null, part = 1 } = {}) {
   return { m: { ...m, care: c, bond: Math.min(100, Math.round((m.bond + bond) * 100) / 100), ...(kind === "pet" && useful ? { pet: now } : {}) }, add, bond, fav: !!fav, exp: useful && kind !== "pet" ? Math.max(1, Math.round((expFrom(m.lv) * CARE_EXP * add) / 100)) : 0 };
 }
 /** Latihan membuat sedikit lapar, lelah, dan kotor. */
-export function tire(m, now) { const c = careNow(m, now); for (const [k, n] of Object.entries(KO_COST)) c[k] = round(Math.max(Math.min(c[k], FLOOR), c[k] - n)); return { ...m, care: c }; }
+export function tire(m, now, times = 1) { const c = careNow(m, now); for (const [k, n] of Object.entries(KO_COST)) c[k] = round(Math.max(Math.min(c[k], FLOOR), c[k] - n * times)); return { ...m, care: c }; }
 
 // ---- Buah di pulau ----
 const FOOD_IDS = Object.keys(FOODS);

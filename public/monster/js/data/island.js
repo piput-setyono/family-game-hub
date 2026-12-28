@@ -28,8 +28,9 @@ export function pathDistance(x, z) { let best = Infinity; for (let k = 0; k < 8;
 export const PATHS = Array.from({ length: 8 }, (_, k) => { const t = (k / 8) * 2 * Math.PI; return { x: Math.sin(t), z: Math.cos(t), from: PLAZA - 0.3, to: k ? RING - PAD + 0.4 : 27.6, half: 0.9 }; });
 /** Boneka latihan berada di tengah area; hewan utama berdiri di depannya, pemain menonton dari jalan. */
 export const DUMMY = AREAS.find((s) => s.id === "latihan"), RINGSIDE = { x: DUMMY.x + Math.sin(DUMMY.a) * 1.55, z: DUMMY.z + Math.cos(DUMMY.a) * 1.55, a: DUMMY.a + Math.PI };
+export const DOCK_AREA = { id: "dermaga", name: "Dermaga", icon: "⛵", note: "Berlayar ke Padang Liar dan bertarung." };
 /** Area di dekat pemain, atau null. */
-export const areaAt = (x, z) => AREAS.find((s) => Math.hypot(s.x - x, s.z - z) < PAD + 0.6) ?? null;
+export const areaAt = (x, z) => (Math.abs(x) < 1.7 && z > 26.6 ? DOCK_AREA : null) ?? AREAS.find((s) => Math.hypot(s.x - x, s.z - z) < PAD + 0.6) ?? null;
 
 export function buildIsland() {
   const rnd = mulberry32(20261228), plants = [], free = (x, z, gap) => Math.hypot(x, z) > PLAZA + 1.2 && pathDistance(x, z) > 1.7 && AREAS.every((s) => Math.hypot(s.x - x, s.z - z) > PAD + 0.9) && !(z > 20 && Math.abs(x) < 6) && plants.every((p) => Math.hypot(p.x - x, p.z - z) > gap);
