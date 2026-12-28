@@ -71,7 +71,8 @@ Game berlanjut tentang memelihara dan menangkap monster, di `public/monster/`. H
 | 2. Monster dan simpanan: Flare Fox, Leaf Bunny, level, skill, latihan, progres di HP dan akun | Selesai |
 | 3. Private Island: makan, bermain, tidur, mandi, elus, buah, bond | Selesai |
 | 4. Battle: melawan monster liar bersama dua pendamping otomatis, hindaran, hadiah, tingkat skill | Selesai |
-| 5-9. Tangkap, breeding, evolusi, multiplayer, rilis | Belum |
+| 5. Hutan Hijau: Leaf Bunny, Aqua Turtle, dan Volt Chick liar, menangkap, koleksi 10 slot, melepas | Selesai |
+| 6-9. Breeding, evolusi, multiplayer, rilis | Belum |
 
 Progres ditulis ke HP lebih dulu, lalu ke `saves/{pid}/monster` bila pemain memakai Kartu Petualang. Dua perangkat yang bentrok tidak saling menimpa: pemain memilih progres yang diteruskan.
 

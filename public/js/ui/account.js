@@ -13,7 +13,7 @@ export function forget(pid) { write(LIST, accounts().filter((a) => a.pid !== pid
 /** Ke mana hasil main dicatat: akun, tamu (id perangkat), atau tidak dicatat bila id perangkat sudah milik sebuah akun. */
 export function recordAs() { const a = current(); return a ? { pid: a.pid, name: a.name } : read(MINE) === uid ? { pid: null } : {}; }
 /** Perbarui isi akun dari server. Kunci yang sudah diganti di perangkat lain membuat akun ini keluar. */
-export async function refresh() { const a = current(); if (!a) return null; const now = await call("syncAccount", { key: a.key }); if (!now) { forget(a.pid); return "mati"; } keep(now); return now; }
+export async function refresh() { const a = current(); if (!a) return null; const now = await call("syncAccount", { key: a.key }); if (!now) { forget(a.pid); return "mati"; } if (!accounts().some((x) => x.pid === a.pid)) return null; /* keluar atau dilupakan selagi menunggu server */ keep(now, current()?.pid === a.pid); return now; }
 let timer, wait = {};
 /** Perubahan karakter disimpan ke akun setelah pemain berhenti memilih sebentar. */
 export function editSoon(change) { const a = current(); if (!a) return; keep({ ...a, ...change }); wait = wait.pid === a.pid ? { ...wait, ...change } : { pid: a.pid, ...change }; clearTimeout(timer); timer = setTimeout(() => { const w = wait; wait = {}; call("editAccount", { acc: a, ...w }).catch(() => { /* dicoba lagi pada perubahan berikutnya */ }); }, 900); }

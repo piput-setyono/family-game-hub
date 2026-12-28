@@ -2,16 +2,19 @@
 import { SLOTS, SKILL_TIERS } from "../data/balance.js";
 import { PERSONALITIES } from "../data/elements.js";
 import { FOOD_MAX, FOODS } from "../data/care.js";
+import { BUBBLE, FREED_MAX } from "../data/forest.js";
 import { SPECIES } from "../data/species.js";
 import { cleanCare } from "./care.js";
 import { maxLevel, newMonster } from "./monster.js";
 
 export const VERSION = 1, LIMIT = 6000;
-export const emptySave = () => ({ v: VERSION, rev: 0, at: 0, main: null, forest: {}, inv: { apel: 2, beri: 2 }, prog: { ko: 0, win: 0, lose: 0, fruit: { s: 0, m: 0 } } });
+export const emptySave = () => ({ v: VERSION, rev: 0, at: 0, main: null, forest: {}, inv: { apel: 2, beri: 2, mangga: 1, [BUBBLE.id]: BUBBLE.start }, freed: [], prog: { ko: 0, win: 0, lose: 0, got: 0, wild: { s: 0, m: 0 }, loot: { s: 0, m: 0 }, fruit: { s: 0, m: 0 } } });
 /** Awal permainan: satu Hewan Utama pilihan pemain dan seekor Leaf Bunny sebagai teman pertama. */
 export function startSave({ sp, name, gender, now, rnd = Math.random }) { return { ...emptySave(), at: now, main: newMonster(sp, { name, gender, now, rnd }), forest: { s0: newMonster("leaf_bunny", { name: "Kiko", now, rnd }) } }; }
 
 const int = (v, a, b) => (Number.isFinite(v) ? Math.max(a, Math.min(b, Math.floor(v))) : a), text = (v, d) => { const s = typeof v === "string" ? [...v.replace(/[\u0000-\u001f<>]/g, "").trim()].slice(0, 14).join("") : ""; return s || d; };
+/** Giliran kemunculan: nomor giliran dan tempat yang sudah kosong. */
+const turn = (t) => ({ s: int(t?.s, 0, 1e8), m: int(t?.m, 0, 65535) });
 function cleanMonster(m, category) {
   const s = Object.hasOwn(SPECIES, m?.sp ?? "") ? SPECIES[m.sp] : null; if (s?.category !== category) return null;
   const o = { id: /^m_[A-Z0-9]{6}$/.test(m.id) ? m.id : "m_222222", sp: m.sp, name: text(m.name, s.name), lv: int(m.lv, 1, maxLevel(m)), exp: int(m.exp, 0, 1e6), per: Object.hasOwn(PERSONALITIES, m.per ?? "") ? m.per : "friendly", bond: Number.isFinite(m.bond) ? Math.max(0, Math.min(100, Math.round(m.bond * 100) / 100)) : 0, sk: Object.fromEntries(s.skills.map(([k]) => [k, int(m.sk?.[k], 1, SKILL_TIERS)])), at: int(m.at, 0, 4e12) };
@@ -21,7 +24,7 @@ function cleanMonster(m, category) {
 export function cleanSave(raw) {
   if (!raw || typeof raw !== "object" || raw.v > VERSION) return null; const main = cleanMonster(raw.main, "main"); if (!main) return null; const forest = {};
   for (let i = 0; i < SLOTS; i++) { const m = cleanMonster(raw.forest?.[`s${i}`], "forest"); if (m) forest[`s${i}`] = m; }
-  return { v: VERSION, rev: int(raw.rev, 0, 1e9), at: int(raw.at, 0, 4e12), main, forest, inv: Object.fromEntries(Object.entries(raw.inv ?? {}).filter(([k]) => /^[a-z_]{2,24}$/.test(k)).slice(0, 40).map(([k, n]) => [k, int(n, 0, Object.hasOwn(FOODS, k) ? FOOD_MAX : 9999)])), prog: { ko: int(raw.prog?.ko, 0, 1e7), win: int(raw.prog?.win, 0, 1e7), lose: int(raw.prog?.lose, 0, 1e7), fruit: { s: int(raw.prog?.fruit?.s, 0, 1e8), m: int(raw.prog?.fruit?.m, 0, 255) } } };
+  return { v: VERSION, rev: int(raw.rev, 0, 1e9), at: int(raw.at, 0, 4e12), main, forest, inv: Object.fromEntries(Object.entries({ [BUBBLE.id]: BUBBLE.start, ...raw.inv }).filter(([k]) => /^[a-z_]{2,24}$/.test(k)).slice(0, 40).map(([k, n]) => [k, int(n, 0, Object.hasOwn(FOODS, k) ? FOOD_MAX : k === BUBBLE.id ? BUBBLE.max : 9999)])), freed: (Array.isArray(raw.freed) ? raw.freed : []).filter((f) => Object.hasOwn(SPECIES, f?.sp ?? "") && SPECIES[f.sp].category === "forest").slice(0, FREED_MAX).map((f) => ({ sp: f.sp, name: text(f.name, SPECIES[f.sp].name), lv: int(f.lv, 1, 50) })), prog: { ko: int(raw.prog?.ko, 0, 1e7), win: int(raw.prog?.win, 0, 1e7), lose: int(raw.prog?.lose, 0, 1e7), got: int(raw.prog?.got, 0, 1e7), wild: turn(raw.prog?.wild), loot: turn(raw.prog?.loot), fruit: turn(raw.prog?.fruit) } };
 }
 export const encode = (s) => JSON.stringify(s);
 export function decode(t) { try { return cleanSave(JSON.parse(t)); } catch { return null; } }

@@ -13,7 +13,7 @@ jobs:
           - { grup: a, games: "awal,daftar,akun,suara,taman,moto,naga,face,maze", kart: "", hp: "3" }
           - { grup: b, games: "superkart,sky,runner,arena,traffic,karambol", kart: "1", hp: "3" }
           - { grup: c, games: "trail,atletik,ninja,hamster,panah,miring,hemat", kart: "1", hp: "2" }
-          - { grup: d, games: "pulau,monster,rawat,battle,petualang,zuma,benteng,ekstrem,olahraga", kart: "1", hp: "2" }
+          - { grup: d, games: "pulau,monster,rawat,battle,hutan,petualang,zuma,benteng,ekstrem,olahraga", kart: "1", hp: "2" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

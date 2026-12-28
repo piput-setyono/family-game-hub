@@ -11,10 +11,14 @@ import { AREAS } from "./data/island.js";
 import { IslandScene, VIEWS } from "./scenes/island.js";
 import { SaveStore } from "./net/save-store.js";
 import { BattleScene } from "./scenes/battle.js";
+import { ForestScene } from "./scenes/forest.js";
 import { LEVELS } from "./data/battle.js";
+import { BUBBLE, HABITATS, START as WOODS, WILD_HARD } from "./data/forest.js";
+import { SPECIES } from "./data/species.js";
+import { addItem, catchChance, freeSlot, itemOf, keep, lootNow, release, takeLoot, wildGone, wildNow } from "./systems/forest.js";
 import { DOCK } from "./data/island.js";
 import { reward, supportsOf, toggleSupport, upgrade, wildFoe } from "./systems/reward.js";
-import { endFight, openDuel, openResult, paintFight, startFight } from "./ui/battle-ui.js";
+import { endFight, openDuel, openResult, paintCatch, paintFight, startFight } from "./ui/battle-ui.js";
 import { addExp, newMonster } from "./systems/monster.js";
 import { startSave } from "./systems/save.js";
 import { care, careNow, expBonus, fruitsNow, pickFruit, tire, wants } from "./systems/care.js";
@@ -43,7 +47,7 @@ function gain(raw) {
 // ---- Perawatan -----------------------------------------------------------------
 let busy = null;
 const area = () => { if (scene && !scene.training) paintArea(scene.area, saves?.data, busy, tapAct); };
-function tapAct(act, data) { engine.audio.play("tap"); if (act === "stop") return scene.care.stop(); if (act === "sail") return duel(); if (act === "feed" && !saves.data.inv[data.food]) return; scene.care.start(act, data ?? {}); }
+function tapAct(act, data) { engine.audio.play("tap"); if (act === "stop") return scene.care.stop(); if (act === "sail") return duel(); if (act === "forest") return explore(); if (act === "home") return home(); if (act === "cards") return cards(Object.keys(saves.data.forest)[0]); if (act === "meet") return meet(data); if (act === "feed" && !saves.data.inv[data.food]) return; scene.care.start(act, data ?? {}); }
 function acting(kind) { busy = kind; $("scrub").hidden = kind !== "bath"; paintBath(kind === "bath", scene?.care.bath); if (scene) scene.e.input.root.classList.toggle("sibuk", !!kind && kind !== "play"); scene?.e.input.root.classList.toggle("mandi", kind === "bath"); area(); }
 /** Satu bagian aktivitas selesai: nilai kebutuhan, bond, dan EXP bertambah. */
 function acted(kind, data = {}) {
@@ -54,7 +58,7 @@ function acted(kind, data = {}) {
 }
 function fruit(f) { const s = saves.data; if (!s) return; const n = s.inv[f.food] ?? 0, item = FOODS[f.food]; engine.audio.play("coin"); change({ ...s, inv: { ...s.inv, [f.food]: Math.min(FOOD_MAX, n + 1) }, prog: { ...s.prog, fruit: pickFruit(s.prog.fruit, f.i, serverNow()) } }); toast(n >= FOOD_MAX ? `Keranjang ${item.name} sudah penuh.` : `Dapat ${item.icon} ${item.name}!`); }
 /** Dipanggil tiap 10 detik: kebutuhan turun pelan dan buah tumbuh lagi. */
-function clock() { const s = saves?.data; if (!s || !scene) return; paintNeeds(careNow(s.main, serverNow())); scene.setFruits(fruitsNow(s.prog.fruit, serverNow()).list); }
+function clock() { const s = saves?.data; if (!s || !scene) return; paintNeeds(careNow(s.main, serverNow())); if (scene.wild) return woods(); scene.setFruits(fruitsNow(s.prog.fruit, serverNow()).list); }
 const HELP = { h: "lapar. Ajak ke Area Makan, ya", j: "ingin bermain. Ajak ke Area Bermain, ya", e: "mengantuk. Ajak pulang ke Rumah Monster, ya", c: "perlu mandi. Ajak ke Taman Hias, ya" };
 function greet() { const s = saves.data, w = wants(careNow(s.main, serverNow())); if (w) toast(`${s.main.name} ${HELP[w]}.`); }
 const WHY = { energi: "Energi belum cukup. Tunggu sebentar.", terkunci: "Skill ini belum terbuka." };
@@ -66,27 +70,52 @@ async function welcome() {
 }
 
 // ---- Pertarungan -----------------------------------------------------------------
-const EVENTS = { onArea: showArea, onTrain: training, onExp: gain, onAct: acted, onCare: acting, onFruit: fruit }, loading = (on) => { $("w3Load").hidden = !on; $("w3Bar").style.transform = "scaleX(0)"; }, bar = (p) => { $("w3Bar").style.transform = `scaleX(${p})`; };
+const EVENTS = { onArea: showArea, onTrain: training, onExp: gain, onAct: acted, onCare: acting, onFruit: fruit }, loading = (on, what = "Menyiapkan pulaumu…") => { $("w3Load").hidden = !on; $("w3What").textContent = what; $("w3Bar").style.transform = "scaleX(0)"; }, bar = (p) => { $("w3Bar").style.transform = `scaleX(${p})`; };
+/** Pertama kali bertarung: teman pertama langsung ikut. */
+function team() { const s = saves.data; return !s.prog.win && !s.prog.lose && !s.prog.got && !supportsOf(s).length && s.forest.s0 ? change(toggleSupport(s, "s0") ?? s) : s; }
 function duel(fresh = true) {
-  let s = saves.data; if (fresh && !s.prog.win && !s.prog.lose && !supportsOf(s).length && s.forest.s0) s = change(toggleSupport(s, "s0") ?? s); // pertama kali: teman pertama langsung ikut
+  const s = fresh ? team() : saves.data;
   openDuel(s, { onToggle: (slot) => { const n = toggleSupport(saves.data, slot); if (n) { change(n); duel(false); } }, onStart: fight });
 }
 async function fight(level) {
-  const turn = opening, save = saves.data, foe = wildFoe(save.main, level); scene?.care.stop(); scene = null; loading(true); for (const id of ["mon", "area", "trainBox", "scrub", "bathBox"]) $(id).hidden = true;
-  try { const s = await engine.start(BattleScene, { save, supports: supportsOf(save).map(([, m]) => m), foe, hard: LEVELS[level], onEvent: (ev) => fought(ev, level, foe) }, bar); if (turn !== opening || !s) return; battle = s; loading(false); startFight(s.b); paintFight(s.b, engine.input); log.reset(); count(); } catch (e) { console.warn("arena", e); toast("Arena belum termuat. Periksa sinyal, lalu coba lagi."); await home(); }
+  const turn = opening, save = saves.data, wild = level === "hutan", foe = wild ? hunt.w.m : wildFoe(save.main, level); scene?.care.stop(); scene = null; loading(true, wild ? `Mendekati ${foe.name}…` : "Menuju Padang Liar…"); for (const id of ["mon", "area", "trainBox", "scrub", "bathBox"]) $(id).hidden = true;
+  try { const s = await engine.start(BattleScene, { save, supports: supportsOf(save).map(([, m]) => m), foe, wild, hard: wild ? WILD_HARD : LEVELS[level], onEvent: (ev) => fought(ev, level, foe) }, bar); if (turn !== opening || !s) return; battle = s; loading(false); startFight(s.b); paintFight(s.b, engine.input); log.reset(); count(); } catch (e) { console.warn("arena", e); toast("Arena belum termuat. Periksa sinyal, lalu coba lagi."); await (wild ? explore(hunt.at) : home()); }
 }
 function count() { const r = $("ready"), say = (t, ms) => setTimeout(() => { if (!battle) return; r.textContent = t; r.classList.remove("on"); void r.offsetWidth; r.classList.add("on"); engine.audio.play(t === "Mulai!" ? "gem" : "tap"); }, ms); say("Siap…", 200); say("Mulai!", 1900); }
 function fought(ev, level, foe) {
   const u = ev.on, up = (t, cls, y = 1.3) => pop(battle?.screen(u.x + (Math.random() - 0.5) * 0.5, y, u.z), t, cls); if (ev.type === "hit") up(String(ev.n), u.side === "foe" ? (ev.quiet ? "" : "warm") : "bad"); if (ev.type === "heal") up(`+${ev.n}`, "good"); if (ev.type === "miss") pop(battle?.screen(ev.by.x, 1.4, ev.by.z), "Meleset"); if (ev.type === "dodged" && ev.near) pop(battle?.screen(battle.b.main.x, 1.5, battle.b.main.z), "Hindar!", "good");
+  if (ev.type === "tired") toast(freeSlot(saves.data) ? `${foe.name} lelah. Sekarang tangkap!` : `${foe.name} lelah.`); if (ev.type === "free") { hunt.fails++; toast("Lepas! Coba lagi, peluangnya bertambah."); } if (ev.type === "caught") return huntOver("tangkap"); if (ev.type === "over" && hunt) return huntOver(ev.result);
   if (ev.type === "no" && WHY[ev.why]) toast(WHY[ev.why]); if (ev.type === "over") { const won = ev.result === "menang", b = battle, r = reward(saves.data, { won, foe, level, now: serverNow() }); saves.save(r.save, true); setTimeout(async () => { if (battle !== b) return; endFight(); const next = await openResult(won, r.save.main.name, r); if (battle !== b) return; battle = null; if (r.opened.length) toast(`Skill baru: ${r.opened.map((k) => SKILLS[k].name).join(", ")}!`); if (next === "lagi") { loading(true); await home(true); duel(); } else await home(true); }, 2300); }
+}
+// ---- Hutan ---------------------------------------------------------------------
+let hunt = null; // monster liar yang sedang dihadapi: { w, food, fails, at }
+const woods = () => { const s = saves.data, now = serverNow(); scene.setLoot(lootNow(s.prog.loot, now).list); return scene.setWild(wildNow(s, now)).catch((e) => { console.warn("liar", e.message); toast("Monster hutan belum termuat. Periksa sinyal."); }); };
+function loot(q) { const s = saves.data, item = itemOf(q.item), full = (s.inv[q.item] ?? 0) >= item.max; change(takeLoot(s, q, serverNow())); engine.audio.play("coin"); toast(full ? `${item.name} sudah penuh.` : `Dapat ${item.icon} ${item.name}!`); }
+const been = new Set(); function place(h) { if (been.has(h.id)) return; been.add(h.id); engine.audio.play("gem"); toast(`${h.icon} ${h.name}. ${h.note}`); if (been.size === HABITATS.length) setTimeout(() => toast("Hebat! Semua tempat di Hutan Hijau sudah kamu temukan."), 3500); }
+async function explore(start = WOODS) {
+  const turn = opening; scene?.care.stop(); scene = battle = hunt = null; endFight(); $("ready").classList.remove("on"); loading(true, "Berlayar ke Hutan Hijau…"); for (const id of ["area", "trainBox", "scrub", "bathBox"]) $(id).hidden = true;
+  try { const s = await engine.start(ForestScene, { onArea: showArea, onLoot: loot, onPlace: place, onScared: (q) => { if (!been.has("lari")) { been.add("lari"); toast(`${q.m.name} kaget! Dekati sambil berjalan pelan.`); } }, start }, bar); if (turn !== opening || !s) return; scene = s; scene.setView(store.get("kamera")); await Promise.all([show(saves.data), woods()]); clock(); log.reset(); loading(false); if (start === WOODS && !been.size) toast("Cari monster liar di kolam, padang bunga, dan bukit kristal!"); }
+  catch (e) { if (turn !== opening) return; console.warn("hutan", e); toast("Hutan belum termuat. Periksa sinyal, lalu coba lagi."); await home(); }
+}
+function meet(q) { team(); const b = scene.b; hunt = { w: { i: q.i, m: q.m, freed: q.freed }, food: 0, fails: 0, at: { x: b.x, z: b.z, a: b.a } }; engine.audio.play("tap"); fight("hutan"); }
+const chance = () => catchChance(hunt.w.m, battle.b.foe.hp / battle.b.foe.max, hunt);
+function paintHunt() { if (!hunt || !battle || battle.b.over) return paintCatch(null); const s = saves.data, food = SPECIES[hunt.w.m.sp].favorite; paintCatch({ chance: chance(), bubbles: s.inv[BUBBLE.id] ?? 0, food, have: s.inv[food] ?? 0, given: hunt.food, full: !freeSlot(s), busy: !!battle.toss || battle.held > 0 }); }
+$("catchGo").onclick = () => { const s = saves.data; if (!hunt || !battle || !(s.inv[BUBBLE.id] > 0) || !freeSlot(s) || !battle.throwBubble(Math.random() < chance())) return; saves.save(addItem(s, BUBBLE.id, -1)); paintHunt(); };
+$("catchFood").onclick = () => { const s = saves.data, food = hunt && SPECIES[hunt.w.m.sp].favorite; if (!hunt || !battle || battle.b.over || battle.toss || battle.held > 0 || !freeSlot(s) || !(s.inv[food] > 0)) return; saves.save(addItem(s, food, -1)); hunt.food++; battle.b.soothe(); battle.views.get(battle.b.foe).once("eat"); engine.audio.play("coin"); toast(`${hunt.w.m.name} suka ${itemOf(food).name}! Jadi lebih mudah diajak berteman.`); paintHunt(); };
+/** Akhir pertemuan di hutan: kembali ke tempat semula, atau pulang. */
+async function huntOver(result) {
+  const b = battle, h = hunt, now = serverNow(), won = result !== "kalah"; let s = saves.data, title, extra = [];
+  if (result === "tangkap") { const k = keep(s, h.w, now); s = k.save; title = `${h.w.m.name} jadi temanmu!`; extra = [`${SPECIES[h.w.m.sp].icon} Level ${h.w.m.lv}, koleksi ${Object.keys(s.forest).length}/10`]; } else if (won) { s = wildGone(s, h.w.i, now); title = "Menang!"; extra = [`${h.w.m.name} pulang ke semak-semak.`]; }
+  const r = reward(s, { won, foe: h.w.m, level: "hutan", now, loot: result === "menang" }); saves.save(r.save, true); await new Promise((ok) => setTimeout(ok, 2200)); if (battle !== b) return; endFight();
+  const next = await openResult(won, r.save.main.name, r, { title, extra, again: "Lanjut menjelajah" }); if (battle !== b) return; battle = null; if (r.opened.length) toast(`Skill baru: ${r.opened.map((k) => SKILLS[k].name).join(", ")}!`); if (next === "lagi") await explore(h.at); else await home(true);
 }
 /** Kembali ke pulau, tepat di dermaga. */
 async function home(dock = true) {
-  const turn = opening; battle = null; endFight(); $("ready").classList.remove("on"); loading(true); const s = await engine.start(IslandScene, { ...EVENTS, ...(dock ? { start: { x: 0, z: DOCK.z + 1.2, a: Math.PI } } : {}) }, bar); if (turn !== opening || !s) return; scene = s; scene.setView(store.get("kamera")); await show(saves.data); clock(); log.reset(); loading(false);
+  const turn = opening; scene = battle = hunt = null; endFight(); $("ready").classList.remove("on"); $("area").hidden = true; loading(true); const s = await engine.start(IslandScene, { ...EVENTS, ...(dock ? { start: { x: 0, z: DOCK.z + 1.2, a: Math.PI } } : {}) }, bar); if (turn !== opening || !s) return; scene = s; scene.setView(store.get("kamera")); await show(saves.data); clock(); log.reset(); loading(false);
 }
 $("duelClose").onclick = () => $("duel").close();
-$("leave").onclick = (e) => { if (!battle) return; e.preventDefault(); if (battle.b.over) return; toast("Kabur dari pertarungan. Tidak ada yang hilang."); home(); };
-setInterval(() => { if (battle) paintFight(battle.b, engine.input); }, 100);
+$("leave").onclick = (e) => { if (!battle && !scene?.wild) return; e.preventDefault(); if (!battle) return home(); if (battle.b.over || battle.toss) return; toast(hunt ? `Sampai jumpa, ${hunt.w.m.name}!` : "Kabur dari pertarungan. Tidak ada yang hilang."); hunt ? explore(hunt.at) : home(); };
+setInterval(() => { if (battle) { paintFight(battle.b, engine.input); paintHunt(); } }, 100);
 document.addEventListener("visibilitychange", () => { if (battle) battle.paused = document.hidden; });
 
 async function open() {
@@ -111,7 +140,11 @@ function paint() {
 setInterval(() => { if (engine && scene && !document.hidden) log.add(engine.perf.fps); paint(); }, 1000);
 
 $("w3Retry").onclick = open;
-$("mon").onclick = () => { engine.audio.play("tap"); openCard(saves.data, (slot, name) => { const s = saves.data; return change(slot === "main" ? { ...s, main: { ...s.main, name } } : { ...s, forest: { ...s.forest, [slot]: { ...s.forest[slot], name } } }, true); }, undefined, careNow(saves.data.main, serverNow()), (slot, id) => { const n = upgrade(saves.data, slot, id); if (!n) return null; engine.audio.play("gem"); return change(n, true); }); }; $("cardClose").onclick = () => $("card").close();
+function cards(slot) {
+  engine.audio.play("tap"); openCard(saves.data, (k, name) => { const s = saves.data; return change(k === "main" ? { ...s, main: { ...s.main, name } } : { ...s, forest: { ...s.forest, [k]: { ...s.forest[k], name } } }, true); }, slot, careNow(saves.data.main, serverNow()), (k, id) => { const n = upgrade(saves.data, k, id); if (!n) return null; engine.audio.play("gem"); return change(n, true); },
+    { onSupport: (k) => { const n = toggleSupport(saves.data, k); return n && change(n, true); }, onRelease: (k) => { const m = saves.data.forest[k], n = release(saves.data, k); if (!n) return null; toast(`${m.name} kembali ke hutan. Dadah!`); return change(n, true); } });
+}
+$("mon").onclick = () => cards(); $("cardClose").onclick = () => $("card").close();
 setInterval(() => { if (scene?.training) paintTraining(scene.train, engine.input); }, 120);
 setInterval(clock, 10000);
 $("bathStop").onclick = () => tapAct("stop");

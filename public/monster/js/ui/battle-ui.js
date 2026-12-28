@@ -2,6 +2,8 @@
 import { $, el } from "../../../js/ui/dom.js";
 import { FX, LEVELS, SUPPORT_MAX } from "../data/battle.js";
 import { ELEMENTS } from "../data/elements.js";
+import { BUBBLE, CATCH } from "../data/forest.js";
+import { FOODS } from "../data/care.js";
 import { speciesOf } from "../systems/monster.js";
 import { supportsOf } from "../systems/reward.js";
 
@@ -17,10 +19,15 @@ export function paintFight(b, input) {
   $("foeHp").style.width = `${(b.foe.hp / b.foe.max) * 100}%`; $("foeText").textContent = `${b.foe.hp}/${b.foe.max}`; $("foeFx").textContent = effects(b, b.foe); $("meHp").style.width = `${(b.main.hp / b.main.max) * 100}%`; $("meHp").classList.toggle("low", b.main.hp / b.main.max < 0.3); $("meText").textContent = `${b.main.hp}/${b.main.max}`; $("meFx").textContent = effects(b, b.main); $("meEn").style.width = `${(b.main.energy / b.main.st.energy) * 100}%`;
   const label = (id, w, name, low) => { const n = input.root.querySelector(`[data-key="${id}"]`); if (!n) return; n.classList.toggle("wait", w > 0.8 || low); const t = w > 0.8 ? `${Math.ceil(w)} dtk` : name; if (n.lastElementChild.textContent !== t) n.lastElementChild.textContent = t; }; b.main.skills.forEach((s, i) => s.open && label(`s${i}`, b.wait(s.id), s.name, b.main.energy < s.energy)); label("dodge", b.wait("dodge"), "Hindar", false);
 }
-export function endFight() { $("fight").hidden = true; }
+/** Tombol tangkap dan makanan kesukaan. st = { chance 0-1, bubbles, food, given, full, busy }. */
+export function paintCatch(st) {
+  $("catchBox").hidden = !st; if (!st) return; const go = $("catchGo"), p = Math.round(st.chance * 100); go.disabled = st.busy || !st.bubbles || st.full; go.className = p >= 60 ? "good" : p >= 35 ? "mid" : "low"; $("catchText").textContent = st.full ? "Koleksi penuh" : st.bubbles ? `Tangkap ${p}%` : "Gelembung habis"; $("catchLeft").textContent = `${BUBBLE.icon} ${st.bubbles}`;
+  const f = FOODS[st.food], n = st.have; $("catchFood").disabled = st.busy || st.full || !n || st.given >= CATCH.foodMax; $("catchFood").textContent = `${f.icon} Kasih ${f.name} (${n})`;
+}
+export function endFight() { $("fight").hidden = true; $("catchBox").hidden = true; }
 /** r = hasil dari systems/reward.js. Pilihan: "lagi" atau "pulang". */
-export function openResult(won, name, r) {
-  $("resTitle").textContent = won ? "Menang!" : `${name} perlu istirahat`; const row = (t) => el("li", { textContent: t });
-  $("resList").replaceChildren(row(`${name}: +${r.exp} EXP${r.ups ? `, naik ke level ${r.save.main.lv}!` : ""}`), ...r.helpers.map((h) => row(`${h.name}: +${h.exp} EXP${h.ups ? `, naik ke level ${h.lv}!` : ""}`)), ...r.items.map(([i, n]) => row(`${i.icon} ${i.name} ×${n}`)), ...(won ? [] : [row("Tidak ada yang hilang. Coba hindari lingkaran merah.")])); $("result").showModal(); $("result").oncancel = (e) => e.preventDefault();
+export function openResult(won, name, r, { title, again = "Bertarung lagi", extra = [] } = {}) {
+  $("resAgain").textContent = again; $("resTitle").textContent = title ?? (won ? "Menang!" : `${name} perlu istirahat`); const row = (t) => el("li", { textContent: t });
+  $("resList").replaceChildren(...extra.map(row), row(`${name}: +${r.exp} EXP${r.ups ? `, naik ke level ${r.save.main.lv}!` : ""}`), ...r.helpers.map((h) => row(`${h.name}: +${h.exp} EXP${h.ups ? `, naik ke level ${h.lv}!` : ""}`)), ...r.items.map(([i, n]) => row(`${i.icon} ${i.name} ×${n}`)), ...(won ? [] : [row("Tidak ada yang hilang. Coba hindari lingkaran merah.")])); $("result").showModal(); $("result").oncancel = (e) => e.preventDefault();
   return new Promise((ok) => { for (const [id, v] of [["resAgain", "lagi"], ["resHome", "pulang"]]) $(id).onclick = () => { $("result").close(); ok(v); }; });
 }

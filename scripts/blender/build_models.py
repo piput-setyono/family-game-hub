@@ -867,6 +867,71 @@ def monsters():
     creature("monsters/leaf_bunny.glb", {"hips": (0, 0.06, 0.28), "head": (0, -0.08, 0.44), "eyes": (0, -0.33, 0.655), "earL": (0.1, -0.06, 0.8), "earR": (-0.1, -0.06, 0.8), "fl": (0.1, -0.1, 0.22), "fr": (-0.1, -0.1, 0.22), "bl": (0.1, 0.17, 0.22), "br": (-0.1, 0.17, 0.22), "tail": (0, 0.29, 0.32), "tail2": (0, 0.36, 0.34)}, bunny, True)
 
 
+    def turtle(g, attach):
+        g.ball((0, 0.06, 0.24), (0.25, 0.31, 0.13), WHITE, B, 16, 9); g.ball((0, 0.12, 0.34), (0.33, 0.37, 0.27), ACCENT, B, 20, 13); g.torus((0, 0.12, 0.29), 0.335, 0.05, PANTS, B, "Z", 22, 7)
+        g.ball((0, 0.12, 0.585), (0.13, 0.13, 0.045), LEAF, B, 9, 6)
+        for i in range(6): a = 2 * math.pi * i / 6 + 0.52; g.ball((0.215 * math.cos(a), 0.12 + 0.24 * math.sin(a), 0.505), (0.088, 0.092, 0.05), LEAF, B, 8, 5, Matrix.Rotation(a, 3, "Z") @ Matrix.Rotation(rad(42), 3, "Y"))
+        g.tube([(0, -0.16, 0.34), (0, -0.32, 0.46)], [0.12, 0.11], SHIRT, B, 10); g.ball((0, -0.41, 0.6), (0.265, 0.245, 0.235), SHIRT, H, 20, 13); g.ball((0, -0.55, 0.52), (0.17, 0.12, 0.1), WHITE, H, 12, 8)
+        g.tube([(-0.06, -0.668, 0.525), (-0.03, -0.676, 0.508), (0, -0.678, 0.503), (0.03, -0.676, 0.508), (0.06, -0.668, 0.525)], [0.006, 0.009, 0.01, 0.009, 0.006], DARK, H, 5)
+        g.tube([(0, -0.42, 0.8), (0, -0.4, 0.92), (0, -0.3, 1.02), (0, -0.2, 1.0)], [0.075, 0.07, 0.045, 0.006], GLASS, H, 9, 0.5)
+        for s in (1, -1):
+            E = {f"ear{'L' if s > 0 else 'R'}": 1}; g.tube([(s * 0.23, -0.37, 0.66), (s * 0.33, -0.33, 0.75), (s * 0.4, -0.27, 0.83)], [0.06, 0.075, 0.008], GLASS, E, 9, 0.35)
+            for y, n in ((-0.12, "f"), (0.32, "b")): L = {n + ("l" if s > 0 else "r"): 1}; g.tube([(s * 0.19, y, 0.25), (s * 0.23, y, 0.14), (s * 0.235, y, 0.06)], [0.085, 0.085, 0.09], SHIRT, L, 10); g.ball((s * 0.235, y - 0.03, 0.045), (0.095, 0.115, 0.045), SHIRT, L, 10, 6)
+        face(g, (0, -0.615, 0.635), 0.125, 0, 0.056)
+        g.tube([(0, 0.44, 0.24), (0, 0.54, 0.25), (0, 0.63, 0.3)], [0.065, 0.05, 0.01], SHIRT, lambda p: {"tail": 1} if p.y < 0.55 else {"tail2": 1}, 9)
+        k = Geo().torus((0, -0.25, 0.43), 0.13, 0.024, WOOD, None, "Z", 16, 6); k.ball((0, -0.385, 0.4), 0.035, GOLD, None, 9, 6); attach("tanda_pendamping", k, "hips")
+    creature("monsters/aqua_turtle.glb", {"hips": (0, 0.08, 0.26), "head": (0, -0.28, 0.44), "eyes": (0, -0.6, 0.635), "earL": (0.22, -0.37, 0.66), "earR": (-0.22, -0.37, 0.66), "fl": (0.2, -0.12, 0.24), "fr": (-0.2, -0.12, 0.24), "bl": (0.2, 0.32, 0.24), "br": (-0.2, 0.32, 0.24), "tail": (0, 0.42, 0.24), "tail2": (0, 0.55, 0.26)}, turtle)
+
+    def chick(g, attach):
+        g.ball((0, 0.03, 0.34), (0.235, 0.24, 0.225), SHIRT, B, 18, 12); g.ball((0, -0.07, 0.32), (0.175, 0.165, 0.175), WHITE, B, 14, 9); g.ball((0, -0.05, 0.7), (0.265, 0.25, 0.24), SHIRT, H, 20, 13)
+        g.tube([(0, -0.27, 0.665), (0, -0.35, 0.65), (0, -0.41, 0.63)], [0.062, 0.042, 0.006], GOLD, H, 9, 0.75)
+        for x, h, y in ((0, 0.25, -0.05), (0.07, 0.17, 0.0), (-0.07, 0.17, 0.0)): g.tube([(x, y, 0.9), (x * 1.8, y + 0.04, 0.92 + h * 0.5), (x * 1.6, y - 0.02, 0.92 + h)], [0.05, 0.045, 0.005], ACCENT, H, 8, 0.6)
+        for s in (1, -1):
+            E = {f"ear{'L' if s > 0 else 'R'}": 1}; g.tube([(s * 0.22, 0.02, 0.74), (s * 0.34, 0.07, 0.8), (s * 0.42, 0.13, 0.76)], [0.05, 0.055, 0.006], ACCENT, E, 8, 0.45)
+            W = {"f" + ("l" if s > 0 else "r"): 1}; g.ball((s * 0.235, 0.05, 0.35), (0.06, 0.15, 0.13), SHIRT, W, 12, 8); 
+            for i, (y, z) in enumerate(((0.13, 0.33), (0.1, 0.27), (0.04, 0.23))): g.tube([(s * 0.25, y - 0.04, z + 0.03), (s * 0.275, y + 0.05, z - 0.01), (s * 0.27, y + 0.13, z - 0.05)], [0.035, 0.036, 0.005], ACCENT, W, 7, 0.5)
+            L = {"b" + ("l" if s > 0 else "r"): 1}; g.tube([(s * 0.095, 0.02, 0.19), (s * 0.1, 0.0, 0.04)], [0.032, 0.026], GOLD, L, 8)
+            for t in (-0.5, 0, 0.5): g.tube([(s * 0.1, 0.02, 0.03), (s * 0.1 + 0.11 * math.sin(t), -0.11 * math.cos(t), 0.022)], [0.026, 0.018], GOLD, L, 6)
+        face(g, (0, -0.265, 0.745), 0.122, 0, 0.056)
+        for x in (-0.09, 0, 0.09): g.tube([(x * 0.4, 0.23, 0.38), (x * 0.9, 0.34, 0.48), (x * 1.6, 0.42, 0.6 - abs(x))], [0.05, 0.055, 0.006], ACCENT if x else GOLD, lambda p: {"tail": 1} if p.y < 0.35 else {"tail2": 1}, 8, 0.5)
+        k = Geo().torus((0, -0.02, 0.515), 0.16, 0.022, WOOD, None, "Z", 16, 6); k.ball((0, -0.185, 0.495), 0.035, GOLD, None, 9, 6); attach("tanda_pendamping", k, "hips")
+    creature("monsters/volt_chick.glb", {"hips": (0, 0.03, 0.3), "head": (0, -0.02, 0.52), "eyes": (0, -0.25, 0.745), "earL": (0.21, 0.02, 0.74), "earR": (-0.21, 0.02, 0.74), "fl": (0.21, 0.02, 0.43), "fr": (-0.21, 0.02, 0.43), "bl": (0.095, 0.02, 0.2), "br": (-0.095, 0.02, 0.2), "tail": (0, 0.22, 0.38), "tail2": (0, 0.34, 0.48)}, chick, True)
+
+
+def forest():
+    """Hutan Hijau: gapura, perahu, pohon raksasa, batang tumbang, kristal, teratai. Muka menghadap -Y."""
+    reset()
+    g = Geo()
+    for s in (1, -1): g.tube([(s * 2.0, 0, -0.3), (s * 1.95, 0, 1.4), (s * 1.6, 0, 2.7), (s * 0.7, 0, 3.4)], [0.3, 0.22, 0.2, 0.17], WOOD, None, 9)
+    g.tube([(-0.8, 0, 3.36), (0, 0, 3.52), (0.8, 0, 3.36)], [0.17, 0.18, 0.17], WOOD, None, 9)
+    for i in range(11): a = math.pi * (i + 0.5) / 11; g.ball((2.0 * math.cos(a), 0.03, 1.6 + 1.95 * math.sin(a)), (0.36, 0.3, 0.3), LEAF if i % 2 else LEAF2, None, 9, 6)
+    for i in range(6): a = math.pi * (i + 0.8) / 6.6; g.ball((1.95 * math.cos(a), -0.3, 1.6 + 1.9 * math.sin(a)), 0.1, (PINK, GOLD, WHITE)[i % 3], None, 7, 5)
+    g.object("gapura")
+    g = Geo(); rows = []
+    for y, w, z in ((-1.7, 0.02, 0.62), (-1.35, 0.42, 0.5), (-0.6, 0.72, 0.42), (0.3, 0.76, 0.42), (1.2, 0.6, 0.48)): rows.append([Vector((w * math.sin(t), y, z - 0.5 * max(0.0, math.cos(t)) * min(1, w * 2))) for t in [(-90 + 22.5 * i) * math.pi / 180 for i in range(9)]])
+    for q in (0, 1): g.grid([[Vector((p.x * (1 - 0.12 * q), p.y, p.z + 0.06 * q)) for p in r] for r in (rows if not q else rows[::-1])], SHIRT if not q else WOOD, None)
+    for y in (-0.4, 0.55): g.box((0, y, 0.36), (1.25, 0.3, 0.07), WOOD, None, 0.02)
+    g.tube([(0, -0.1, 0.1), (0, -0.1, 2.5)], [0.06, 0.045], WOOD, None, 7); g.grid([[Vector((0.02 + 0.03 * j, -0.04 + 0.95 * j / 4 * (1 - i / 5), 0.75 + 1.65 * i / 5)) for j in range(5)] for i in range(6)], WHITE, None); g.grid([[Vector((-0.02 + 0.03 * j, -0.04 + 0.95 * j / 4 * (1 - i / 5), 0.75 + 1.65 * i / 5)) for j in range(5)] for i in range(5, -1, -1)], WHITE, None)
+    g.object("perahu")
+    g = Geo().tube([(0, 0, -0.3), (0, 0, 0.6), (0.1, 0, 2.2), (0, 0, 4.2)], [1.25, 0.85, 0.66, 0.55], WOOD, None, 12)
+    for i in range(6): a = i * 1.05; d = Vector((math.cos(a), math.sin(a), 0)); g.tube([d * 0.55 + Vector((0, 0, 0.8)), d * 1.2 + Vector((0, 0, 0.25)), d * 1.9 + Vector((0, 0, -0.15))], [0.32, 0.24, 0.08], WOOD, None, 7)
+    g.ball((0, 0, 5.2), (2.5, 2.5, 1.55), LEAF, None, 14, 9)
+    for i in range(6): a = i * 1.05 + 0.4; g.ball((1.9 * math.cos(a), 1.9 * math.sin(a), 4.6 + 0.35 * (i % 2)), (1.25, 1.25, 0.95), LEAF2 if i % 2 else LEAF, None, 10, 7)
+    g.ball((0.2, 0.1, 6.4), (1.4, 1.4, 0.95), LEAF2, None, 11, 7); g.ball((0, -0.78, 1.05), (0.42, 0.14, 0.55), DARK, None, 12, 8); g.torus((0, -0.82, 1.05), 0.46, 0.08, GOLD, None, "Y", 16, 6)
+    g.object("raksasa", 60)
+    g = Geo().tube([(-1.5, 0, 0.34), (1.5, 0, 0.34)], [0.38, 0.34], WOOD, None, 11).tube([(-1.52, 0, 0.34), (-1.49, 0, 0.34)], [0.3, 0.3], WHITE, None, 11).tube([(0.5, 0, 0.55), (0.7, -0.1, 1.05)], [0.13, 0.08], WOOD, None, 7)
+    for x, y in ((-0.7, -0.1), (0.05, 0.12), (1.0, -0.05)): g.ball((x, y, 0.66), (0.34, 0.24, 0.09), LEAF2, None, 9, 5)
+    for x in (-0.25, -0.05): g.tube([(x, -0.32, 0.4), (x, -0.4, 0.6)], [0.03, 0.03], WHITE, None, 6).ball((x, -0.41, 0.62), (0.11, 0.11, 0.07), PINK, None, 9, 5)
+    g.object("batang")
+    g = Geo().ball((0, 0, 0.05), (0.75, 0.65, 0.28), STONE, None, 8, 5)
+    for x, y, h, t, c in ((0, 0, 1.35, 0, GOLD), (0.32, 0.08, 0.95, 22, ACCENT), (-0.3, -0.05, 1.0, -20, ACCENT), (0.08, -0.3, 0.7, 6, GOLD)): d = Vector((math.sin(rad(t)), 0, math.cos(rad(t)))); o = Vector((x, y, 0.1)); g.tube([o, o + d * h * 0.72, o + d * h], [0.15, 0.17, 0.01], c, None, 6)
+    g.object("kristal", 20)
+    g = Geo().tube([(0, 0, 0), (0, 0, 0.03)], [0.5, 0.52], LEAF, None, 14)
+    for i in range(6): a = i * 1.047; g.ball((0.1 * math.cos(a), 0.1 * math.sin(a), 0.1), (0.13, 0.06, 0.05), PINK, None, 7, 5, Matrix.Rotation(a, 3, "Z") @ Matrix.Rotation(rad(-35), 3, "Y"))
+    g.ball((0, 0, 0.1), 0.06, GOLD, None, 7, 5); g.object("teratai")
+    export("environment/hutan.glb")
+
+
 # Tanpa argumen: semua model. Dengan nama, misalnya `build_models.py isle`: hanya model itu.
-for make in (character, moto, plane, environment, racing, kart, props, traffic, stadium, toys, stunt, sports, isle, monsters):
+for make in (character, moto, plane, environment, racing, kart, props, traffic, stadium, toys, stunt, sports, isle, monsters, forest):
     if not sys.argv[1:] or make.__name__ in sys.argv[1:]: make()

@@ -1,21 +1,26 @@
 // Pertarungan waktu nyata (murni): satu Hewan Utama, paling banyak dua pendamping otomatis, dan satu monster liar.
 // Waktu dalam detik; posisi x, z di arena bundar. step() mengembalikan kejadian untuk digambar dan disuarakan.
-import { ARENA, DODGE, FX, FX_MAX, FOE_HP, HEAL_AT, HP_SCALE, LUNGE, REACH, SUPPORT_EVERY, SUPPORT_MAX, WILD, WILD_ATTACK, WILD_REST } from "../data/battle.js";
+import { ARENA, DODGE, FX, FX_MAX, FOE_HP, HEAL_AT, HP_SCALE, LUNGE, REACH, SUPPORT_EVERY, SUPPORT_MAX, WILD, WILD_ATTACK, WILD_ELEMENT, WILD_MID, WILD_REST } from "../data/battle.js";
+import { TIRED } from "../data/forest.js";
 import { ENERGY_REGEN, STAT_GROWTH } from "../data/balance.js";
 import { damage, elementFactor, skillsOf, speciesOf, statsOf } from "./monster.js";
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-function unit(m, side, x, z, hp = 1) { const st = statsOf(m), max = Math.round(st.hp * (side === "foe" ? FOE_HP * hp : HP_SCALE)); return { m, side, st, skills: skillsOf(m), elements: speciesOf(m).elements, max, hp: max, energy: st.energy, x, z, a: side === "foe" ? Math.PI : 0, v: 0, ready: {}, fx: {}, cast: null, dash: 0, safe: 0, slide: null }; }
+/** Lawan liar: HP dan pertahanannya didekatkan ke rata-rata, supaya spesies penjaga tidak membuat pertarungan setara mustahil dimenangkan. */
+const wildStats = (m) => { const st = statsOf(m), b = speciesOf(m).base, near = (v, mid) => (v + 2 * mid) / (3 * v); return { ...st, hp: st.hp * near(b.hp, WILD_MID.hp), defense: Math.round(st.defense * near(b.defense, WILD_MID.defense)) }; };
+function unit(m, side, x, z, hp = 1) { const st = side === "foe" ? wildStats(m) : statsOf(m), max = Math.round(st.hp * (side === "foe" ? FOE_HP * hp : HP_SCALE)); return { m, side, st, skills: skillsOf(m), elements: speciesOf(m).elements, max, hp: max, energy: st.energy, x, z, a: side === "foe" ? Math.PI : 0, v: 0, ready: {}, fx: {}, cast: null, dash: 0, safe: 0, slide: null }; }
 export class Battle {
-  constructor({ main, supports = [], foe, hard = { hp: 1, attack: 1 }, rnd = Math.random }) {
-    this.rnd = rnd; this.t = 0; this.over = null; this.main = unit(main, "main", 0, -4); this.foe = unit(foe, "foe", 0, 4, hard.hp); this.foe.st = { ...this.foe.st, attack: Math.round(WILD_ATTACK * hard.attack * (1 + STAT_GROWTH * (foe.lv - 1))) };
+  constructor({ main, supports = [], foe, hard = { hp: 1, attack: 1 }, gentle = false, rnd = Math.random }) {
+    this.rnd = rnd; this.gentle = gentle; this.t = 0; this.over = null; this.main = unit(main, "main", 0, -4); this.foe = unit(foe, "foe", 0, 4, hard.hp); this.foe.st = { ...this.foe.st, attack: Math.round(WILD_ATTACK * hard.attack * (1 + STAT_GROWTH * (foe.lv - 1))) };
     this.supports = supports.slice(0, SUPPORT_MAX).map((m, i) => Object.assign(unit(m, "support", i ? 1.8 : -1.8, -5), { think: 1 + i * 0.25 })); this.rest = 1.8; this.move = null; this.dealt = 0; this.taken = 0;
   }
   has(u, k) { return (u.fx[k]?.until ?? 0) > this.t; }
   effects(u) { return Object.keys(u.fx).filter((k) => this.has(u, k)); }
   /** Paling banyak dua efek sekaligus; efek ketiga mengganti yang paling cepat habis. */
   effect(u, [k, power], from) { const now = this.effects(u); if (!now.includes(k) && now.length >= FX_MAX) delete u.fx[now.sort((a, b) => u.fx[a].until - u.fx[b].until)[0]]; u.fx[k] = { until: this.t + FX[k].time, power, tick: this.t + 1, attack: from.st.attack }; }
-  hurt(u, n, ev, extra = {}) { const k = this.has(u, "shield") ? 1 - u.fx.shield.power : 1, d = Math.max(1, Math.round(n * k)); u.hp = Math.max(0, u.hp - d); if (u.side === "foe") this.dealt += d; else this.taken += d; ev.push({ type: "hit", on: u, n: d, blocked: k < 1, ...extra }); if (!u.hp && !this.over) { this.over = u.side === "foe" ? "menang" : "kalah"; ev.push({ type: "over", result: this.over }); } }
+  hurt(u, n, ev, extra = {}) { const k = this.has(u, "shield") ? 1 - u.fx.shield.power : 1, d = Math.min(Math.max(1, Math.round(n * k)), this.gentle && extra.quiet && u.side === "foe" ? u.hp - 1 : Infinity); if (d < 1) return; u.hp = Math.max(0, u.hp - d); if (u.side === "foe") this.dealt += d; else this.taken += d; ev.push({ type: "hit", on: u, n: d, blocked: k < 1, ...extra }); if (!u.hp && !this.over) { this.over = u.side === "foe" ? "menang" : "kalah"; ev.push({ type: "over", result: this.over }); } if (this.gentle && !this.tired && u.side === "foe" && u.hp && u.hp / u.max <= TIRED) { this.tired = true; this.soothe(3); ev.push({ type: "tired" }); } }
+  /** Lawan menjadi tenang sebentar: karena lelah, atau karena diberi makanan kesukaan. */
+  soothe(time = 2.5) { this.move = null; this.rest = Math.max(this.rest, this.t + time); }
   heal(u, n, ev) { const d = Math.min(u.max - u.hp, Math.round(n)); if (d > 0) { u.hp += d; ev.push({ type: "heal", on: u, n: d }); } }
 
   // ---- Perintah pemain ----
@@ -53,7 +58,7 @@ export class Battle {
   wild(dt, ev) {
     const f = this.foe, m = this.main, d = dist(f, m), face = Math.atan2(m.x - f.x, m.z - f.z);
     if (this.move) { const w = this.move; f.v = 0; if (this.t < w.at) { if (w.kind === "bite" && this.t > w.at - 0.28) { const k = Math.min(1, dt / Math.max(dt, w.at - this.t)), gap = Math.hypot(w.x - f.x, w.z - f.z); if (gap > 0.9) { f.x += (w.x - f.x) * k * (1 - 0.9 / gap); f.z += (w.z - f.z) * k * (1 - 0.9 / gap); } } return; }
-      const inside = Math.hypot(m.x - w.x, m.z - w.z) <= w.radius; if (inside && m.safe <= 0) this.hurt(m, damage(w.power, f.st.attack, m.st.defense, elementFactor(f.elements[0], m.elements)), ev, { by: f }); else ev.push({ type: "dodged", by: f, near: Math.hypot(m.x - w.x, m.z - w.z) < w.radius + 1.6 }); ev.push({ type: "slam", x: w.x, z: w.z, radius: w.radius }); this.move = null; this.rest = this.t + WILD_REST[0] + this.rnd() * (WILD_REST[1] - WILD_REST[0]); return; }
+      const inside = Math.hypot(m.x - w.x, m.z - w.z) <= w.radius; if (inside && m.safe <= 0) this.hurt(m, damage(w.power, f.st.attack, m.st.defense, elementFactor(f.elements[0], m.elements) ** WILD_ELEMENT), ev, { by: f }); else ev.push({ type: "dodged", by: f, near: Math.hypot(m.x - w.x, m.z - w.z) < w.radius + 1.6 }); ev.push({ type: "slam", x: w.x, z: w.z, radius: w.radius }); this.move = null; this.rest = this.t + WILD_REST[0] + this.rnd() * (WILD_REST[1] - WILD_REST[0]) + (this.tired ? 1.2 : 0); return; }
     f.a = wrap(f.a + wrap(face - f.a) * (1 - Math.exp(-7 * dt))); const slow = this.has(f, "slow") ? 0.55 : 1;
     if (this.t >= this.rest && d < 5.2) { const kind = d > 3.2 || this.rnd() < 0.32 ? "pound" : "bite", w = WILD[kind]; this.move = { kind, ...w, x: m.x, z: m.z, from: this.t, at: this.t + w.windup / slow ** 0.5 }; ev.push({ type: "windup", move: this.move }); return; }
     if (d > 1.9) this.walk(f, Math.sin(face) * this.speed(f) * slow, Math.cos(face) * this.speed(f) * slow, dt); else f.v = 0;
@@ -64,6 +69,7 @@ export class Battle {
     if (this.t < u.think) return; u.think = this.t + SUPPORT_EVERY; const s = this.decide(u); if (s && this.use(s.id, u)) ev.push({ type: "help", by: u, s });
   }
   decide(u) {
-    const can = u.skills.filter((s) => !this.why(s.id, u)), of = (kind) => can.find((s) => s.kind === kind), m = this.main; if (m.hp / m.max < HEAL_AT && of("heal")) return of("heal"); if (this.move && of("guard") && !this.has(m, "shield")) return of("guard"); if (of("buff") && !this.has(m, "boost") && u.energy >= 70) return of("buff"); return of("hit") ?? of("area") ?? null;
+    const can = u.skills.filter((s) => !this.why(s.id, u) && !(this.tired && (s.kind === "hit" || s.kind === "area"))), // lawan yang lelah tidak diserang lagi, supaya bisa ditangkap
+      of = (kind) => can.find((s) => s.kind === kind), m = this.main; if (m.hp / m.max < HEAL_AT && of("heal")) return of("heal"); if (this.move && of("guard") && !this.has(m, "shield")) return of("guard"); if (of("buff") && !this.has(m, "boost") && u.energy >= 70) return of("buff"); return of("hit") ?? of("area") ?? null;
   }
 }

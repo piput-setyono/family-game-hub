@@ -8,6 +8,9 @@ import { SHARD } from "../data/battle.js";
 import { upgradeCost } from "../systems/reward.js";
 import { MAIN_IDS, SPECIES } from "../data/species.js";
 import { expNeed, maxLevel, skillsOf, speciesOf, stageName, statsOf } from "../systems/monster.js";
+import { supportsOf } from "../systems/reward.js";
+import { SLOTS } from "../data/balance.js";
+import { SUPPORT_MAX } from "../data/battle.js";
 import { summary } from "../systems/save.js";
 
 /** Memilih Hewan Utama, gender, dan nama. onGender dipanggil untuk pratinjau 3D. */
@@ -23,9 +26,14 @@ export function paintChip(m) { const need = expNeed(m), top = m.lv >= maxLevel(m
 export function paintNeeds(c) { $("needs").replaceChildren(...Object.entries(NEEDS).map(([k, n]) => el("span", { class: c[k] < 40 ? "low" : "", "aria-label": `${n.name} ${Math.round(c[k])} dari 100` }, el("i", { textContent: n.icon }), el("u", {}, el("u", { style: `height:${c[k]}%;background:${c[k] < 40 ? "#ff6f5e" : c[k] < 65 ? "#ffd23f" : "#3ecf7a"}` }))))); }
 /** Tombol aktivitas di area yang sedang didekati. busy = aktivitas yang berjalan. */
 export function paintArea(a, save, busy, on) {
-  $("area").hidden = !a || busy === "play" || busy === "bath"; if (!a) return; $("areaIcon").textContent = a.icon; $("areaName").textContent = a.name; $("areaNote").textContent = busy === "rest" ? "Ssst, sedang tidur…" : a.note;
+  $("area").hidden = !a || busy === "play" || busy === "bath"; if (!a) return; if (a.wild) return paintWild(a.wild, save, on); $("areaIcon").textContent = a.icon; $("areaName").textContent = a.name; $("areaNote").textContent = busy === "rest" ? "Ssst, sedang tidur…" : a.note;
   const b = (t, act, data, off) => el("button", { type: "button", class: "btn go sm", "data-act": act, ...(data ? { "data-food": data.food } : {}), textContent: t, disabled: off, onclick: () => on(act, data) }), stop = () => [el("button", { type: "button", class: "btn plain sm", "data-act": "stop", textContent: "Selesai", onclick: () => on("stop") })];
-  $("areaActs").replaceChildren(...(!save ? [] : a.id === "makan" ? Object.entries(FOODS).map(([k, f]) => b(`${f.icon} ${save.inv[k] ?? 0}${isFavorite(save.main, k) ? " ♥" : ""}`, "feed", { food: k }, !!busy || !save.inv[k])) : a.id === "rumah" ? (busy === "rest" ? stop() : [b("Tidurkan", "rest", null, !!busy)]) : a.id === "hias" ? [b("Mandikan", "bath", null, !!busy)] : a.id === "dermaga" ? [b("Bertarung", "sail", null, !!busy)] : a.id === "bermain" ? [b("Lempar bola", "play", null, !!busy)] : []));
+  $("areaActs").replaceChildren(...(!save ? [] : a.id === "makan" ? Object.entries(FOODS).map(([k, f]) => b(`${f.icon} ${save.inv[k] ?? 0}${isFavorite(save.main, k) ? " ♥" : ""}`, "feed", { food: k }, !!busy || !save.inv[k])) : a.id === "rumah" ? (busy === "rest" ? stop() : [b("Tidurkan", "rest", null, !!busy)]) : a.id === "hias" ? [b("Mandikan", "bath", null, !!busy)] : a.id === "dermaga" ? [b("Ke Hutan Hijau", "forest", null, !!busy), b("Bertarung", "sail", null, !!busy)] : a.id === "perahu" ? [b("Pulang", "home")] : a.id === "panggung" ? [b(`Lihat koleksi ${Object.keys(save.forest).length}/${SLOTS}`, "cards")] : a.id === "bermain" ? [b("Lempar bola", "play", null, !!busy)] : []));
+}
+/** Monster liar yang sedang didekati. */
+function paintWild(w, save, on) {
+  const s = speciesOf(w.m), full = Object.keys(save.forest).length >= SLOTS; $("areaIcon").textContent = s.icon; $("areaName").textContent = `${w.m.name}${w.freed >= 0 ? "" : " liar"}, Lv ${w.m.lv}`; $("areaNote").textContent = full ? "Koleksimu penuh. Kamu bisa bertarung, tetapi belum bisa menangkap." : `${w.freed >= 0 ? "Kalian pernah berteman! " : ""}${RARITIES[s.rarity]}, ${s.elements.map((e) => `${ELEMENTS[e].icon} ${ELEMENTS[e].name}`).join(" ")}. Suka ${FOODS[s.favorite].icon} ${FOODS[s.favorite].name}.`;
+  $("areaActs").replaceChildren(el("button", { type: "button", class: "btn go sm", "data-act": "meet", textContent: full ? "Bertarung" : "Ajak berteman", onclick: () => on("meet", w) }));
 }
 const STATUS = { hp: ["📱", "Tersimpan di HP ini saja"], kirim: ["⏳", "Mengirim ke akun…"], aman: ["✅", "Tersimpan di akun"], offline: ["📴", "Tersimpan di HP, dikirim saat ada sinyal"], aturan: ["⚠️", "Tersimpan di HP. Aturan database terbaru belum dipasang."] };
 export function paintStatus(status, account) { const [icon, text] = STATUS[status]; $("saveIcon").textContent = icon; $("saveIcon").setAttribute("aria-label", text); $("saveText").textContent = `${icon} ${text}${account ? ` ${account.name} ★` : ""}`; $("saveCard").hidden = !!account; }
@@ -34,17 +42,23 @@ export function paintStatus(status, account) { const [icon, text] = STATUS[statu
 export function paintBath(on, r) { $("bathBox").hidden = !on; if (!on) return; const rinse = r?.phase === "bilas"; $("bathBar").style.width = `${(r?.part ?? 0) * 100}%`; $("bathText").textContent = rinse ? "🚿 Bilas busanya sampai hilang" : "🧽 Gosok sampai berbusa semua"; $("sponge").textContent = rinse ? "🚿" : "🧽"; }
 let shown = "main";
 /** Kartu monster: semua milik pemain, dengan statistik dan skill. onRename(slot, nama). */
-export function openCard(save, onRename, slot = shown, needs = null, onUpgrade = null) {
+export function openCard(save, onRename, slot = shown, needs = null, onUpgrade = null, acts = {}) {
   const all = { main: save.main, ...save.forest }; shown = all[slot] ? slot : "main"; const m = all[shown], s = speciesOf(m), st = statsOf(m), top = m.lv >= maxLevel(m), row = (k, v) => el("div", {}, el("small", { textContent: k }), el("b", { textContent: v }));
-  $("cardTabs").replaceChildren(...Object.entries(all).map(([k, x]) => el("button", { type: "button", "data-slot": k, "aria-pressed": String(k === shown), textContent: `${speciesOf(x).icon} ${x.name}`, onclick: () => openCard(save, onRename, k, needs, onUpgrade) })));
+  $("cardCount").textContent = `Koleksi ${Object.keys(save.forest).length}/${SLOTS}`;
+  $("cardTabs").replaceChildren(...Object.entries(all).map(([k, x]) => el("button", { type: "button", "data-slot": k, "aria-pressed": String(k === shown), textContent: `${speciesOf(x).icon} ${x.name}${x.st === "support" ? " 🤝" : ""}`, onclick: () => openCard(save, onRename, k, needs, onUpgrade, acts) })));
   $("cardBody").replaceChildren(el("div", { class: "monhead" }, el("i", { textContent: s.icon }), el("div", {}, el("h2", { textContent: m.name }), el("small", { textContent: `${stageName(m)}, ${s.elements.map((e) => `${ELEMENTS[e].icon} ${ELEMENTS[e].name}`).join(" dan ")}` }))),
     top ? bar("Level", m.lv, maxLevel(m), "exp") : bar(`Level ${m.lv}, EXP`, m.exp, expNeed(m), "exp"),
     el("div", { class: "facts" }, row("Peran", ROLES[s.role]), row("Kelangkaan", RARITIES[s.rarity]), row("Sifat", PERSONALITIES[m.per]), ...(m.g ? [row("Gender", m.g === "f" ? "Betina" : "Jantan")] : [])),
     ...(shown === "main" && needs ? [el("div", { class: "carebox" }, ...Object.entries(NEEDS).map(([k, n]) => bar(`${n.icon} ${n.name}`, Math.round(needs[k]), 100, "exp")), bar("❤️ Bond", Math.floor(m.bond), 100, "bond"), el("small", { textContent: `Kesehatan ${healthOf(needs)}. Bonus EXP latihan ${Math.round((expBonus(needs) - 1) * 100)}%.` }))] : []),
     el("div", { class: "facts stats" }, row("HP", st.hp), row("Serang", st.attack), row("Tahan", st.defense), row("Cepat", st.speed), row("Energi", st.energy)),
-    el("ul", { class: "skills" }, ...skillsOf(m).map((k) => el("li", { class: k.open ? "" : "shut" }, el("i", { textContent: k.open ? k.icon : "🔒" }), el("b", { textContent: k.name }), el("small", { textContent: k.open ? `Tingkat ${k.tier}, energi ${k.energy}, tunggu ${String(k.cd).replace(".", ",")} dtk` : `Terbuka di level ${k.level}` }), upgradeCost(m, k.id) !== null && onUpgrade ? el("button", { type: "button", class: "btn alt sm", "data-up": k.id, disabled: (save.inv[SHARD.id] ?? 0) < upgradeCost(m, k.id), textContent: `Naikkan ${SHARD.icon}${upgradeCost(m, k.id)}`, onclick: () => { const next = onUpgrade(shown, k.id); if (next) openCard(next, onRename, shown, needs, onUpgrade); } }) : null))), el("small", { class: "shards", textContent: `${SHARD.icon} ${save.inv[SHARD.id] ?? 0} ${SHARD.name}, didapat dari menang bertarung.` }));
-  $("nameEdit").value = m.name; $("nameNote").textContent = ""; $("nameForm").onsubmit = (e) => { e.preventDefault(); const name = cleanName($("nameEdit").value, 14); if (!name) { $("nameNote").textContent = "Coba nama lain, 2-14 huruf."; return; } if (name !== m.name) openCard(onRename(shown, name), onRename, shown, needs, onUpgrade); $("nameEdit").blur(); };
+    el("ul", { class: "skills" }, ...skillsOf(m).map((k) => el("li", { class: k.open ? "" : "shut" }, el("i", { textContent: k.open ? k.icon : "🔒" }), el("b", { textContent: k.name }), el("small", { textContent: k.open ? `Tingkat ${k.tier}, energi ${k.energy}, tunggu ${String(k.cd).replace(".", ",")} dtk` : `Terbuka di level ${k.level}` }), upgradeCost(m, k.id) !== null && onUpgrade ? el("button", { type: "button", class: "btn alt sm", "data-up": k.id, disabled: (save.inv[SHARD.id] ?? 0) < upgradeCost(m, k.id), textContent: `Naikkan ${SHARD.icon}${upgradeCost(m, k.id)}`, onclick: () => { const next = onUpgrade(shown, k.id); if (next) openCard(next, onRename, shown, needs, onUpgrade, acts); } }) : null))), el("small", { class: "shards", textContent: `${SHARD.icon} ${save.inv[SHARD.id] ?? 0} ${SHARD.name}, didapat dari menang bertarung.` }));
+  const free = m.st === "owned", support = m.st === "support"; $("palActs").hidden = shown === "main"; if (shown !== "main") {
+    $("palSupport").textContent = support ? "Berhenti mendampingi" : "Jadikan pendamping"; $("palSupport").disabled = !support && (!free || supportsOf(save).length >= SUPPORT_MAX); $("palRelease").disabled = !free; $("palNote").textContent = support ? "Sedang mendampingi. Hentikan dulu bila ingin melepasnya." : free ? (supportsOf(save).length >= SUPPORT_MAX ? "Pendamping sudah dua." : "") : "Sedang di sarang.";
+    const again = (next) => next && openCard(next, onRename, shown, needs, onUpgrade, acts), slot = shown; $("palSupport").onclick = () => again(acts.onSupport?.(slot)); $("palRelease").onclick = async () => { if (await askRelease(m)) again(acts.onRelease?.(slot)); };
+  }
+  $("nameEdit").value = m.name; $("nameNote").textContent = ""; $("nameForm").onsubmit = (e) => { e.preventDefault(); const name = cleanName($("nameEdit").value, 14); if (!name) { $("nameNote").textContent = "Coba nama lain, 2-14 huruf."; return; } if (name !== m.name) openCard(onRename(shown, name), onRename, shown, needs, onUpgrade, acts); $("nameEdit").blur(); };
   if (!$("card").open) $("card").showModal();
+  $("cardTabs").querySelector("[aria-pressed=true]").scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 /** Batang HP boneka, energi, dan waktu tunggu tombol. */
 export function paintTraining(t, input) {
@@ -53,6 +67,11 @@ export function paintTraining(t, input) {
 }
 const pool = []; let turn = 0;
 export function pop(at, text, cls = "") { if (!at) return; const n = (pool[turn] ??= $("world3d").appendChild(el("b", { class: "pop" }))); turn = (turn + 1) % 8; n.className = "pop"; n.textContent = text; n.style.left = `${at.x}px`; n.style.top = `${at.y}px`; void n.offsetWidth; n.className = `pop on ${cls}`; }
+/** Konfirmasi wajib sebelum melepas monster ke hutan. */
+export function askRelease(m) {
+  const s = speciesOf(m); $("askTitle").textContent = `Lepas ${m.name} ke hutan?`; $("askText").textContent = `${s.name}, level ${m.lv}, ${RARITIES[s.rarity].toLowerCase()}. Skill: ${skillsOf(m).filter((k) => k.open).map((k) => `${k.name} tingkat ${k.tier}`).join(", ")}. Status: tidak sedang bertugas. ${m.name} tidak lagi menjadi milikmu, dan belum tentu bertemu lagi.`;
+  $("askA").textContent = "Tidak, tetap bersamaku"; $("askB").textContent = "Ya, lepas"; $("ask").showModal(); return new Promise((ok) => { const end = (v) => { $("ask").close(); ok(v); }; $("askA").onclick = () => end(false); $("askB").onclick = () => end(true); $("ask").oncancel = (e) => { e.preventDefault(); end(false); }; });
+}
 /** Pertanyaan saat ada dua simpanan, atau progres tamu yang belum masuk akun. Hasil "a" atau "b". */
 export function askSave(kind, a, b) {
   const two = kind === "beda"; $("askTitle").textContent = two ? "Ada dua progres" : `Bawa progres tamu ke akun ${b.name}?`; $("askText").textContent = two ? "Akun ini juga dimainkan di perangkat lain. Pilih yang mau diteruskan; yang lain akan ditimpa." : `Di HP ini ada ${summary(a)}.`;
