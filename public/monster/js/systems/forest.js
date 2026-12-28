@@ -37,4 +37,4 @@ export function keep(save, w, now, rnd = Math.random) {
   return { slot, save: { ...gone, forest: Object.fromEntries(Object.entries({ ...save.forest, [slot]: m }).sort(([a], [b]) => a.slice(1) - b.slice(1))), freed: save.freed.filter((_, i) => i !== w.freed), prog: { ...gone.prog, got: save.prog.got + 1 } } };
 }
 /** Hanya monster yang tidak sedang bertugas yang boleh dilepas. null = ditolak. */
-export function release(save, slot) { const m = save.forest[slot]; if (m?.st !== "owned") return null; const forest = { ...save.forest }; delete forest[slot]; return { ...save, forest, freed: SPECIES[m.sp].bred ? save.freed : [{ sp: m.sp, name: m.name, lv: m.lv }, ...save.freed].slice(0, FREED_MAX) }; }
+export function release(save, slot) { const m = save.forest[slot]; if (m?.st !== "owned") return null; const forest = { ...save.forest }; delete forest[slot]; return { ...save, forest, freed: SPECIES[m.sp].bred || m.b ? save.freed : [{ sp: m.sp, name: m.name, lv: m.lv }, ...save.freed].slice(0, FREED_MAX) }; }

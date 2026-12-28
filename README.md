@@ -72,7 +72,7 @@ Game berlanjut tentang memelihara dan menangkap monster, di `public/monster/`. H
 | 3. Private Island: makan, bermain, tidur, mandi, elus, buah, bond | Selesai |
 | 4. Battle: melawan monster liar bersama dua pendamping otomatis, hindaran, hadiah, tingkat skill | Selesai |
 | 5. Hutan Hijau: Leaf Bunny, Aqua Turtle, dan Volt Chick liar, menangkap, koleksi 10 slot, melepas | Selesai |
-| 6. Breeding: tiga resep, telur 3 menit menurut jam server, Moss Shell, Leaf Bunny Volt, Storm Shell | Selesai |
+| 6. Breeding: tiga resep dan induk sejenis, anak level 1 dengan status di atas kedua induk, telur 3 menit menurut jam server, Moss Shell, Leaf Bunny Volt, Storm Shell | Selesai |
 | 7-9. Spesies utama dan evolusi, multiplayer, rilis | Belum |
 
 Progres ditulis ke HP lebih dulu, lalu ke `saves/{pid}/monster` bila pemain memakai Kartu Petualang. Dua perangkat yang bentrok tidak saling menimpa: pemain memilih progres yang diteruskan.
