@@ -17,6 +17,10 @@ import { BUBBLE, HABITATS, START as WOODS, WILD_HARD } from "./data/forest.js";
 import { SPECIES } from "./data/species.js";
 import { addItem, catchChance, freeSlot, itemOf, keep, lootNow, release, takeLoot, wildGone, wildNow } from "./systems/forest.js";
 import { DOCK } from "./data/island.js";
+import { eggLeft, eggOf, hatch, lay, mendEgg, whyNot } from "./systems/breed.js";
+import { BREED_TIME, HATCH_TAPS } from "./data/breed.js";
+import { clockNow, serverTime } from "./net/clock.js";
+import { openBorn, openBreed } from "./ui/breed-ui.js";
 import { reward, supportsOf, toggleSupport, upgrade, wildFoe } from "./systems/reward.js";
 import { endFight, openDuel, openResult, paintCatch, paintFight, startFight } from "./ui/battle-ui.js";
 import { addExp, newMonster } from "./systems/monster.js";
@@ -46,8 +50,8 @@ function gain(raw) {
 }
 // ---- Perawatan -----------------------------------------------------------------
 let busy = null;
-const area = () => { if (scene && !scene.training) paintArea(scene.area, saves?.data, busy, tapAct); };
-function tapAct(act, data) { engine.audio.play("tap"); if (act === "stop") return scene.care.stop(); if (act === "sail") return duel(); if (act === "forest") return explore(); if (act === "home") return home(); if (act === "cards") return cards(Object.keys(saves.data.forest)[0]); if (act === "meet") return meet(data); if (act === "feed" && !saves.data.inv[data.food]) return; scene.care.start(act, data ?? {}); }
+const area = () => { if (scene?.atNest) { $("area").hidden = true; return; } if (scene && !scene.training) paintArea(scene.area, saves?.data, busy, tapAct, clockNow()); };
+function tapAct(act, data) { engine.audio.play("tap"); if (act === "stop") return scene.care.stop(); if (act === "sail") return duel(); if (act === "forest") return explore(); if (act === "home") return home(); if (act === "breed") return breed(); if (act === "hatch") return crack(); if (act === "cards") return cards(Object.entries(saves.data.forest).find(([, m]) => m.st !== "egg")?.[0]); if (act === "meet") return meet(data); if (act === "feed" && !saves.data.inv[data.food]) return; scene.care.start(act, data ?? {}); }
 function acting(kind) { busy = kind; $("scrub").hidden = kind !== "bath"; paintBath(kind === "bath", scene?.care.bath); if (scene) scene.e.input.root.classList.toggle("sibuk", !!kind && kind !== "play"); scene?.e.input.root.classList.toggle("mandi", kind === "bath"); area(); }
 /** Satu bagian aktivitas selesai: nilai kebutuhan, bond, dan EXP bertambah. */
 function acted(kind, data = {}) {
@@ -57,6 +61,32 @@ function acted(kind, data = {}) {
   const c = careNow(saves.data.main, serverNow()); if ((kind === "rest" && c.e >= 100) || (kind === "bath" && data.part === 1)) { scene.care.stop(); scene.cheer(false); engine.audio.play("mission"); toast(kind === "rest" ? `${s.main.name} sudah segar!` : `${s.main.name} bersih dan wangi!`); }
 }
 function fruit(f) { const s = saves.data; if (!s) return; const n = s.inv[f.food] ?? 0, item = FOODS[f.food]; engine.audio.play("coin"); change({ ...s, inv: { ...s.inv, [f.food]: Math.min(FOOD_MAX, n + 1) }, prog: { ...s.prog, fruit: pickFruit(s.prog.fruit, f.i, serverNow()) } }); toast(n >= FOOD_MAX ? `Keranjang ${item.name} sudah penuh.` : `Dapat ${item.icon} ${item.name}!`); }
+// ---- Sarang telur ---------------------------------------------------------------
+const signal = () => serverTime((job) => saves.online(job)).catch((e) => { console.warn("jam", e.message); toast("Perlu sinyal sebentar untuk mencocokkan waktu telur. Coba lagi ya."); return null; });
+let picked = [], waiting = false;
+function breed() { picked = []; openBreed(saves.data, picked, { onPick: pickParent, onStart: layEgg }); }
+function pickParent(slot) {
+  let s = saves.data; const m = s.forest[slot]; if (m.st === "support") { s = change(toggleSupport(s, slot)); toast(`${m.name} berhenti mendampingi dulu.`); }
+  picked = picked.includes(slot) ? picked.filter((k) => k !== slot) : [...picked, slot].slice(-2); engine.audio.play("tap"); openBreed(s, picked, { onPick: pickParent, onStart: layEgg });
+}
+async function layEgg() {
+  if (waiting || whyNot(saves.data, ...picked)) return; waiting = true; $("breedGo").disabled = true; $("breedNote").textContent = "Menyiapkan sarang…"; const now = await signal(); waiting = false; if (!now) { if ($("breed").open) openBreed(saves.data, picked, { onPick: pickParent, onStart: layEgg }); return; }
+  const r = lay(saves.data, ...picked, now); $("breed").close(); if (!r) return; change(r.save, true); told = false; engine.audio.play("mission"); scene?.sparks.burst(scene.egg?.position.x ?? 0, 1, scene.egg?.position.z ?? 0, 18); toast(`Ada telur di sarang! Menetas dalam ${BREED_TIME / 60000} menit. Kamu boleh bermain dulu.`);
+}
+/** Waktunya dicocokkan dengan jam server, lalu pemain mengetuk telur sampai menetas. */
+async function crack() {
+  if (waiting || !scene || scene.wild) return; waiting = true; const at = scene, now = await signal(); waiting = false; if (!now || scene !== at) return; const fixed = mendEgg(saves.data, now); if (fixed !== saves.data) change(fixed, true); const egg = eggOf(saves.data)?.[1]; if (!egg) return;
+  if (eggLeft(egg, now) > 0) { area(); toast("Telurnya belum siap. Sabar sebentar, ya."); return; } let n = 0; const dots = () => { $("hatchDots").textContent = "●".repeat(n) + "○".repeat(HATCH_TAPS - n); }; dots(); scene.nesting(true); $("area").hidden = true; $("hatchTap").hidden = false;
+  $("hatchTap").onclick = async () => {
+    if (n >= HATCH_TAPS || scene !== at) return; n++; dots(); at.tapEgg(n); if (n < HATCH_TAPS) return; $("hatchTap").hidden = true; const r = hatch(saves.data, now); if (!r) return at.nesting(false); await new Promise((ok) => setTimeout(ok, 450)); if (scene !== at) { saves.save(r.save, true); return; }
+    at.born(r.slot); saves.save(r.save, true); await show(r.save); at.pals[r.slot]?.view.once("happy", 3); await new Promise((ok) => setTimeout(ok, 1900)); const name = await openBorn(r.save.forest[r.slot], r.first); const s = saves.data; if (s.forest[r.slot]) change({ ...s, forest: { ...s.forest, [r.slot]: { ...s.forest[r.slot], name } } }, true); if (scene !== at) return; at.nesting(false); at.newborn = null; toast(`Selamat datang, ${name}!`); area();
+  };
+}
+let told = false;
+/** Memberi tahu sekali saat telur siap, dan memperbarui hitungan mundur di sarang. */
+function eggTick() { const s = saves?.data, egg = s && scene && eggOf(s)?.[1]; if (!egg) return; const ready = eggLeft(egg, clockNow()) === 0; if (!scene.wild) scene.eggReady = ready; if (scene.area?.id === "sarang" && !scene.atNest && !waiting) area(); if (ready && !told && !battle) { told = true; engine.audio.play("gem"); toast(scene.wild ? "Telurmu di pulau siap menetas!" : "Telurnya siap menetas! Datang ke Sarang Telur."); } }
+setInterval(eggTick, 1000);
+$("breedClose").onclick = () => $("breed").close();
 /** Dipanggil tiap 10 detik: kebutuhan turun pelan dan buah tumbuh lagi. */
 function clock() { const s = saves?.data; if (!s || !scene) return; paintNeeds(careNow(s.main, serverNow())); if (scene.wild) return woods(); scene.setFruits(fruitsNow(s.prog.fruit, serverNow()).list); }
 const HELP = { h: "lapar. Ajak ke Area Makan, ya", j: "ingin bermain. Ajak ke Area Bermain, ya", e: "mengantuk. Ajak pulang ke Rumah Monster, ya", c: "perlu mandi. Ajak ke Taman Hias, ya" };
@@ -78,7 +108,7 @@ function duel(fresh = true) {
   openDuel(s, { onToggle: (slot) => { const n = toggleSupport(saves.data, slot); if (n) { change(n); duel(false); } }, onStart: fight });
 }
 async function fight(level) {
-  const turn = opening, save = saves.data, wild = level === "hutan", foe = wild ? hunt.w.m : wildFoe(save.main, level); scene?.care.stop(); scene = null; loading(true, wild ? `Mendekati ${foe.name}…` : "Menuju Padang Liar…"); for (const id of ["mon", "area", "trainBox", "scrub", "bathBox"]) $(id).hidden = true;
+  const turn = opening, save = saves.data, wild = level === "hutan", foe = wild ? hunt.w.m : wildFoe(save.main, level); scene?.care.stop(); scene = null; loading(true, wild ? `Mendekati ${foe.name}…` : "Menuju Padang Liar…"); for (const id of ["mon", "area", "trainBox", "scrub", "bathBox", "hatchTap"]) $(id).hidden = true;
   try { const s = await engine.start(BattleScene, { save, supports: supportsOf(save).map(([, m]) => m), foe, wild, hard: wild ? WILD_HARD : LEVELS[level], onEvent: (ev) => fought(ev, level, foe) }, bar); if (turn !== opening || !s) return; battle = s; loading(false); startFight(s.b); paintFight(s.b, engine.input); log.reset(); count(); } catch (e) { console.warn("arena", e); toast("Arena belum termuat. Periksa sinyal, lalu coba lagi."); await (wild ? explore(hunt.at) : home()); }
 }
 function count() { const r = $("ready"), say = (t, ms) => setTimeout(() => { if (!battle) return; r.textContent = t; r.classList.remove("on"); void r.offsetWidth; r.classList.add("on"); engine.audio.play(t === "Mulai!" ? "gem" : "tap"); }, ms); say("Siap…", 200); say("Mulai!", 1900); }
@@ -93,7 +123,7 @@ const woods = () => { const s = saves.data, now = serverNow(); scene.setLoot(loo
 function loot(q) { const s = saves.data, item = itemOf(q.item), full = (s.inv[q.item] ?? 0) >= item.max; change(takeLoot(s, q, serverNow())); engine.audio.play("coin"); toast(full ? `${item.name} sudah penuh.` : `Dapat ${item.icon} ${item.name}!`); }
 const been = new Set(); function place(h) { if (been.has(h.id)) return; been.add(h.id); engine.audio.play("gem"); toast(`${h.icon} ${h.name}. ${h.note}`); if (been.size === HABITATS.length) setTimeout(() => toast("Hebat! Semua tempat di Hutan Hijau sudah kamu temukan."), 3500); }
 async function explore(start = WOODS) {
-  const turn = opening; scene?.care.stop(); scene = battle = hunt = null; endFight(); $("ready").classList.remove("on"); loading(true, "Berlayar ke Hutan Hijau…"); for (const id of ["area", "trainBox", "scrub", "bathBox"]) $(id).hidden = true;
+  const turn = opening; scene?.care.stop(); scene = battle = hunt = null; endFight(); $("ready").classList.remove("on"); loading(true, "Berlayar ke Hutan Hijau…"); for (const id of ["area", "trainBox", "scrub", "bathBox", "hatchTap"]) $(id).hidden = true;
   try { const s = await engine.start(ForestScene, { onArea: showArea, onLoot: loot, onPlace: place, onScared: (q) => { if (!been.has("lari")) { been.add("lari"); toast(`${q.m.name} kaget! Dekati sambil berjalan pelan.`); } }, start }, bar); if (turn !== opening || !s) return; scene = s; scene.setView(store.get("kamera")); await Promise.all([show(saves.data), woods()]); clock(); log.reset(); loading(false); if (start === WOODS && !been.size) toast("Cari monster liar di kolam, padang bunga, dan bukit kristal!"); }
   catch (e) { if (turn !== opening) return; console.warn("hutan", e); toast("Hutan belum termuat. Periksa sinyal, lalu coba lagi."); await home(); }
 }
@@ -119,7 +149,7 @@ setInterval(() => { if (battle) { paintFight(battle.b, engine.input); paintHunt(
 document.addEventListener("visibilitychange", () => { if (battle) battle.paused = document.hidden; });
 
 async function open() {
-  const turn = ++opening; battle = null; endFight(); saves?.close(); $("pick").hidden = $("mon").hidden = $("trainBox").hidden = true;
+  const turn = ++opening; battle = null; endFight(); saves?.close(); $("hatchTap").hidden = $("pick").hidden = $("mon").hidden = $("trainBox").hidden = true;
   engine?.destroy(); engine = scene = null; $("w3Load").hidden = false; $("w3Error").hidden = true; $("w3Bar").style.transform = "scaleX(0)";
   try {
     engine = new Engine3D($("w3View"), { onNotice: toast }); engine.onQuality = () => { log.reset(); paint(); };
@@ -160,7 +190,7 @@ $("bathStop").onclick = () => tapAct("stop");
 addEventListener("online", () => saves?.push());
 document.addEventListener("visibilitychange", () => { if (document.hidden) saves?.push(); });
 $("w3Quality").onclick = () => { if (!engine) return; const k = Object.keys(QUALITY); engine.setQuality(k[(k.indexOf(engine.perf.quality) + 1) % k.length]); engine.audio.play("tap"); };
-$("camera").onclick = () => { if (!scene || scene.training || scene.posing || scene.care.still) return; const k = Object.keys(VIEWS), v = k[(k.indexOf(scene.view) + 1) % k.length]; scene.setView(v); store.set("kamera", v); engine.audio.play("tap"); toast(`Kamera: ${VIEWS[v].name}`); };
+$("camera").onclick = () => { if (!scene || scene.training || scene.posing || scene.atNest || scene.care.still) return; const k = Object.keys(VIEWS), v = k[(k.indexOf(scene.view) + 1) % k.length]; scene.setView(v); store.set("kamera", v); engine.audio.play("tap"); toast(`Kamera: ${VIEWS[v].name}`); };
 $("w3Fps").onclick = () => { $("fpsBox").hidden = !$("fpsBox").hidden; paint(); }; $("fpsReset").onclick = () => { log.reset(); paint(); }; $("fpsClose").onclick = () => { $("fpsBox").hidden = true; };
 const mute = () => { $("mute").textContent = audio.isMuted() ? "🔇" : "🔊"; $("mute").setAttribute("aria-label", audio.isMuted() ? "Nyalakan suara" : "Matikan suara"); }; $("mute").onclick = () => { audio.setMuted(!audio.isMuted()); mute(); }; mute();
 const paintTilt = () => { $("tilt").hidden = !tilt.mode || !tilt.supported; $("tilt").classList.toggle("live", tilt.on); $("tilt").setAttribute("aria-pressed", String(tilt.on)); }; tilt.listeners.add(paintTilt); paintTilt();
