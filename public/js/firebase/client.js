@@ -10,7 +10,7 @@ let offset = 0;
 export class ConfigError extends Error { name = "ConfigError"; }
 export const serverNow = () => Date.now() + offset;
 
-async function loadConfig() {
+export async function loadConfig() {
   if (isEmulator) {
     const p = emulator.projectId;
     return { apiKey: "demo", projectId: p, authDomain: `${p}.firebaseapp.com`, databaseURL: `https://${p}-default-rtdb.firebaseio.com`, appId: "demo" };

@@ -1,7 +1,8 @@
 // Obrolan suara: tiap browser memakai mikrofon tiruan (nada bip) dan suaranya harus benar-benar sampai ke semua teman.
+import { create } from "./pilih.mjs";
 export async function playVoice({ P, N, on, step, shot, sleep, assert, mini }) {
   const [A, B] = P, rest = P.slice(1); for (const p of P) await p.evaluate(() => { const Base = RTCPeerConnection; window.__pcs = []; window.RTCPeerConnection = class extends Base { constructor(...a) { super(...a); window.__pcs.push(this); } }; });
-  await A.click("[data-create=arena]"); await on(A, "lobby"); const code = await A.textContent("#lobbyCode"); for (const p of rest) { await p.fill("#roomCode", code); await p.click("#joinRoom"); await on(p, "lobby"); }
+  await create(A, "arena"); await on(A, "lobby"); const code = await A.textContent("#lobbyCode"); for (const p of rest) { await p.fill("#roomCode", code); await p.click("#joinRoom"); await on(p, "lobby"); }
   for (const p of P) { await p.click("#voiceBtn"); await p.waitForFunction(() => document.querySelector("#voiceBtn").textContent.includes("Keluar"), null, { timeout: 10000 }); await sleep(300); }
   const heard = (p, n) => p.waitForFunction(async (want) => { let ok = 0; for (const pc of window.__pcs) { if (pc.connectionState !== "connected") continue; for (const s of (await pc.getStats()).values()) if (s.type === "inbound-rtp" && s.kind === "audio" && s.packetsReceived > 20) ok++; } return ok >= want; }, n, { timeout: 30000, polling: 500 });
   await Promise.all(P.map((p) => heard(p, N - 1))); await A.waitForFunction((n) => document.querySelectorAll("#seats .mic").length === n, N, { timeout: 5000 }); await shot(A, "05-suara"); step(`suara: ${N} pemain saling mendengar lewat sambungan langsung`);

@@ -1,7 +1,8 @@
 import { $, el } from "./dom.js";
 import { CHARACTERS, CHARACTER_IDS, missionGoal } from "../shared/config.js";
-import { GAMES, GAME_IDS, OPTIONS, CATEGORIES, optionUsed } from "../shared/games.js";
+import { GAMES, OPTIONS, CATEGORIES, optionUsed } from "../shared/games.js";
 import { ROLES, ROLE_IDS } from "../shared/naga.js";
+import { CARDS, CARD_IDS, isFixed, placeOf } from "../shared/catalog.js";
 import { RIDES } from "../shared/rides.js";
 import { ride3d, show3d } from "./avatar-view.js";
 import { portrait } from "../game/kart-art.js";
@@ -33,7 +34,7 @@ export function renderLobby(room, act, bank) {
   $("playerCount").textContent = `${list.length}/${spec.max}`;
   const mode = (p) => (p.host ? "Pengatur" : !p.online ? "Terputus" : p.ready ? "Siap ✓" : "Belum siap");
   const slots = list.map((p) => el("li", { class: `seat${p.online ? "" : " off"}${p.me ? " me" : ""}${p.ready || p.host ? " ready" : ""}` },
-    seatImage(p, spec.d3), el("b", { textContent: p.name }), el("small", { textContent: mode(p) }),
+    seatImage(p, spec.d3), el("b", { textContent: p.pid ? `${p.name} ★` : p.name }), el("small", { textContent: mode(p) }),
     game === "naga" && p.role && el("i", { class: "srole", textContent: ROLES[p.role]?.icon ?? "" }),
     act.voice?.(p.id) && el("i", { class: "mic", textContent: act.voice(p.id) }),
     p.host && el("i", { class: "crown", textContent: "👑" }),
@@ -43,7 +44,9 @@ export function renderLobby(room, act, bank) {
   $("seats").replaceChildren(...slots); $("seats").classList.toggle("many", seats > 6);
   const me = list.find((p) => p.me);
 
-  $("gameTabs").replaceChildren(...GAME_IDS.filter((id) => host || id === game).map((id) => el("button", { type: "button", "data-game": id, "aria-pressed": String(id === game), disabled: !host, textContent: GAMES[id].name, onclick: () => id !== game && act.setGame(id) })));
+  const at = placeOf(game, opt), plays = CARDS[at.card].play;
+  $("gameTabs").replaceChildren(...CARD_IDS.filter((id) => host || id === at.card).map((id) => el("button", { type: "button", "data-card": id, "aria-pressed": String(id === at.card), disabled: !host, textContent: CARDS[id].name, onclick: () => id !== at.card && act.setCard(id) })));
+  $("playTabs").hidden = plays.length < 2; $("playTabs").replaceChildren(...plays.map((p, i) => el("button", { type: "button", "data-game": p.game, "data-play": String(i), "aria-pressed": String(i === at.i), disabled: !host, textContent: p.name, onclick: () => i !== at.i && act.setPlay(at.card, i) })));
   $("missionBox").hidden = game !== "kart"; $("optionBox").hidden = game === "kart";
   const m = room.data.mission;
   $("missionTitle").textContent = m?.title ?? "—"; $("missionStory").textContent = m?.story ?? ""; $("missionGoal").textContent = m ? `${missionGoal(m)} · +50 poin` : "";
@@ -57,7 +60,7 @@ export function renderLobby(room, act, bank) {
     const sig = `${game}|${host}|${JSON.stringify(opt)}`;
     if ($("options").dataset.sig !== sig) { // jangan menutup menu pilihan yang sedang dibuka
       $("options").dataset.sig = sig;
-      $("options").replaceChildren(...Object.entries(OPTIONS[game]).filter(([key]) => optionUsed(game, key, opt)).map(([key, o]) => el("label", { class: "opt" }, el("span", { textContent: o.label }),
+      $("options").replaceChildren(...Object.entries(OPTIONS[game]).filter(([key]) => optionUsed(game, key, opt) && !isFixed(game, key, opt)).map(([key, o]) => el("label", { class: "opt" }, el("span", { textContent: o.label }),
         host ? el("select", { "data-opt": key, onchange: (e) => act.setOption(key, e.target.value) }, ...Object.entries(o.choices).map(([v, t]) => el("option", { value: v, textContent: t, selected: String(opt[key]) === v })))
           : el("b", { textContent: label(game, key, opt[key]) }))));
     }

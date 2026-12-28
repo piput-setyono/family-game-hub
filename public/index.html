@@ -6,7 +6,7 @@
   <!-- CSP di sini berlaku juga di GitHub Pages, yang tidak mendukung header khusus. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/ https://*.firebasedatabase.app https://*.firebaseio.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https: wss: http: ws:; frame-src https://www.google.com/recaptcha/ https://recaptcha.google.com/; object-src 'none'; base-uri 'self'">
   <meta name="theme-color" content="#0d1b4c">
-  <meta name="description" content="Dua puluh satu game keluarga untuk dimainkan bersama dari HP masing-masing: balapan, tebak wajah, labirin, lari rintangan, dan lainnya.">
+  <meta name="description" content="Kumpulan game keluarga untuk dimainkan bersama dari HP masing-masing: balapan, petualangan, olahraga, strategi, dan tebak wajah.">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Family Game Hub</title>
@@ -31,51 +31,26 @@
       </div>
       <p id="homeStatus" class="hint" aria-live="polite">Menghubungkan…</p>
     </div>
-    <div class="games">
-      <article class="gcard k"><canvas id="island" width="1040" height="624" aria-hidden="true"></canvas><h2>Kart Racing</h2><p>Balapan, kumpulkan koin, dan drift di pulau ajaib. 2-6 pemain.</p><button class="btn go" data-create="kart" type="button">Buat room</button></article>
-      <article class="gcard f"><canvas id="coverFace" width="640" height="400" aria-hidden="true"></canvas><h2>Tebak Wajah</h2><p>Tanya cirinya, singkirkan, lalu tebak. 1-20 pemain.</p><button class="btn go" data-create="face" type="button">Buat room</button></article>
-      <article class="gcard m"><canvas id="coverMaze" width="640" height="400" aria-hidden="true"></canvas><h2>Maze Room</h2><p>Labirin 3D penuh kristal, jebakan, dan pintu rahasia. 1-8 pemain.</p><button class="btn go" data-create="maze" type="button">Buat room</button></article>
-      <article class="gcard n"><canvas id="coverNaga" width="640" height="400" aria-hidden="true"></canvas><h2>Naga Kecil</h2><p>Kerja sama tiga misi untuk mengantar naga pulang. 1-6 pemain.</p><button class="btn go" data-create="naga" type="button">Buat room</button></article>
-    </div>
-    <div class="games">
-      <article class="gcard r"><img class="cover" src="./assets/covers/moto.webp" alt="" width="640" height="366"><h2>Moto Rush 3D</h2><p>Balap motor 3D: tikungan, tanjakan, dan lompatan. 1-6 pemain.</p><button class="btn go" data-create="moto" type="button">Buat room</button></article>
-      <article class="gcard r"><img class="cover" src="./assets/covers/superkart.webp" alt="" width="640" height="366"><h2>Super Kart Battle</h2><p>Balap kart 3D dengan drift, item, dan jalan pintas. 1-6 pemain.</p><button class="btn go" data-create="superkart" type="button">Buat room</button></article>
-      <article class="gcard r"><img class="cover" src="./assets/covers/sky.webp" alt="" width="640" height="366"><h2>Sky Fighter 3D</h2><p>Pesawat mainan: bintang, cincin, dan drone. Tim atau bertahan. 1-6 pemain.</p><button class="btn go" data-create="sky" type="button">Buat room</button></article>
-      <article class="gcard r"><img class="cover" src="./assets/covers/runner.webp" alt="" width="640" height="366"><h2>Crazy Runner 3D</h2><p>Lomba lari penuh rintangan, atau bertahan di ubin runtuh. 1-8 pemain.</p><button class="btn go" data-create="runner" type="button">Buat room</button></article>
-      <article class="gcard r"><img class="cover" src="./assets/covers/arena.webp" alt="" width="640" height="366"><h2>Hero Arena 3D</h2><p>Rebutan bintang dengan kemampuan khusus. Bebas atau tim. 1-8 pemain.</p><button class="btn go" data-create="arena" type="button">Buat room</button></article>
-      <article class="gcard r"><img class="cover" src="./assets/covers/traffic.webp" alt="" width="640" height="366"><h2>Jalan Raya 3D</h2><p>Menyalip di jalan empat jalur dua arah. Lomba atau kejar jarak. 1-6 pemain.</p><button class="btn go" data-create="traffic" type="button">Buat room</button></article>
-      <article class="gcard r"><img class="cover" src="./assets/covers/trail.webp" alt="" width="640" height="366"><h2>Motocross 3D</h2><p>Balap tanah penuh gundukan. Lima sirkuit, awas mesin kepanasan! 1-6 pemain.</p><button class="btn go" data-create="trail" type="button">Buat room</button></article>
-      <article class="gcard r"><img class="cover" src="./assets/covers/atletik.webp" alt="" width="640" height="366"><h2>Juara Atletik 3D</h2><p>Lari, gawang, lompat jauh, lompat jangkit, dan lembing. 1-6 pemain.</p><button class="btn go" data-create="atletik" type="button">Buat room</button></article>
-      <article class="gcard r"><img class="cover" src="./assets/covers/ninja.webp" alt="" width="640" height="366"><h2>Ninja Warrior 3D</h2><p>Balap rintangan: palang gantung, balok gelinding, dinding lengkung. 1-8 pemain.</p><button class="btn go" data-create="ninja" type="button">Buat room</button></article>
-      <article class="gcard r"><img class="cover" src="./assets/covers/hamster.webp" alt="" width="640" height="366"><h2>Bola Hamster 3D</h2><p>Lomba menggelinding atau sumo bola. Boleh saling menubruk! 1-8 pemain.</p><button class="btn go" data-create="hamster" type="button">Buat room</button></article>
-      <article class="gcard r"><img class="cover" src="./assets/covers/panah.webp" alt="" width="640" height="366"><h2>Jago Bidik 3D</h2><p>Panahan dan galeri tembak. Bidik dengan tombol atau gerakkan HP. 1-6 pemain.</p><button class="btn go" data-create="panah" type="button">Buat room</button></article>
-      <article class="gcard r"><img class="cover" src="./assets/covers/karambol.webp" alt="" width="640" height="366"><h2>Karambol</h2><p>Sentil buah ke lubang, tampilan 2D atau 3D. Lawan teman atau komputer. 1-4 pemain.</p><button class="btn go" data-create="karambol" type="button">Buat room</button></article>
-      <article class="gcard r"><img class="cover" src="./assets/covers/petualang.webp" alt="" width="640" height="366"><h2>Dunia Lompat 3D</h2><p>Lari, lompat, injak makhluk puding, dan buka kotak kejutan. Saingan atau satu tim. 1-6 pemain.</p><button class="btn go" data-create="petualang" type="button">Buat room</button></article>
-      <article class="gcard r"><img class="cover" src="./assets/covers/zuma.webp" alt="" width="640" height="366"><h2>Rantai Warna 3D</h2><p>Tembak bola supaya tiga warna sama bertemu. Ledakan beruntun mengganggu lawan. 1-6 pemain.</p><button class="btn go" data-create="zuma" type="button">Buat room</button></article>
-      <article class="gcard r"><img class="cover" src="./assets/covers/benteng.webp" alt="" width="640" height="366"><h2>Perang Benteng 3D</h2><p>Belanjakan uang untuk pasukan di lima jalur. Tim lawan tim atau komputer. 1-6 pemain.</p><button class="btn go" data-create="benteng" type="button">Buat room</button></article>
-      <article class="gcard r"><img class="cover" src="./assets/covers/ekstrem.webp" alt="" width="640" height="366"><h2>Taman Trik 3D</h2><p>Papan luncur, BMX, atau sepatu roda: meluncur, melompat, salto, dan meniti rel. 1-6 pemain.</p><button class="btn go" data-create="ekstrem" type="button">Buat room</button></article>
-      <article class="gcard r"><img class="cover" src="./assets/covers/olahraga.webp" alt="" width="640" height="366"><h2>Olahraga Bola 3D</h2><p>Sepak bola, basket, atau bisbol. Tim lawan tim, atau satu tim melawan komputer. 1-6 pemain.</p><button class="btn go" data-create="olahraga" type="button">Buat room</button></article>
-      <div class="panel new3d">
-      <div><h2>Taman 3D</h2><p>Coba dunia 3D yang baru: jalan, naik motor, terbang, dan atur gaya karaktermu.</p></div>
-      <button id="openPark" class="btn go" type="button">Coba Taman 3D</button>
-    </div>
+    <div class="catwrap"><div id="catalog"></div>
+      <div class="panel new3d"><div><h2>Taman 3D</h2><p>Tempat bermain bebas: jalan, naik motor, terbang, dan atur gaya karaktermu.</p></div><button id="openPark" class="btn go" type="button">Coba Taman 3D</button></div>
     </div>
     <p class="rejoin">Menyambungkan lagi ke room-mu…</p>
   </section>
 
   <section id="ranks" class="screen page" hidden>
     <h1>Peringkat</h1>
-    <div id="boardTabs" class="tabs"></div>
+    <div id="boardTabs" class="tabs"></div><div id="boardPlays" class="tabs"></div>
     <div class="panel"><ul id="recordList" class="table"></ul><ol id="boardList" class="table"></ol><p id="boardNote" class="hint"></p></div>
   </section>
 
   <section id="profile" class="screen page" hidden>
     <h1>Profil</h1>
+    <div class="panel" id="accBox"></div>
     <div class="two">
       <div class="panel form">
         <label for="nickname">Nama panggilan</label>
         <div class="row"><input id="nickname" maxlength="14" autocomplete="off" spellcheck="false"><button id="dice" class="round" type="button" aria-label="Acak nama">🎲</button></div>
-        <p class="hint left">Jangan pakai nama lengkap. Nama ini terlihat di peringkat.</p>
+        <p class="hint left" id="nameHint">Jangan pakai nama lengkap. Nama ini terlihat di peringkat.</p>
         <p class="label">Pilih karakter</p>
         <div id="homeChars" class="chars"></div>
         <button id="editLook" class="btn plain look" type="button"><img alt=""><span>Gaya karakter 3D</span></button>
@@ -95,7 +70,7 @@
       <span class="count">👥 <b id="playerCount">0/6</b></span>
       <button class="round" data-mic type="button">🎙️</button><button class="round" data-mute type="button">🔊</button>
     </header>
-    <div class="lobby-main"><div id="gameTabs" class="tabs"></div><ul id="seats"></ul></div>
+    <div class="lobby-main"><div id="gameTabs" class="tabs"></div><div id="playTabs" class="tabs"></div><ul id="seats"></ul></div>
     <div class="lobby-side">
       <div class="panel mission" id="missionBox">
         <h2 id="missionTitle">—</h2>
@@ -234,9 +209,16 @@
   </section>
 
 <dialog id="setupDialog" class="panel" aria-labelledby="setupTitle"><h2 id="setupTitle" tabindex="-1">Siapa yang main?</h2>
-      <div id="setup1"><label for="setupName">Nama panggilan</label><div class="row"><input id="setupName" maxlength="14" autocomplete="off" spellcheck="false"><button id="setupDice" class="round" type="button" aria-label="Acak nama">🎲</button></div><p class="hint left">Jangan pakai nama lengkap.</p><b>Hewan jagoanmu</b><div id="setupChars" class="chars slim named"></div><button id="setupNext" class="btn go" type="button">Lanjut</button></div>
+      <div id="setup1"><label for="setupName">Nama panggilan</label><div class="row"><input id="setupName" maxlength="14" autocomplete="off" spellcheck="false"><button id="setupDice" class="round" type="button" aria-label="Acak nama">🎲</button></div><p class="hint left">Jangan pakai nama lengkap.</p><b>Hewan jagoanmu</b><div id="setupChars" class="chars slim named"></div><button id="setupNext" class="btn go" type="button">Lanjut</button><button id="setupLogin" class="btn plain sm" type="button">Sudah punya kartu? Masuk</button></div>
       <div id="setup2" hidden><div class="lookhead"><img id="setupFace" alt=""><b>Karaktermu di game 3D</b><button id="setupRandom" class="btn alt sm" type="button">Acak</button></div><div id="setupRows" class="stylerows"></div><div class="row"><button id="setupBack" class="btn plain" type="button">Kembali</button><button id="setupDone" class="btn go" type="button">Siap main!</button></div></div></dialog>
     <dialog id="guideDialog" class="panel" aria-labelledby="guideTitle"><form method="dialog"><h2 id="guideTitle"></h2><ol id="guideSteps"></ol><div class="row"><button id="guideSay" class="btn plain" type="button">🔊 Bacakan</button><button id="guideOk" class="btn go">Mengerti!</button></div></form></dialog>
+    <dialog id="whoDialog" class="panel slimdlg"><h2>Siapa yang main?</h2><div id="whoList"></div><button id="whoLogin" class="btn alt" type="button">Masuk dengan kartu lain</button><button id="whoOut" class="btn plain sm" type="button"></button><button class="btn plain" data-close type="button">Tutup</button></dialog>
+    <dialog id="outDialog"><form method="dialog"><h2>Hapus <span id="outName"></span> dari perangkat ini?</h2><p class="hint">Akunnya tidak hilang, tetapi kamu butuh kartu Kunci Akun untuk masuk lagi.</p><button class="btn go" value="no">Batal</button><button class="btn plain" value="yes">Hapus dari sini</button></form></dialog>
+    <dialog id="saveDialog" class="panel slimdlg"><h2 id="saveTitle"></h2><label for="saveName">Nama panggilan</label><input id="saveName" maxlength="14" autocomplete="off" spellcheck="false"><p id="saveNote" class="warnnote" aria-live="polite"></p><div id="saveIdeas" class="ideas"></div><p id="saveHint" class="hint left"></p><div class="row"><button class="btn plain" data-close type="button">Batal</button><button id="saveOk" class="btn go" type="button">Simpan</button></div></dialog>
+    <dialog id="scanDialog" class="panel slimdlg"><h2>Masuk dengan kartu</h2><p class="hint left">Pakai sisi belakang kartu, yang bertulisan Kunci Akun.</p><video id="scanVideo" muted playsinline hidden></video><p id="scanNote" class="warnnote" aria-live="polite"></p><button id="scanCam" class="btn go" type="button">Pindai dengan kamera</button><label class="btn alt file">Pilih gambar kartu<input id="scanFile" type="file" accept="image/*"></label><form id="scanForm" class="row"><input id="scanKey" class="code" placeholder="ABCD-EFGH-JKMN" aria-label="Kunci akun" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14"><button class="btn alt">Masuk</button></form><button class="btn plain" data-close type="button">Tutup</button></dialog>
+    <dialog id="linkDialog"><form method="dialog"><img id="linkFace" alt=""><h2>Main sebagai <span id="linkName"></span>?</h2><p class="hint">Akun ini akan disimpan di perangkat ini.</p><button class="btn go" value="yes">Ya, masuk</button><button class="btn plain" value="no">Bukan aku</button></form></dialog>
+    <dialog id="cardDialog" class="panel"><div class="cardgrid"><canvas id="cardArt" width="1000" height="1600"></canvas><div class="cardside"><div class="tabs"><button data-side="depan" type="button">Depan</button><button data-side="belakang" type="button">Kunci Akun</button></div><div id="poseBox"><b>Pilih pose</b><div id="poses"></div></div><div id="keyBox" hidden><p>Sisi ini seperti kunci rumah. Simpan gambarnya, dan jangan dikirim ke orang lain.</p><button id="cardRenew" class="btn plain sm" type="button">Kartu tersebar? Buat yang baru</button></div><button id="cardSave" class="btn go" type="button"></button><button class="btn plain" data-close type="button">Tutup</button></div></div></dialog>
+    <dialog id="renewDialog"><form method="dialog"><h2>Buat kartu baru?</h2><p class="hint">Kartu lama langsung mati, dan perangkat lain harus masuk lagi dengan kartu yang baru.</p><button class="btn go" value="yes">Buat kartu baru</button><button class="btn plain" value="no">Batal</button></form></dialog>
     <dialog id="lookDialog" class="panel"><form method="dialog"><div class="lookhead"><img id="lookFace" alt=""><h2>Gaya karakter</h2><button id="lookRandom" class="btn alt sm" type="button">Acak</button></div><div id="lookRows" class="stylerows"></div><button class="btn go">Selesai</button></form></dialog>
     <dialog id="exitDialog"><form method="dialog"><h2>Berhenti main?</h2>
       <button class="btn go" value="stay">Lanjut main</button><button class="btn alt" id="exitEnd" value="end">Akhiri untuk semua</button><button class="btn plain" value="leave">Keluar room</button></form></dialog>

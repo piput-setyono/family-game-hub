@@ -1,13 +1,14 @@
 // Tebak Wajah (kartun & foto) dan Maze Room dalam SATU room yang sama.
+import { create, switchTo } from "./pilih.mjs";
 export async function playOthers({ P, N, on, step, shot, sleep, ready, assert, mini, only }) {
   const [A, B] = P, rest = P.slice(1);
-  await A.click("[data-create=face]"); await on(A, "lobby"); const code = await A.textContent("#lobbyCode");
+  await create(A, "face"); await on(A, "lobby"); const code = await A.textContent("#lobbyCode");
   await A.click("#shareCode"); assert.ok(await A.evaluate(() => document.getElementById("qr").width > 200)); await A.evaluate(() => document.getElementById("shareDialog").close());
   for (const p of rest) { await p.fill("#roomCode", code); await p.click("#joinRoom"); await on(p, "lobby"); }
   // Keluarkan pemain
   await A.locator(".kick").first().click({ timeout: 10000 }); await A.click('#kickDialog [value="yes"]'); await on(B, "home"); await B.fill("#roomCode", code); await B.click("#joinRoom"); await B.waitForFunction(() => /mengeluarkanmu/.test(document.getElementById("toast").textContent)); step("host mengeluarkan pemain; ia tidak bisa masuk lagi ke room itu");
   await A.click("#leaveLobby"); for (const p of P.slice(2)) await p.click("#leaveLobby"); await sleep(400);
-  await A.click("[data-create=face]"); await on(A, "lobby"); const c2 = await A.textContent("#lobbyCode"); for (const p of rest) { await p.fill("#roomCode", c2); await p.click("#joinRoom"); await on(p, "lobby"); }
+  await create(A, "face"); await on(A, "lobby"); const c2 = await A.textContent("#lobbyCode"); for (const p of rest) { await p.fill("#roomCode", c2); await p.click("#joinRoom"); await on(p, "lobby"); }
   const opt = async (k, v) => { await A.selectOption(`[data-opt=${k}]`, String(v)); await A.waitForFunction(([key, val]) => String(window.__fk.room.data.options[key]) === String(val), [k, v]); };
 
   if (only.includes("face")) {
@@ -58,7 +59,7 @@ export async function playOthers({ P, N, on, step, shot, sleep, ready, assert, m
   }
 
   if (only.includes("maze")) {
-    await A.click("#gameTabs [data-game=maze]"); await Promise.all(P.map((p) => p.waitForFunction(() => window.__fk.room.game === "maze"))); step("ganti ke Maze Room tanpa keluar dari room"); await opt("size", 9); await opt("minutes", 3); await shot(A, "20-lobby-maze");
+    await switchTo(A, "maze"); await Promise.all(P.map((p) => p.waitForFunction(() => window.__fk.room.game === "maze"))); step("ganti ke Maze Room tanpa keluar dari room"); await opt("size", 9); await opt("minutes", 3); await shot(A, "20-lobby-maze");
     await ready(rest); await A.click("#startRace"); await Promise.all(P.map((p) => on(p, "maze"))); await Promise.all(P.map((p) => p.waitForFunction((n) => Object.keys(window.__fk.race?.remotes ?? {}).length === n - 1, N, { timeout: 40000 }))); step("maze: semua pemain saling terlihat"); await sleep(1500); await shot(A, "21-maze-awal");
     const same = await Promise.all(P.map((p) => p.evaluate(() => JSON.stringify(window.__fk.race.maze.items)))); assert.equal(new Set(same).size, 1);
     await A.waitForFunction(() => window.__fk.race.running, null, { timeout: 20000 });

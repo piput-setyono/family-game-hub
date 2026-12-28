@@ -10,7 +10,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { grup: a, games: "awal,suara,taman,moto,naga,face,maze", kart: "" }
+          - { grup: a, games: "awal,akun,suara,taman,moto,naga,face,maze", kart: "" }
           - { grup: b, games: "superkart,sky,runner,arena,traffic,karambol", kart: "1" }
           - { grup: c, games: "trail,atletik,ninja,hamster,panah,miring,hemat", kart: "1" }
           - { grup: d, games: "petualang,zuma,benteng,ekstrem,olahraga", kart: "1" }

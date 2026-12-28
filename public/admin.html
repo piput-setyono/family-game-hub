@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://apis.google.com https://*.firebasedatabase.app https://*.firebaseio.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https: wss: http: ws:; frame-src https://*.firebaseapp.com https://accounts.google.com; object-src 'none'; base-uri 'self'">
+  <meta name="robots" content="noindex">
+  <title>Admin Family Game Hub</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./js/admin.js"></script>
+</head>
+<body class="adminpage">
+  <main class="admin">
+    <header><h1>Admin</h1><a class="btn plain sm" href="./">Buka game</a><button id="out" class="btn plain sm" type="button" hidden>Keluar</button></header>
+    <section id="gate" class="panel"><p id="gateNote">Masuk dengan akun Google pemilik game.</p><button id="login" class="btn go" type="button">Masuk dengan Google</button></section>
+    <section id="desk" hidden>
+      <div class="row"><input id="find" type="search" placeholder="Cari nama atau nomor" aria-label="Cari nama atau nomor" autocomplete="off"><b id="total"></b></div>
+      <ul id="rows"></ul><p id="none" class="hint"></p>
+    </section>
+  </main>
+  <dialog id="one"><h2 id="oneName"></h2><p id="oneInfo" class="hint"></p><div class="pair"><canvas id="front" width="1000" height="1600"></canvas><canvas id="back" width="1000" height="1600"></canvas></div>
+    <div class="acts"><button id="getFront" class="btn go" type="button">Unduh kartu depan</button><button id="getBack" class="btn go" type="button">Unduh kunci akun</button><button id="renew" class="btn alt" type="button">Ganti kunci</button><button id="rename" class="btn alt" type="button">Ganti nama</button><button id="del" class="btn plain" type="button">Hapus pemain</button><button id="shut" class="btn plain" type="button">Tutup</button></div></dialog>
+  <dialog id="ask"><form method="dialog"><h2 id="askTitle"></h2><p id="askText" class="hint"></p><input id="askName" maxlength="14" autocomplete="off" aria-label="Nama baru"><button id="askYes" class="btn go" value="yes"></button><button class="btn plain" value="no">Batal</button></form></dialog>
+  <div id="toast" role="status"></div>
+</body>
+</html>

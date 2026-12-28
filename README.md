@@ -1,18 +1,29 @@
 # Family Game Hub
 
-Dua puluh satu game web untuk dimainkan bersama dari HP masing-masing, dalam satu sistem room:
+Kumpulan game web untuk dimainkan bersama dari HP masing-masing, dalam satu sistem room. Beranda menampilkan 14 kartu dalam enam kelompok; satu kartu bisa berisi beberapa jenis permainan (susunannya di `public/js/shared/catalog.js`):
+
+| Kelompok | Kartu |
+|---|---|
+| Balapan | **Balap Seru** (Super Kart, Moto Rush, Motocross, Jalan Raya) |
+| Petualangan | **Lari & Lompat** (Crazy Runner, Ninja Warrior, Dunia Lompat, Bola Hamster), **Labirin Rahasia** |
+| Aksi | **Arena Jagoan** (Rebut Bintang, Sumo Bola), **Jagoan Langit** |
+| Olahraga | **Olahraga Bola** (sepak bola, basket), **Pesta Olahraga** (Atletik, Jago Bidik, Bisbol), **Taman Trik** |
+| Strategi dan teka-teki | **Perang Benteng**, **Rantai Warna**, **Karambol** |
+| Game klasik | **Kart Racing**, **Tebak Wajah**, **Naga Kecil** |
+
+Isi tiap permainan:
 
 | Game | Pemain | Isi |
 |---|---|---|
 | **Kart Racing** | 2-6 | Balapan 2,5D: koin, kristal, drift, booster, misi |
 | **Tebak Wajah** | 1-20 | Papan 20 wajah kartun: bergiliran bertanya ya/tidak, singkirkan, lalu tebak. Ada juga mode foto dengan bank soal host |
-| **Maze Room** | 1-8 | Labirin 3D sudut pandang orang pertama: item, jebakan, pintu rahasia, empat mode |
+| **Labirin Rahasia** | 1-8 | Labirin 3D sudut pandang orang pertama: item, jebakan, pintu rahasia, empat mode |
 | **Naga Kecil** | 1-6 | Kerja sama usia campuran (sekitar 4-9 tahun): tiga misi beranimasi, waktu tim dicatat |
 | **Moto Rush 3D** | 1-6 | Balap motor 3D: tikungan, tanjakan, papan lompat, pemacu, tiga trek |
 | **Super Kart Battle** | 1-6 | Balap kart 3D: drift, item, jalan pintas, rintangan bergerak |
-| **Sky Fighter 3D** | 1-6 | Pesawat mainan: bintang, cincin, dan drone. Mode Tim dan Bertahan |
+| **Jagoan Langit** | 1-6 | Pesawat mainan: bintang, cincin, dan drone. Mode Tim dan Bertahan |
 | **Crazy Runner 3D** | 1-8 | Lomba lari rintangan dengan tiga kesulitan, atau Eliminasi di ubin runtuh |
-| **Hero Arena 3D** | 1-8 | Rebutan bintang, zona bonus, tiga kemampuan. Mode Bebas dan Tim |
+| **Arena Jagoan** | 1-8 | Rebutan bintang, zona bonus, tiga kemampuan. Mode Bebas dan Tim |
 | **Jalan Raya 3D** | 1-6 | Menyalip di jalan empat jalur dua arah: koin, turbo, tiga tempat. Mode Lomba dan Kejar jarak |
 | **Motocross 3D** | 1-6 | Balap tanah empat jalur: gundukan, lumpur, turbo, suhu mesin; lima sirkuit 400 m sampai 1,5 km |
 | **Juara Atletik 3D** | 1-6 | Lari, gawang, lompat jauh, lompat jangkit, lembing; per cabang atau Pancalomba |
@@ -51,16 +62,25 @@ Tekan ikon **📱** di layar permainan. Moto Rush, Super Kart, Jalan Raya, Kart 
 
 Tekan **🎙️ Mengobrol dengan suara** di lobby, atau ikon mikrofon di layar permainan. Suara mengalir langsung antar perangkat (WebRTC, terenkripsi), hanya untuk anggota room, dan tidak direkam. Realtime Database hanya dipakai untuk saling menemukan. Tidak ada server perantara berbayar, jadi sebagian jaringan seluler atau kantor bisa menolak sambungan; pakai Wi-Fi bila itu terjadi. Alamat IP saling terlihat oleh perangkat di room yang sama, seperti panggilan langsung lainnya, jadi bagikan kode room hanya kepada orang yang dikenal.
 
+## Tamu, akun tersimpan, dan Kartu Petualang
+- **Tamu** langsung main. Namanya boleh diganti kapan saja dan boleh sama dengan pemain lain.
+- **Simpan profil** (halaman Profil) mengunci nama yang unik: besar kecil huruf dan spasi diabaikan. Pemain tersimpan bertanda ★. Tidak ada tanggal lahir, email, atau kata sandi yang diminta.
+- **Kartu Petualang** terdiri dari dua gambar terpisah. Sisi depan (foto dengan sembilan pilihan pose, nama, nomor, poin, QR ke game) boleh dibagikan. Sisi belakang, **Kunci Akun**, dipakai untuk masuk di perangkat lain: pindai dengan kamera, pilih gambarnya, atau ketik 12 hurufnya.
+- Kartu tersebar? "Buat yang baru" mematikan kunci lama dan mengeluarkan semua perangkat lain. Kalau kartunya hilang dan tidak ada perangkat yang masih masuk, minta admin.
+- Satu perangkat bisa menyimpan sampai delapan pemain, misalnya kakak dan adik.
+
+**Admin** membuka `public/admin.html` dan masuk dengan Google. Admin bisa mencari pemain, mengunduh ulang kartunya, mengganti kunci atau nama, dan menghapus akun. Siapa adminnya ditentukan oleh aturan database, bukan oleh halaman itu.
+
 ## Mengaktifkan (sekali saja, bisa dari HP, tanpa kartu)
 
 Game memakai paket gratis **Spark**: hanya login anonim dan Realtime Database. Tidak ada Cloud Functions.
 
 1. Buka [Firebase Console](https://console.firebase.google.com/project/family-game-hub-36661).
-2. **Authentication** > Sign-in method > **Anonymous** > aktifkan.
-3. **Realtime Database** > tab **Rules** > hapus isinya, tempel seluruh isi [`database.rules.json`](database.rules.json) > **Publish**. Setiap kali berkas itu berubah, tempel ulang.
+2. **Authentication** > Sign-in method > **Anonymous** > aktifkan. Untuk halaman admin, aktifkan juga **Google**, lalu di tab Settings > **Authorized domains** tambahkan `piput-setyono.github.io`.
+3. **Realtime Database** > tab **Rules** > hapus isinya, tempel seluruh isi [`database.rules.json`](database.rules.json), ganti setiap `EMAIL_ADMIN` dengan alamat Gmail admin > **Publish**. Jangan simpan alamat itu di repo ini karena repo ini publik. Setiap kali berkas itu berubah, tempel ulang.
 4. **GitHub Pages**: Settings > Pages > Source: **GitHub Actions**. Game terbit di `https://piput-setyono.github.io/fantasy-kart/`.
 
-Dengan komputer, langkah 3 bisa diganti `npx firebase login` lalu `npm run deploy`.
+Dengan komputer, langkah 3 bisa diganti `npx firebase login` lalu `npm run deploy` (ganti `EMAIL_ADMIN` dulu di salinan lokal, jangan di-commit).
 
 Batas paket gratis: 100 koneksi bersamaan dan 10 GB unduhan per bulan ([harga Firebase](https://firebase.google.com/pricing)).
 
@@ -130,7 +150,7 @@ tests/                       uji unit dan uji multiplayer di browser
 ## Keamanan dan batasannya
 Tanpa server, tiap HP menghitung skornya sendiri. Aturan database tetap membatasi siapa boleh menulis apa:
 - Orang di luar room tidak bisa mengubah apa pun. Hanya pengatur yang bisa memulai, mengubah pengaturan, dan mengeluarkan pemain.
-- Pemain hanya bisa menggerakkan dirinya sendiri dan tidak bisa melompat jauh. Profil hanya bisa naik paling banyak 100 poin per permainan.
+- Pemain hanya bisa menggerakkan dirinya sendiri dan tidak bisa melompat jauh. Kunci akun hanya bisa dibaca oleh orang yang sudah tahu kuncinya, dan oleh admin. Profil hanya bisa naik paling banyak 100 poin per permainan.
 - **Yang tidak dicegah:** pemain yang paham pemrograman bisa mengubah skor di room-nya atau mengintip jawaban Tebak Wajah lewat alat pengembang browser. Cukup untuk keluarga dan kelas, tidak untuk lomba berhadiah.
 - Bila sinyal hilang mendadak, Firebase bisa butuh sekitar satu menit untuk menandai pemain offline.
 - Room dihapus saat kosong. Room yang ditinggalkan dibersihkan setelah 2 jam, saat ada orang lain membuat room.
@@ -146,4 +166,4 @@ FK_DB=mini npm run test:e2e      # RTDB tiruan bila emulator tidak bisa diunduh
 Belum diuji: HP fisik dan pencarian Wikipedia langsung. Lihat [checklist](docs/CHECKLIST.md) dan [audit awal](docs/AUDIT.md).
 
 ## Lisensi pihak ketiga
-Phaser dan three.js (MIT), qrcode-generator (MIT), Firebase JS SDK (Apache-2.0), font Baloo 2 dan Nunito (SIL OFL). Gambar, suara, dan musik dibuat oleh kode di repo ini.
+Phaser dan three.js (MIT), qrcode-generator (MIT), jsQR (Apache-2.0), Firebase JS SDK (Apache-2.0), font Baloo 2 dan Nunito (SIL OFL). Gambar, suara, dan musik dibuat oleh kode di repo ini.

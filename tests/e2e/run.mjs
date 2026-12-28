@@ -2,6 +2,8 @@
 //   npm run test:e2e                 emulator resmi Firebase (perlu Java)
 //   FK_DB=mini npm run test:e2e      RTDB tiruan (tanpa unduhan)
 // Opsi: FK_PLAYERS=2..6, CHROME_PATH, FK_SHOTS=1 (simpan tangkapan layar)
+import { loadRules } from "../rules-loader.mjs";
+import { create } from "./pilih.mjs";
 import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync, existsSync, rmSync } from "node:fs";
 import assert from "node:assert/strict";
@@ -69,17 +71,19 @@ const ready = async (pages) => { for (const p of pages) { await p.click("#readyB
 const scores = (p) => p.evaluate(() => JSON.stringify(Object.entries(window.__fk.room.data.live.scores).map(([k, v]) => [k, v.score, v.coins, v.laps]).sort()));
 
 try {
-  await boot(); step(`emulator siap (${MINI ? "RTDB tiruan" : "RTDB resmi"})`);
+  await boot(); if (!MINI) { // emulator resmi: pasang aturan dengan email admin khusus uji
+    const rules = JSON.stringify(loadRules()).replaceAll("EMAIL_ADMIN", "admin@contoh.test"), r = await fetch("http://127.0.0.1:9000/.settings/rules.json?ns=demo-fantasy-kart-default-rtdb", { method: "PUT", headers: { Authorization: "Bearer owner" }, body: rules }); if (!r.ok) throw new Error(`aturan uji ditolak emulator: ${await r.text()}`);
+  } step(`emulator siap (${MINI ? "RTDB tiruan" : "RTDB resmi"})`);
   browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? (existsSync("/usr/bin/google-chrome") ? "/usr/bin/google-chrome" : undefined), args: ["--no-sandbox", "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"] });
   const P = []; for (let i = 0; i < N; i++) P.push(await phone(i));
   await shot(P[0], "1-beranda");
   for (const [width, height] of [[667, 375], [844, 390], [858, 386], [932, 430], [390, 844], [1194, 834]]) {
     await P[0].setViewportSize({ width, height }); await P[0].evaluate(() => { const h = document.getElementById("home"); h.scrollTop = 0; requestAnimationFrame(() => { h.scrollTop = 700; }); }); await sleep(420);
     const bad = await P[0].evaluate(() => [...document.querySelectorAll(".gcard")].filter((c) => [...c.children].some((x) => x.getBoundingClientRect().right > c.getBoundingClientRect().right + 1 || x.scrollWidth > x.clientWidth + 1)).map((c) => c.innerText.split("\n")[0])); assert.deepEqual(bad, [], `kartu meluber di ${width}x${height}`);
-    if (width > height && height < 480) assert.equal(await P[0].evaluate(() => getComputedStyle(document.getElementById("nav")).pointerEvents), "none", "menu tidak menutupi tombol"); if (width === 858) { await P[0].evaluate(() => { document.getElementById("home").scrollTop = 1400; }); await sleep(300); await shot(P[0], "1b-beranda-gulir"); }
+    if (width > height && height < 480) assert.equal(await P[0].evaluate(() => getComputedStyle(document.getElementById("nav")).pointerEvents), "none", "menu tidak menutupi tombol"); if (width === 390 || width === 1194) { await P[0].evaluate(() => { document.getElementById("home").scrollTop = 0; }); await sleep(500); await P[0].evaluate(() => { document.getElementById("home").style.cssText = "position:static;height:auto;overflow:visible"; }); if (SHOTS) await P[0].screenshot({ path: `${OUT}1c-beranda-${width}.png`, fullPage: true }); await P[0].evaluate(() => { document.getElementById("home").style.cssText = ""; }); } if (width === 858) { await P[0].evaluate(() => { document.getElementById("home").scrollTop = 1400; }); await sleep(300); await shot(P[0], "1b-beranda-gulir"); }
   }
   await P[0].setViewportSize({ width: 844, height: 390 }); await P[0].evaluate(() => { document.getElementById("home").scrollTop = 0; }); await sleep(300); assert.notEqual(await P[0].evaluate(() => getComputedStyle(document.getElementById("nav")).pointerEvents), "none", "menu kembali di atas"); step("beranda rapi di enam ukuran layar; menu tidak menutupi tombol");
-  await P[0].click("[data-create=kart]"); await on(P[0], "lobby");
+  await create(P[0], "kart"); await on(P[0], "lobby");
   const code = await P[0].textContent("#lobbyCode"); assert.match(code, /^[A-Z2-9]{5}$/);
   assert.equal(await P[0].isDisabled("#startRace"), true, "host belum boleh mulai sendirian"); step(`room ${code} dibuat; tombol mulai terkunci saat sendirian`);
   await P[1].fill("#roomCode", "ZZZZZ"); await P[1].click("#joinRoom"); await P[1].waitForFunction(() => /tidak ditemukan/.test(document.getElementById("toast").textContent)); step("kode salah ditolak dengan pesan jelas");
@@ -140,7 +144,8 @@ try {
   for (const p of P) await p.evaluate(() => document.getElementById(document.body.dataset.screen === "lobby" ? "leaveLobby" : "backHome").click()); await Promise.all(P.map((p) => on(p, "home"))); for (let i = 0; mini && mini.dump()?.rooms && i < 60; i++) await sleep(250);
   if (mini) { assert.equal(mini.dump()?.rooms ?? null, null, "room kosong harus terhapus"); step("room kosong terhapus"); console.log("  penulisan:", mini.stats.writes, "| ditolak:", JSON.stringify(mini.stats.deniedPaths)); }
   if (mini) assert.deepEqual([...mini.stats.namespaces], ["demo-fantasy-kart-default-rtdb"], "klien dan server memakai database berbeda");
-  const only = (process.env.FK_GAMES ?? "awal,suara,miring,hemat,taman,moto,superkart,sky,runner,arena,traffic,trail,atletik,ninja,hamster,panah,karambol,petualang,zuma,benteng,ekstrem,olahraga,naga,face,maze").split(",");
+  const only = (process.env.FK_GAMES ?? "awal,akun,suara,miring,hemat,taman,moto,superkart,sky,runner,arena,traffic,trail,atletik,ninja,hamster,panah,karambol,petualang,zuma,benteng,ekstrem,olahraga,naga,face,maze").split(",");
+  if (only.includes("akun")) await (await import("./akun.mjs")).playAccount({ P, browser, on, step, shot, sleep, assert, URL0 });
   if (only.includes("awal")) await (await import("./awal.mjs")).playStart({ P, browser, on, step, shot, sleep, assert, URL0 });
   if (only.includes("taman")) await (await import("./taman.mjs")).playPark({ P, on, step, shot, sleep, assert });
   if (only.includes("moto")) await (await import("./moto.mjs")).playMoto({ P, N, on, step, shot, sleep, ready, assert, mini });

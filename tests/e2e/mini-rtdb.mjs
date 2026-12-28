@@ -43,8 +43,8 @@ function hash(v) {
 
 export function startMiniRtdb(port) {
   let root = null, sid = 0;
-  const rules = targaryen.database(loadRules(), null), stats = { writes: 0, denied: 0, deniedPaths: {}, namespaces: new Set() }, clients = new Set();
-  const authOf = (c) => (c.uid ? { uid: c.uid, provider: "anonymous" } : null);
+  const rules = targaryen.database(JSON.parse(JSON.stringify(loadRules()).replaceAll("EMAIL_ADMIN", "admin@contoh.test")), null), stats = { writes: 0, denied: 0, deniedPaths: {}, namespaces: new Set() }, clients = new Set();
+  const authOf = (c) => (c.uid ? { uid: c.uid, provider: c.token?.email ? "google.com" : "anonymous", token: c.token ?? {} } : null);
   const canRead = (c, p) => c.admin || rules.with({ data: root ?? {}, now: Date.now() }).as(authOf(c)).read(`/${p.join("/")}`).allowed;
   function write(c, p, raw, merge) {
     const now = Date.now(), val = stamp(raw, now);
@@ -79,7 +79,7 @@ export function startMiniRtdb(port) {
       const p = b?.p !== undefined ? parts(String(b.p)) : [];
       if (a === "auth" || a === "gauth") {
         if (b.cred === "owner" || a === "gauth") c.admin = true;
-        else { const j = JSON.parse(Buffer.from(b.cred.split(".")[1], "base64url")); c.uid = j.user_id ?? j.sub ?? j.uid; }
+        else { const j = JSON.parse(Buffer.from(b.cred.split(".")[1], "base64url")); c.uid = j.user_id ?? j.sub ?? j.uid; c.token = { email: j.email ?? null, email_verified: j.email_verified ?? false }; }
         return ok({ auth: {} });
       }
       if (b?.q && !Object.keys(b.q).length) delete b.q;

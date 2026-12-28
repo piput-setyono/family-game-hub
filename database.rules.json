@@ -7,10 +7,59 @@
       ".read": "auth != null && query.limitToLast <= 50",
       ".indexOn": ["points", "by/kart/points", "by/face/points", "by/maze/points", "by/naga/points", "by/moto/points", "by/superkart/points", "by/sky/points", "by/runner/points", "by/arena/points", "by/traffic/points", "by/trail/points", "by/atletik/points", "by/hamster/points", "by/panah/points", "by/karambol/points", "by/ninja/points", "by/olahraga/points", "by/petualang/points", "by/ekstrem/points", "by/zuma/points", "by/benteng/points"],
       "$uid": {
-        ".read": "auth != null && auth.uid === $uid",
-        ".write": "auth != null && auth.uid === $uid",
+        ".read": "auth != null && (auth.uid === $uid || (auth.token.email === 'EMAIL_ADMIN' && auth.token.email_verified === true) || (root.child('owners').child($uid).child(auth.uid).exists() && root.child('accounts').child(root.child('owners').child($uid).child(auth.uid).val()).child('pid').val() === $uid))",
+        ".write": "auth != null && (auth.uid === $uid || (auth.token.email === 'EMAIL_ADMIN' && auth.token.email_verified === true) || (root.child('owners').child($uid).child(auth.uid).exists() && root.child('accounts').child(root.child('owners').child($uid).child(auth.uid).val()).child('pid').val() === $uid))",
         // Paling banyak +100 poin per permainan, dan tidak lebih sering dari 3 detik sekali.
-        ".validate": "newData.hasChildren(['name', 'char', 'points', 'games', 'at']) && newData.child('name').isString() && newData.child('name').val().length <= 14 && newData.child('at').val() === now && ((!data.exists() && newData.child('points').val() <= 100 && newData.child('games').val() === 1) || (data.exists() && newData.child('points').val() <= data.child('points').val() + 100 && newData.child('games').val() === data.child('games').val() + 1 && now > data.child('at').val() + 3000))"
+        ".validate": "newData.hasChildren(['name', 'char', 'points', 'games', 'at']) && newData.child('name').isString() && newData.child('name').val().length <= 14 && newData.child('at').val() === now && ((!data.exists() && newData.child('points').val() <= 100 && newData.child('games').val() === 1) || (data.exists() && newData.child('points').val() <= data.child('points').val() + 100 && newData.child('games').val() === data.child('games').val() + 1 && now > data.child('at').val() + 3000) || (auth.token.email === 'EMAIL_ADMIN' && auth.token.email_verified === true))"
+      }
+    },
+    // ---- Akun tersimpan ("Kartu Petualang"). Kunci 12 huruf adalah kata sandinya: hanya yang tahu kuncinya bisa membukanya.
+    "accounts": {
+      ".read": "auth != null && (auth.token.email === 'EMAIL_ADMIN' && auth.token.email_verified === true)",
+      "$key": {
+        ".read": "auth != null",
+        // Membuat akun baru, mengganti isi, atau mengganti kunci (yang lama dihapus, yang baru dibuat).
+        ".write": "auth != null && ((auth.token.email === 'EMAIL_ADMIN' && auth.token.email_verified === true) || (data.exists() ? (root.child('owners').child(data.child('pid').val()).child(auth.uid).exists() && root.child('accounts').child(root.child('owners').child(data.child('pid').val()).child(auth.uid).val()).child('pid').val() === data.child('pid').val()) : (newData.exists() && (newData.child('pid').val() === auth.uid || !root.child('owners').child(newData.child('pid').val()).exists() || (root.child('owners').child(newData.child('pid').val()).child(auth.uid).exists() && root.child('accounts').child(root.child('owners').child(newData.child('pid').val()).child(auth.uid).val()).child('pid').val() === newData.child('pid').val())))))",
+        ".validate": "$key.matches(/^[A-HJKMNP-Z2-9]{12}$/) && newData.hasChildren(['pid', 'name', 'n', 'char', 'look', 'no', 'since', 'pose']) && (!data.exists() || newData.child('pid').val() === data.child('pid').val()) && newData.parent().parent().child('names').child(newData.child('n').val()).val() === newData.child('pid').val()",
+        "pid": { ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{10,40}$/)" },
+        "name": { ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9 ]{2,14}$/)" },
+        "n": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9]{2,14}$/) && newData.val() === newData.parent().child('name').val().toLowerCase().replace(' ', '')" },
+        "char": { ".validate": "newData.isString() && newData.val().matches(/^(fox|panda|frog|tiger|bunny|dragon)$/)" },
+        "look": { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{8}$/)" },
+        "no": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= root.child('counter').child('players').val() && (!data.exists() || newData.val() === data.val())" },
+        "since": { ".validate": "newData.isNumber() && newData.val() <= now" },
+        "pose": { ".validate": "newData.isString() && newData.val().matches(/^[a-z]{2,12}$/)" },
+        "$other": { ".validate": false }
+      }
+    },
+    // Nama unik: satu nama (huruf kecil, tanpa spasi) menunjuk satu pemain. Hanya pemilik akun yang memakainya boleh memesan.
+    "names": {
+      ".read": "auth != null && (auth.token.email === 'EMAIL_ADMIN' && auth.token.email_verified === true)",
+      "$n": {
+        ".read": "auth != null",
+        ".write": "auth != null && ((auth.token.email === 'EMAIL_ADMIN' && auth.token.email_verified === true) || ((!data.exists() || (root.child('owners').child(data.val()).child(auth.uid).exists() && root.child('accounts').child(root.child('owners').child(data.val()).child(auth.uid).val()).child('pid').val() === data.val())) && (!newData.exists() || newData.parent().parent().child('accounts').child(newData.parent().parent().child('owners').child(newData.val()).child(auth.uid).val()).child('n').val() === $n)))",
+        ".validate": "$n.matches(/^[a-z0-9]{2,14}$/) && newData.isString() && newData.val().length <= 40"
+      }
+    },
+    // Perangkat yang sudah masuk ke sebuah akun, beserta kunci yang dipakainya. Begitu kunci diganti, semua perangkat lama keluar.
+    "owners": {
+      ".read": "auth != null && (auth.token.email === 'EMAIL_ADMIN' && auth.token.email_verified === true)",
+      "$pid": {
+        ".write": "auth != null && (auth.token.email === 'EMAIL_ADMIN' && auth.token.email_verified === true)",
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.isString() && newData.parent().parent().parent().child('accounts').child(newData.val()).child('pid').val() === $pid"
+        }
+      }
+    },
+    "counter": { "players": { ".read": "auth != null", ".write": "auth != null && newData.isNumber() && newData.val() === (data.exists() ? data.val() + 1 : 1)" } },
+    // Kemajuan game berlanjut (disiapkan): satu catatan teks per game untuk tiap akun tersimpan.
+    "saves": {
+      "$pid": {
+        ".read": "auth != null && ((auth.token.email === 'EMAIL_ADMIN' && auth.token.email_verified === true) || (root.child('owners').child($pid).child(auth.uid).exists() && root.child('accounts').child(root.child('owners').child($pid).child(auth.uid).val()).child('pid').val() === $pid))",
+        ".write": "auth != null && !newData.exists() && (auth.token.email === 'EMAIL_ADMIN' && auth.token.email_verified === true)",
+        "$game": { ".write": "auth != null && (root.child('owners').child($pid).child(auth.uid).exists() && root.child('accounts').child(root.child('owners').child($pid).child(auth.uid).val()).child('pid').val() === $pid)", ".validate": "$game.matches(/^[a-z0-9-]{2,20}$/) && newData.isString() && newData.val().length <= 6000" }
       }
     },
     "records": {
@@ -76,6 +125,7 @@
             "ready": { ".validate": "newData.isBoolean()" },
             "role": { ".validate": "newData.isString() && newData.val().matches(/^(kecil|tengah|besar)$/)" },
             "look": { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{8}$/)" },
+            "pid": { ".validate": "newData.isString() && (root.child('owners').child(newData.val()).child(auth.uid).exists() && root.child('accounts').child(root.child('owners').child(newData.val()).child(auth.uid).val()).child('pid').val() === newData.val())" },
             "ride": { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{1,2}$/)" },
             "$other": { ".validate": false }
           }

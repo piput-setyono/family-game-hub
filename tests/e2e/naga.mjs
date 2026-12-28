@@ -1,7 +1,8 @@
 // Naga Kecil: tiap "HP" hanya menekan tombol yang ada di layarnya; jawabannya "diucapkan" lewat rencana misi.
+import { create } from "./pilih.mjs";
 export async function playNaga({ P, N, on, step, shot, sleep, ready, assert, mini }) {
   const [A, B] = P, rest = P.slice(1), G = (p) => p.evaluate(() => { const s = window.__fk.race; return s?.g ? { ...s.g, phase: s.phase, plan: s.plan } : null; });
-  await A.click("[data-create=naga]"); await on(A, "lobby"); const code = await A.textContent("#lobbyCode");
+  await create(A, "naga"); await on(A, "lobby"); const code = await A.textContent("#lobbyCode");
   for (const p of rest) { await p.fill("#roomCode", code); await p.click("#joinRoom"); await on(p, "lobby"); }
   const want = ["besar", "tengah", "kecil", "tengah", "kecil", "besar"];
   for (const [i, p] of P.entries()) if (i < 2 || i > 2) await p.click(`#roleBox [data-role=${want[i]}]`); // pemain ke-3 sengaja tidak memilih

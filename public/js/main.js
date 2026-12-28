@@ -16,12 +16,16 @@ import { NagaSession } from "./games/naga/session.js";
 import { openBank, bankCounts } from "./games/face/bank.js";
 import { CHARACTER_IDS, ROOM } from "./shared/config.js";
 import { QUALITY, savedQuality, saveQuality } from "./core/performance-manager.js";
-import { packAvatar, randomAvatar, savedAvatar, saveAvatar } from "./core/avatar.js";
+import { packAvatar, randomAvatar, savedAvatar, saveAvatar, unpackAvatar } from "./core/avatar.js";
 import { show3d, styleRows } from "./ui/avatar-view.js";
 import { closeGuide, firstSetup, guideOnce, openGuide } from "./ui/start.js";
 import { autoFullscreen, guardTouch } from "./ui/touch-guard.js";
 import { RIDES } from "./shared/rides.js";
 import { GAMES } from "./shared/games.js";
+import { CARDS } from "./shared/catalog.js";
+import { drawCatalog } from "./ui/catalog-view.js";
+import { bindAccount, loginFromLink, openLogin, openWho } from "./ui/card-view.js";
+import * as acc from "./ui/account.js";
 import * as audio from "./audio/audio.js";
 
 const store = {
@@ -39,25 +43,34 @@ let room = null, session = null, park = null, bank = null, char = store.get("cha
 if (!CHARACTER_IDS.includes(char)) char = pick(CHARACTER_IDS);
 
 // ---- Beranda, profil, peringkat -------------------------------------------------
-const paintChip = () => { $("chipFace").src = portrait(char, { head: true, px: 96 }); $("chipName").textContent = $("nickname").value.trim() || "Pemain"; };
+const paintChip = () => { const saved = acc.current(); $("chipFace").src = portrait(char, { head: true, px: 96 }); $("chipName").textContent = `${$("nickname").value.trim() || "Pemain"}${saved ? " ★" : ""}`; };
 $("nickname").value = store.get("name") ?? randomName(); store.set("name", $("nickname").value);
 $("nickname").oninput = () => { store.set("name", $("nickname").value.trim() || null); paintChip(); };
 $("dice").onclick = () => { audio.play("tap"); $("nickname").value = randomName(); store.set("name", $("nickname").value); paintChip(); };
-characterPicker($("homeChars"), (id) => { char = id; store.set("char", id); markPicked($("homeChars"), id); paintChip(); audio.play("tap"); });
+characterPicker($("homeChars"), (id) => { char = id; store.set("char", id); acc.editSoon({ char: id }); markPicked($("homeChars"), id); paintChip(); audio.play("tap"); });
 markPicked($("homeChars"), char); paintChip();
 $("roomCode").oninput = (e) => { e.target.value = [...e.target.value.toUpperCase()].filter((c) => ROOM.CODE_ALPHABET.includes(c)).join("").slice(0, ROOM.CODE_LENGTH); };
 $("roomCode").onkeydown = (e) => { if (e.key === "Enter") $("joinRoom").click(); };
 $("roomCode").value = (new URLSearchParams(location.search).get("room") ?? "").toUpperCase().slice(0, ROOM.CODE_LENGTH);
+/** Jenis terakhir yang dimainkan dari tiap kartu diingat di HP ini. */
+const lastPlay = (card) => { const n = Number(store.get(`jenis.${card}`)); return CARDS[card].play[n] ?? CARDS[card].play[0]; };
+drawCatalog($("catalog"), (card, b) => busy(b, async () => { const p = lastPlay(card); enter((await call("createRoom", { ...profile(), game: p.game, options: p.set })).code); }));
 document.fonts.ready.then(drawCovers);
+
+/** Akun tersimpan memakai nama, karakter, dan gaya miliknya; tamu memakai yang terakhir dipakai di perangkat ini. */
+function useAccount(a) {
+  $("nickname").value = a?.name ?? store.get("name") ?? randomName(); $("nickname").readOnly = !!a; $("dice").hidden = !!a; $("nameHint").textContent = a ? "Nama tersimpan. Ubah lewat tombol Ganti nama." : "Jangan pakai nama lengkap. Nama ini terlihat di peringkat.";
+  if (a) { char = a.char; store.set("char", char); markPicked($("homeChars"), char); saveAvatar(unpackAvatar(a.look)); paintMyLook(); } paintChip(); if (document.body.dataset.screen === "profile") openProfile();
+}
+acc.listeners.add(useAccount);
 
 const PAGES = { home: () => {}, ranks: () => openBoard(), profile: () => { $("gfx").value = savedQuality(); paintMyLook(); openProfile(); } };
 function go(page) { show(page); PAGES[page](); for (const b of document.querySelectorAll("#nav [data-go]")) b.setAttribute("aria-current", b.dataset.go === page ? "page" : "false"); }
 for (const b of document.querySelectorAll("[data-go]")) b.onclick = () => { audio.play("tap"); go(b.dataset.go); };
+$("chipFace").closest("button").onclick = () => { audio.play("tap"); if (acc.accounts().length) openWho(); else go("profile"); };
+window.addEventListener("hashchange", () => { if (/k=/.test(location.hash)) location.reload(); });
 
-const profile = () => { const name = $("nickname").value.trim() || ($("nickname").value = randomName()); store.set("name", name); return { name, char, look: packAvatar(savedAvatar()) }; };
-for (const b of document.querySelectorAll("[data-create]")) b.onclick = () => busy(b, async () => {
-  enter((await call("createRoom", { ...profile(), game: b.dataset.create })).code);
-});
+const profile = () => { const name = $("nickname").value.trim() || ($("nickname").value = randomName()); const a = acc.current(); if (!a) store.set("name", name); return { name, char, look: packAvatar(savedAvatar()), pid: a?.pid }; };
 $("joinRoom").onclick = (e) => busy(e.currentTarget, async () => {
   const code = $("roomCode").value;
   if (code.length !== ROOM.CODE_LENGTH) return toast(`Kode room terdiri dari ${ROOM.CODE_LENGTH} huruf/angka.`);
@@ -78,7 +91,7 @@ $("gfx").onchange = () => { saveQuality($("gfx").value); audio.play("tap"); };
 // ---- Gaya karakter 3D (dipakai semua game 3D) ---------------------------------
 function paintLook(avatar) { styleRows($("lookRows"), avatar, setLook); show3d($("lookFace"), packAvatar(avatar)); }
 function paintMyLook() { show3d($("editLook").firstElementChild, packAvatar(savedAvatar())); }
-function setLook(avatar) { saveAvatar(avatar); audio.play("tap"); paintLook(avatar); }
+function setLook(avatar) { saveAvatar(avatar); acc.editSoon({ look: packAvatar(avatar) }); audio.play("tap"); paintLook(avatar); }
 $("editLook").onclick = () => { paintLook(savedAvatar()); $("lookDialog").showModal(); };
 $("lookRandom").onclick = () => setLook(randomAvatar());
 $("lookDialog").addEventListener("close", paintMyLook);
@@ -115,7 +128,8 @@ const act = {
   setRole: (role) => { audio.play("tap"); room.setRole(role).catch(() => toast("Peran belum tersimpan. Pasang aturan database terbaru (README).")); },
   myRide: () => myRide(room.game),
   setRide: (v) => { audio.play("tap"); store.set(`ride.${room.game}`, String(v)); rideSent = ""; sendRide(); renderLobby(room, act, bank); },
-  setGame: (game) => call("setGame", { code: room.code, game }).catch((e) => toast(friendly(e))),
+  setCard: (card) => { const p = lastPlay(card); return act.setPlay(card, CARDS[card].play.indexOf(p)); },
+  setPlay: (card, i) => { const p = CARDS[card].play[i]; store.set(`jenis.${card}`, String(i)); audio.play("tap"); return call("setGame", { code: room.code, game: p.game, options: { ...(p.game === room.game ? room.data.options : {}), ...p.set } }).catch((e) => toast(friendly(e))); },
   setOption: (key, value) => call("setGame", { code: room.code, game: room.game, options: { ...room.data.options, [key]: value } }).catch((e) => { $("options").dataset.sig = ""; toast(friendly(e)); }),
 };
 $("kickDialog").addEventListener("close", () => { if ($("kickDialog").returnValue === "yes") call("kickPlayer", { code: room.code, player: $("kickDialog").dataset.id }).catch((e) => toast(friendly(e))); $("kickDialog").returnValue = ""; });
@@ -146,7 +160,7 @@ function onRoom(key) {
     if (!room.playing) { lobby(); $("lobbyHint").textContent = "Permainan sedang berlangsung. Kamu ikut ronde berikutnya!"; return; }
     if (session?.round !== meta.round) beginGame(); else session.update?.(key);
   } else if (meta.status === "finished" && results) {
-    if (document.body.dataset.screen !== "results") { endGame(); call("recordResult", { code: room.code }).catch((e) => console.warn("profil", e.message)); renderResults(room, uid); show("results"); confetti($("confetti")); audio.play("mission"); } else if (key === "runs" || key === "session") renderResults(room, uid, true); else renderHostTools(room); // dua data itu bisa tiba setelah layar hasil tampil
+    if (document.body.dataset.screen !== "results") { endGame(); call("recordResult", { code: room.code, ...acc.recordAs() }).catch((e) => console.warn("profil", e.message)); renderResults(room, uid); show("results"); confetti($("confetti")); audio.play("mission"); } else if (key === "runs" || key === "session") renderResults(room, uid, true); else renderHostTools(room); // dua data itu bisa tiba setelah layar hasil tampil
   }
 }
 async function beginGame() {
@@ -220,8 +234,11 @@ document.addEventListener("pointerup", (e) => {
 document.addEventListener("visibilitychange", () => { if (!document.hidden && room) navigator.wakeLock?.request("screen").catch(() => {}); });
 
 async function boot() {
-  go("home");
-  const setup = firstSetup({ store, getChar: () => char, setChar: (id) => { char = id; store.set("char", id); markPicked($("homeChars"), id); }, randomName }).then((name) => { if (name) { $("nickname").value = name; store.set("name", name); } paintChip(); return !!name; });
+  // Tautan Kunci Akun: kuncinya langsung dihapus dari alamat supaya tidak ikut tersalin atau tersimpan di riwayat.
+  const card = /k=/.test(location.hash) ? location.hash : null; if (card) history.replaceState(null, "", location.pathname + location.search);
+  bindAccount({ profile }); useAccount(acc.current()); go("home");
+  if (card) { try { if (await loginFromLink(card)) store.set("setup", "1"); } catch (e) { toast(friendly(e)); } }
+  const setup = firstSetup({ store, getChar: () => char, setChar: (id) => { char = id; store.set("char", id); markPicked($("homeChars"), id); }, randomName, login: openLogin }).then((name) => { if (name && !acc.current()) { $("nickname").value = name; store.set("name", name); } paintChip(); return !!name; });
   const saved = store.get("room");
   if (saved && !$("roomCode").value) document.body.classList.add("reconnect");
   try {
@@ -229,10 +246,11 @@ async function boot() {
     $("homeStatus").textContent = isEmulator ? "Mode emulator lokal" : "";
     // Halaman termuat ulang atau sinyal putus: masuk lagi ke room yang sama.
     if (saved && !$("roomCode").value) { try { enter((await call("joinRoom", { ...profile(), code: saved })).code); } catch { store.set("room", null); } }
+    acc.refresh().then((r) => r === "mati" && toast("Kartu akunmu sudah diganti. Masuk lagi dengan kartu yang baru."), () => { /* sinyal lemah atau aturan lama: akun tetap dipakai */ });
   } catch (e) { $("homeStatus").textContent = friendly(e); $("homeStatus").classList.add("warn"); }
   document.body.classList.remove("reconnect");
   // Datang lewat tautan atau QR undangan: setelah nama dan karakter siap, langsung masuk ke room.
   if ((await setup) && $("roomCode").value.length === ROOM.CODE_LENGTH && !room) $("joinRoom").click();
 }
 boot();
-if (isEmulator) window.__fk = { get room() { return room; }, get race() { return session; }, get park() { return park; }, serverNow }; // hanya untuk uji otomatis
+if (isEmulator) window.__fk = { get room() { return room; }, get race() { return session; }, acc, get park() { return park; }, serverNow }; // hanya untuk uji otomatis

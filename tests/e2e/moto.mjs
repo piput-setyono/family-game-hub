@@ -1,11 +1,12 @@
 // Moto Rush 3D: beberapa HP membalap di room yang sama. "Bantuan penuh" mengemudikan motor lewat fisika asli;
 // pemain pertama juga memakai tombol sentuh.
+import { create } from "./pilih.mjs";
 export async function playMoto({ P, N, on, step, shot, sleep, ready, assert, mini }) {
   const [A, B] = P, rest = P.slice(1), R = (p) => p.evaluate(() => { const q = window.__fk.race, s = q?.scene; return s ? { x: s.b.x, y: s.b.y, z: s.b.z, v: s.b.v, n: s.pr.n, fin: s.finished, run: s.running, others: [...s.others.values()].filter((o) => o.s && o.online).map((o) => ({ x: o.s.x, y: o.s.y, z: o.s.z })), place: document.getElementById("r3Place").textContent, ...q.engine.stats() } : null; });
   await A.evaluate(() => localStorage.setItem("fk.assist", "ringan")); for (const p of rest) await p.evaluate(() => localStorage.setItem("fk.assist", "penuh"));
   // Gaya diatur di Profil, bukan di lobby
   await A.click("#chipName"); await A.click("#editLook"); await A.waitForSelector("#lookDialog[open]"); await A.click("#lookRandom"); await A.click('#lookRows [data-style="hat"] button:last-child'); await A.waitForFunction(() => document.getElementById("lookFace").src.startsWith("data:image/png"), null, { timeout: 40000 }); await sleep(300); await shot(A, "60-gaya"); await A.click("#lookDialog .go"); await A.evaluate(() => { const h = document.getElementById(document.body.dataset.screen); if (h) h.scrollTop = 0; }); await A.waitForTimeout(280); await A.click('#nav [data-go="home"]');
-  await A.click("[data-create=moto]"); await on(A, "lobby"); const code = await A.textContent("#lobbyCode"); for (const p of rest) { await p.fill("#roomCode", code); await p.click("#joinRoom"); await on(p, "lobby"); }
+  await create(A, "moto"); await on(A, "lobby"); const code = await A.textContent("#lobbyCode"); for (const p of rest) { await p.fill("#roomCode", code); await p.click("#joinRoom"); await on(p, "lobby"); }
   // Gaya karakter terlihat oleh pemain lain
   const look = await A.evaluate(() => localStorage.getItem("fk.avatar")); await B.waitForFunction((l) => Object.values(window.__fk.room.data.players).some((p) => p.look === l), look); await B.waitForFunction((n) => [...document.querySelectorAll("#seats img")].filter((i) => i.src.startsWith("data:image/png") && i.dataset.look).length === n, N, { timeout: 40000 }); step("moto: gaya karakter 3D tiap pemain tampil di lobby semua HP");
   // Kendaraan: satu-satunya pilihan di lobby
@@ -32,5 +33,5 @@ export async function playMoto({ P, N, on, step, shot, sleep, ready, assert, min
   }
   await A.click("#rematch"); await Promise.all(P.map((p) => on(p, "lobby"))); for (const p of P) await p.click("#leaveLobby"); await Promise.all(P.map((p) => on(p, "home"))); assert.equal(await A.locator(".view3d").count(), 0);
   if (mini) { for (let i = 0; mini.dump()?.rooms && i < 40; i++) await sleep(250); assert.equal(mini.dump()?.rooms ?? null, null, "room tertinggal"); }
-  await A.evaluate(() => { const h = document.getElementById(document.body.dataset.screen); if (h) h.scrollTop = 0; }); await A.waitForTimeout(280); await A.click('#nav [data-go="ranks"]'); await A.click('#boardTabs button:has-text("Moto")'); await A.waitForSelector("#recordList li"); await shot(A, "68-rekor"); step("moto: rekor tampil di Peringkat"); await A.evaluate(() => { const h = document.getElementById(document.body.dataset.screen); if (h) h.scrollTop = 0; }); await A.waitForTimeout(280); await A.click('#nav [data-go="home"]'); await sleep(200); await shot(A, "69-beranda");
+  await A.evaluate(() => { const h = document.getElementById(document.body.dataset.screen); if (h) h.scrollTop = 0; }); await A.waitForTimeout(280); await A.click('#nav [data-go="ranks"]'); await A.click('#boardTabs button:has-text("Balap Seru")'); await A.click('#boardPlays button:has-text("Moto")'); await A.waitForSelector("#recordList li"); await shot(A, "68-rekor"); step("moto: rekor tampil di Peringkat"); await A.evaluate(() => { const h = document.getElementById(document.body.dataset.screen); if (h) h.scrollTop = 0; }); await A.waitForTimeout(280); await A.click('#nav [data-go="home"]'); await sleep(200); await shot(A, "69-beranda");
 }

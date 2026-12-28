@@ -19,15 +19,18 @@ for (const f of code) {
 for (const f of walk(join(root, "public")).filter((f) => /\.(js|html|css)$/.test(f) && !f.includes("vendor"))) {
   if (/GEMINI_API_KEY|generativelanguage\.googleapis|x-goog-api-key|private_key/i.test(readFileSync(f, "utf8"))) bad(`${f}: ada jejak rahasia/Gemini di frontend`);
 }
+const page = (f) => [...readFileSync(join(root, "public", f), "utf8").matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]), adminIds = page("admin.html");
 const ids = [...readFileSync(join(root, "public/index.html"), "utf8").matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
 for (const id of new Set(ids.filter((v, i) => ids.indexOf(v) !== i))) bad(`index.html: id ganda "${id}"`);
 // Gambar SVG game memasang sebagian elemen saat bermain.
 ids.push(...[...readFileSync(join(root, "public/js/games/naga/art.js"), "utf8").matchAll(/\sid="([^"$]+)"/g)].map((m) => m[1]), "nFx", "nServe");
-for (const f of walk(join(root, "public/js"))) for (const m of readFileSync(f, "utf8").matchAll(/\$\("([\w-]+)"\)/g)) if (!ids.includes(m[1])) bad(`${f}: elemen #${m[1]} tidak ada`);
+for (const f of walk(join(root, "public/js"))) for (const m of readFileSync(f, "utf8").matchAll(/\$\("([\w-]+)"\)/g)) if (!(f.endsWith("js/admin.js") ? adminIds : ids).includes(m[1])) bad(`${f}: elemen #${m[1]} tidak ada`);
 // Kunci Gemini (AIza... selain konfigurasi web Firebase, atau AQ....) tidak boleh masuk repo.
 for (const f of [...walk(join(root, "public")), ...walk(join(root, "scripts"))].filter((f) => /\.(js|mjs|json|html|md|example)$/.test(f))) if (/AQ\.[A-Za-z0-9_-]{30,}/.test(readFileSync(f, "utf8"))) bad(`${f}: berisi kunci API rahasia`);
 // Tiap nama yang diimpor harus benar-benar diekspor oleh berkas tujuannya (termasuk bundel vendor).
 const exported = new Map(), names = async (f) => { if (!exported.has(f)) { const src = readFileSync(f, "utf8"), set = new Set(); for (const m of src.matchAll(/export\s*\{([^}]*)\}/g)) for (const x of m[1].split(",")) set.add(x.trim().split(/\s+as\s+/).at(-1)); for (const m of src.matchAll(/export\s+(?:async\s+)?(?:function\*?|class)\s+([\w$]+)/g)) set.add(m[1]); for (const m of src.matchAll(/export\s+(?:const|let)\s+([^\n]*)/g)) for (const x of m[1].matchAll(/(?:^|,)\s*([\w$]+)\s*(?==[^=>]|,|;)/g)) set.add(x[1]); if (/export\s+default/.test(src)) set.add("default"); exported.set(f, set); } return exported.get(f); };
 for (const f of walk(join(root, "public/js"))) for (const m of readFileSync(f, "utf8").matchAll(/import\s*\{([^}]*)\}\s*from\s*"(\.[^"]+)"/g)) { const have = await names(resolve(dirname(f), m[2])); for (const x of m[1].split(",").map((v) => v.trim().split(/\s+as\s+/)[0]).filter(Boolean)) if (!have.has(x)) bad(`${f}: "${x}" tidak diekspor oleh ${m[2]}`); }
+// Email admin hanya ada di aturan yang dipasang di Firebase, bukan di repo publik ini.
+if (!/EMAIL_ADMIN/.test(readFileSync(join(root, "database.rules.json"), "utf8")) || /auth\.token\.email === '[^']*@/.test(readFileSync(join(root, "database.rules.json"), "utf8"))) bad("database.rules.json: email admin harus tetap EMAIL_ADMIN");
 if (errors) process.exit(1);
 console.log(`Pemeriksaan statis lolos (${code.length} berkas).`);

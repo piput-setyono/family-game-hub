@@ -14,7 +14,9 @@ function profile(data) {
   return { name, char: data.char };
 }
 /** Gaya karakter 3D dikirim terpisah: bila aturan database belum diperbarui, game lama tetap bisa dimainkan. */
-function sendLook(room$, uid, look) { if (/^\d{8}$/.test(look ?? "")) room$.child(`players/${uid}/look`).set(look).catch(() => { /* aturan lama */ });
+function sendLook(room$, uid, { look, pid }) {
+  if (/^\d{8}$/.test(look ?? "")) room$.child(`players/${uid}/look`).set(look).catch(() => { /* aturan lama */ });
+  if (pid) room$.child(`players/${uid}/pid`).set(pid).catch(() => { /* aturan lama */ });
 }
 const newCode = () => Array.from({ length: ROOM.CODE_LENGTH }, () => ROOM.CODE_ALPHABET[randomInt(ROOM.CODE_ALPHABET.length)]).join("");
 
@@ -27,9 +29,9 @@ export async function createRoom(data, uid) {
     await room$.set({ // aturan database menolak bila kodenya baru saja dipakai orang lain
       meta: { hostId: uid, status: "waiting", createdAt: now, expiresAt: now + ROOM.TTL_MS, round: 0, game },
       players: { [uid]: { ...me, joinedAt: now } }, presence: { [uid]: { online: true, at: TIMESTAMP } },
-      mission: pickMission(), options: cleanOptions(game),
+      mission: pickMission(), options: cleanOptions(game, data.options),
     });
-    sendLook(room$, uid, data.look);
+    sendLook(room$, uid, data);
     return { code };
   }
   return fail("unavailable", "Belum berhasil membuat room. Coba lagi.");
@@ -50,7 +52,7 @@ export async function joinRoom(data, uid) {
     if (now.findIndex(([id]) => id === uid) >= max) { await room$.child(`players/${uid}`).remove(); full(); }
   }
   await room$.child(`presence/${uid}`).set({ online: true, at: TIMESTAMP });
-  sendLook(room$, uid, data.look);
+  sendLook(room$, uid, data);
   return { code };
 }
 
