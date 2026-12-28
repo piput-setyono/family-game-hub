@@ -21,7 +21,7 @@ export const BUBBLE = { id: "gelembung", name: "Gelembung Sahabat", icon: "🫧"
 export const SHY = { volt_chick: 2, leaf_bunny: 1, aqua_turtle: 0 };
 /** Peluang tangkap = dasar × (1,3 − sisa HP) + makanan kesukaan + kegagalan sebelumnya, dibatasi 10-95%. */
 export const CATCH = { base: { common: 0.7, uncommon: 0.55, rare: 0.4 }, food: 0.15, foodMax: 3, fail: 0.1, min: 0.1, max: 0.95 };
-export const TIRED = 0.3, WILD_HARD = { hp: 0.75, attack: 0.65, shards: 1 }, FREED_MAX = 3;
+export const TIRED = 0.3, WILD_HARD = { hp: 0.6, attack: 0.55, shards: 1 }, FREED_MAX = 3;
 
 const smooth = (x, a, b) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export function height(x, z) {
