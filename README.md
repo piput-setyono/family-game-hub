@@ -71,6 +71,9 @@ Tekan **🎙️ Mengobrol dengan suara** di lobby, atau ikon mikrofon di layar p
 
 **Admin** membuka `public/admin.html` dan masuk dengan Google. Admin bisa mencari pemain, mengunduh ulang kartunya, mengganti kunci atau nama, dan menghapus akun. Siapa adminnya ditentukan oleh aturan database, bukan oleh halaman itu.
 
+## Room yang sedang buka
+Beranda menampilkan room yang sedang buka beserta nama pembuatnya, jadi teman cukup menekan **Gabung**. Daftar ini terlihat oleh siapa pun yang membuka game. Pengatur bisa menutup room lewat tombol **Room terlihat di beranda** di lobby; room tertutup hanya bisa dimasuki dengan kode, QR, atau tautan.
+
 ## Mengaktifkan (sekali saja, bisa dari HP, tanpa kartu)
 
 Game memakai paket gratis **Spark**: hanya login anonim dan Realtime Database. Tidak ada Cloud Functions.
@@ -78,7 +81,7 @@ Game memakai paket gratis **Spark**: hanya login anonim dan Realtime Database. T
 1. Buka [Firebase Console](https://console.firebase.google.com/project/family-game-hub-36661).
 2. **Authentication** > Sign-in method > **Anonymous** > aktifkan. Untuk halaman admin, aktifkan juga **Google**, lalu di tab Settings > **Authorized domains** tambahkan `piput-setyono.github.io`.
 3. **Realtime Database** > tab **Rules** > hapus isinya, tempel seluruh isi [`database.rules.json`](database.rules.json), ganti setiap `EMAIL_ADMIN` dengan alamat Gmail admin > **Publish**. Jangan simpan alamat itu di repo ini karena repo ini publik. Setiap kali berkas itu berubah, tempel ulang.
-4. **GitHub Pages**: Settings > Pages > Source: **GitHub Actions**. Game terbit di `https://piput-setyono.github.io/fantasy-kart/`.
+4. **GitHub Pages**: Settings > Pages > Source: **GitHub Actions**. Game terbit di `https://piput-setyono.github.io/family-game-hub/`.
 
 Dengan komputer, langkah 3 bisa diganti `npx firebase login` lalu `npm run deploy` (ganti `EMAIL_ADMIN` dulu di salinan lokal, jangan di-commit).
 

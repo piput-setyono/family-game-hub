@@ -13,6 +13,24 @@
         ".validate": "newData.hasChildren(['name', 'char', 'points', 'games', 'at']) && newData.child('name').isString() && newData.child('name').val().length <= 14 && newData.child('at').val() === now && ((!data.exists() && newData.child('points').val() <= 100 && newData.child('games').val() === 1) || (data.exists() && newData.child('points').val() <= data.child('points').val() + 100 && newData.child('games').val() === data.child('games').val() + 1 && now > data.child('at').val() + 3000) || (auth.token.email === 'EMAIL_ADMIN' && auth.token.email_verified === true))"
       }
     },
+    // Daftar room yang sedang buka, untuk beranda. Isinya hanya nama panggilan pengatur, jenis permainan, dan jumlah pemain.
+    "open": {
+      ".read": "auth != null && query.orderByChild === 'at' && query.limitToLast <= 30",
+      ".indexOn": ["at"],
+      "$code": {
+        ".write": "auth != null && (newData.exists() ? root.child('rooms').child($code).child('meta').child('hostId').val() === auth.uid && root.child('rooms').child($code).child('meta').child('tutup').val() !== true : (data.child('host').val() === auth.uid || root.child('rooms').child($code).child('meta').child('hostId').val() === auth.uid || !root.child('rooms').child($code).exists()))",
+        ".validate": "newData.hasChildren(['host', 'name', 'char', 'play', 'n', 'main', 'at'])",
+        "host": { ".validate": "newData.val() === auth.uid" },
+        "name": { ".validate": "newData.isString() && newData.val() === root.child('rooms').child($code).child('players').child(auth.uid).child('name').val()" },
+        "char": { ".validate": "newData.isString() && newData.val() === root.child('rooms').child($code).child('players').child(auth.uid).child('char').val()" },
+        "saved": { ".validate": "newData.val() === true && root.child('rooms').child($code).child('players').child(auth.uid).child('pid').exists()" },
+        "play": { ".validate": "newData.isString() && newData.val().matches(/^[a-z]{2,10}[0-9]$/)" },
+        "n": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 20" },
+        "main": { ".validate": "newData.isBoolean()" },
+        "at": { ".validate": "newData.val() === now" },
+        "$other": { ".validate": false }
+      }
+    },
     // ---- Akun tersimpan ("Kartu Petualang"). Kunci 12 huruf adalah kata sandinya: hanya yang tahu kuncinya bisa membukanya.
     "accounts": {
       ".read": "auth != null && (auth.token.email === 'EMAIL_ADMIN' && auth.token.email_verified === true)",
@@ -112,6 +130,7 @@
             ".validate": "root.child('rooms').child($code).child('players').child(newData.val()).exists() || !root.child('rooms').child($code).exists()"
           },
           "status": { ".write": "auth != null && root.child('rooms').child($code).child('players').child(auth.uid).exists() && newData.val() === 'finished'", ".validate": "newData.val() === 'waiting' || newData.val() === 'racing' || newData.val() === 'finished'" },
+          "tutup": { ".validate": "newData.isBoolean()" },
           "awarded": { ".write": "auth != null && root.child('rooms').child($code).child('players').child(auth.uid).exists() && newData.isNumber()" },
           "expiresAt": { ".validate": "newData.isNumber() && newData.val() <= now + 10800000" }
         },

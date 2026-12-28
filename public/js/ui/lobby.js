@@ -69,6 +69,7 @@ export function renderLobby(room, act, bank) {
     $("optionNote").textContent = OPTIONS[game].track ? "Tombol Bantuan di layar balap memudahkan anak kecil." : game === "naga" ? "Pilih peranmu: Si Kecil mengetuk, Penjelajah memilih, Pemandu membaca petunjuk rahasia. Peran kosong dirangkap otomatis." : game === "face" ? (opt.mode === "kartun" ? "Bergiliran bertanya ya/tidak. Siapa pun boleh menebak kapan saja, tetapi hanya 3 kali!" : host ? (n === null ? "" : n ? `${n} foto siap dipakai${opt.category === "semua" ? "" : ` di ${CATEGORIES[opt.category]}`}.` : "Belum ada foto. Isi bank soal dulu.") : "Host menyiapkan foto dan soalnya.")
       : { survival: "Kumpulkan kristal dan harta, lalu keluar sebelum waktu habis. Ganggu lawan dengan item!", race: "Yang keluar lebih dulu menang.", treasure: "Kristal dan peti hadiah paling berharga.", team: "Dua tim; skor anggota dijumlahkan." }[opt.mode] ?? "";
   }
+  const closed = !!room.data.meta.tutup; $("closeRoom").hidden = !host; $("closeRoom").textContent = closed ? "🔒 Room tertutup, masuk pakai kode" : "👀 Room terlihat di beranda"; $("closeRoom").setAttribute("aria-pressed", String(closed));
   const waiting = online.filter((p) => !p.host && !p.ready).length;
   $("startRace").hidden = !host; $("readyBtn").hidden = host;
   $("readyBtn").textContent = me?.ready ? "Batal siap" : "Aku siap!"; $("readyBtn").classList.toggle("go", !me?.ready); $("readyBtn").classList.toggle("plain", !!me?.ready);

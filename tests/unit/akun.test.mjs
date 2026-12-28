@@ -39,3 +39,10 @@ test("akun: nomor petualang naik satu per satu; lencana di room hanya untuk pemi
   const d = { ...base(), rooms: { ABCDE: { meta: { hostId: "hpA", status: "waiting", expiresAt: T + 9e5 }, players: { hpA: { name: "Bi Ma", char: "fox", joinedAt: 1 }, tamu: { name: "Bima", char: "fox", joinedAt: 2 } } } } };
   assert.equal(wr(d, as("hpA"), "/rooms/ABCDE/players/hpA/pid", "pidbima123456"), true); assert.equal(wr(d, as("tamu"), "/rooms/ABCDE/players/tamu/pid", "pidbima123456"), false);
 });
+test("daftar room: hanya pengatur yang menulis barisnya, dengan nama aslinya; room tertutup tidak bisa didaftarkan", () => {
+  const room = (m = {}) => ({ rooms: { ABCDE: { meta: { hostId: "hpA", status: "waiting", expiresAt: T + 9e5, ...m }, players: { hpA: { name: "Bima", char: "fox", joinedAt: 1 }, hpB: { name: "Siti", char: "frog", joinedAt: 2 } } } } }), row = (o = {}) => ({ host: "hpA", name: "Bima", char: "fox", play: "balap1", n: 2, main: false, at: { ".sv": "timestamp" }, ...o }), P = "/open/ABCDE";
+  assert.equal(wr(room(), as("hpA"), P, row()), true); assert.equal(wr(room(), as("hpB"), P, row({ host: "hpB", name: "Siti", char: "frog" })), false, "bukan pengatur"); assert.equal(wr(room({ tutup: true }), as("hpA"), P, row()), false, "room tertutup");
+  for (const bad of [{ name: "Orang Lain" }, { host: "hpB" }, { play: "<b>" }, { n: 0 }, { saved: true }, { at: 5 }, { iklan: "x" }]) assert.equal(wr(room(), as("hpA"), P, row(bad)), false, JSON.stringify(bad));
+  const d = { ...room(), open: { ABCDE: { ...row(), at: T - 5 } } }; assert.equal(wr(d, as("hpA"), P, null), true); assert.equal(wr(d, as("hpB"), P, null), false); assert.equal(wr({ open: d.open }, as("hpB"), P, null), true, "sisa room yang sudah tidak ada");
+  assert.equal(wr(room(), as("hpA"), "/rooms/ABCDE/meta/tutup", true), true); assert.equal(wr(room(), as("hpB"), "/rooms/ABCDE/meta/tutup", true), false);
+});

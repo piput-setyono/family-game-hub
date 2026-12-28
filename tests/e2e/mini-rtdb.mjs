@@ -15,7 +15,7 @@ function filter(v, q) {
   return cut.length ? Object.fromEntries(cut) : null;
 }
 // targaryen tidak menilai variabel `query`; dua aturan daftar itu diperiksa di sini dan oleh emulator resmi.
-const mayList = (c, p, q) => !!c.uid && !!q && p.length === 1 && ((p[0] === "profiles" && q.l <= 50 && q.vf === "r") || (p[0] === "rooms" && q.i === "meta/expiresAt" && q.ep < Date.now() && q.l <= 5));
+const mayList = (c, p, q) => !!c.uid && !!q && p.length === 1 && ((p[0] === "profiles" && q.l <= 50 && q.vf === "r") || (p[0] === "open" && q.i === "at" && q.vf === "r" && q.l <= 30) || (p[0] === "rooms" && q.i === "meta/expiresAt" && q.ep < Date.now() && q.l <= 5));
 const parts = (p) => p.split("/").filter(Boolean).map(decodeURIComponent);
 const get = (n, p) => p.reduce((a, k) => (a && typeof a === "object" ? a[k] ?? null : null), n) ?? null;
 const prune = (v) => {
@@ -56,9 +56,9 @@ export function startMiniRtdb(port) {
     stats.writes++;
     const before = root;
     if (merge) for (const [k, v] of Object.entries(val)) root = put(root, [...p, ...parts(k)], v); else root = put(root, p, val);
-    for (const o of clients) for (const [key, l] of o.listens) {
-      const a = get(before, l), b = get(root, l);
-      if (!canRead(o, l)) { o.listens.delete(key); o.send({ t: "d", d: { a: "c", b: { p: l.join("/") } } }); } else if (a !== b && JSON.stringify(a) !== JSON.stringify(b)) o.send({ t: "d", d: { a: "d", b: { p: l.join("/"), d: b } } });
+    for (const o of clients) for (const [key, { l, q, tag }] of o.listens) {
+      const a = filter(get(before, l), q), b = filter(get(root, l), q);
+      if (!(q ? mayList(o, l, q) : canRead(o, l))) { o.listens.delete(key); o.send({ t: "d", d: { a: "c", b: { p: l.join("/") } } }); } else if (a !== b && JSON.stringify(a) !== JSON.stringify(b)) o.send({ t: "d", d: { a: "d", b: { p: l.join("/"), d: b, ...(tag ? { t: tag } : {}) } } });
     }
     return true;
   }
@@ -87,9 +87,9 @@ export function startMiniRtdb(port) {
         if (!(b.q ? mayList(c, p, b.q) : canRead(c, p))) return no("permission_denied", "Permission denied");
         const v = filter(get(root, p), b.q);
         if (a === "g") return ok(v);
-        c.listens.set(p.join("/"), p); c.send({ t: "d", d: { a: "d", b: { p: p.join("/"), d: v } } }); return ok({});
+        c.listens.set(p.join("/") + (b.t ? `#${b.t}` : ""), { l: p, q: b.q, tag: b.t }); c.send({ t: "d", d: { a: "d", b: { p: p.join("/"), d: v, ...(b.t ? { t: b.t } : {}) } } }); return ok({});
       }
-      if (a === "n") { c.listens.delete(p.join("/")); return ok(); }
+      if (a === "n") { c.listens.delete(p.join("/") + (b.t ? `#${b.t}` : "")); return ok(); }
       if (a === "p" || a === "m") {
         if (b.h !== undefined && b.h !== hash(get(root, p))) return no("datastale", "datastale");
         return write(c, p, b.d, a === "m") ? ok() : no("permission_denied", "Permission denied");

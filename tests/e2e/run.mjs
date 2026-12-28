@@ -51,7 +51,7 @@ async function phone(i) {
   await page.click("#setupNext"); await page.click("#setupDone");
   return page;
 }
-const shot = (p, name) => (SHOTS ? p.screenshot({ path: `${OUT}${name}.png` }) : null);
+const shot = (p, name) => (SHOTS ? p.screenshot({ path: `${OUT}${name}.png` }).catch((e) => console.log(`  gambar ${name} dilewati: ${e.message.split("\n")[0]}`)) : null);
 const on = (p, id, ms = 30000) => p.waitForFunction((s) => document.body.dataset.screen === s, id, { timeout: ms });
 
 // Pengemudi uji: menekan kontrol yang sama dengan pemain (arah joystick + gas) lewat objek Controls.
@@ -144,7 +144,8 @@ try {
   for (const p of P) await p.evaluate(() => document.getElementById(document.body.dataset.screen === "lobby" ? "leaveLobby" : "backHome").click()); await Promise.all(P.map((p) => on(p, "home"))); for (let i = 0; mini && mini.dump()?.rooms && i < 60; i++) await sleep(250);
   if (mini) { assert.equal(mini.dump()?.rooms ?? null, null, "room kosong harus terhapus"); step("room kosong terhapus"); console.log("  penulisan:", mini.stats.writes, "| ditolak:", JSON.stringify(mini.stats.deniedPaths)); }
   if (mini) assert.deepEqual([...mini.stats.namespaces], ["demo-fantasy-kart-default-rtdb"], "klien dan server memakai database berbeda");
-  const only = (process.env.FK_GAMES ?? "awal,akun,suara,miring,hemat,taman,moto,superkart,sky,runner,arena,traffic,trail,atletik,ninja,hamster,panah,karambol,petualang,zuma,benteng,ekstrem,olahraga,naga,face,maze").split(",");
+  const only = (process.env.FK_GAMES ?? "awal,daftar,akun,suara,miring,hemat,taman,moto,superkart,sky,runner,arena,traffic,trail,atletik,ninja,hamster,panah,karambol,petualang,zuma,benteng,ekstrem,olahraga,naga,face,maze").split(",");
+  if (only.includes("daftar")) await (await import("./daftar.mjs")).playList({ P, on, step, shot, sleep, assert });
   if (only.includes("akun")) await (await import("./akun.mjs")).playAccount({ P, browser, on, step, shot, sleep, assert, URL0 });
   if (only.includes("awal")) await (await import("./awal.mjs")).playStart({ P, browser, on, step, shot, sleep, assert, URL0 });
   if (only.includes("taman")) await (await import("./taman.mjs")).playPark({ P, on, step, shot, sleep, assert });

@@ -25,6 +25,8 @@ import { GAMES } from "./shared/games.js";
 import { CARDS } from "./shared/catalog.js";
 import { drawCatalog } from "./ui/catalog-view.js";
 import { bindAccount, loginFromLink, openLogin, openWho } from "./ui/card-view.js";
+import { Listing, watchRooms } from "./net/listing.js";
+import { drawRooms } from "./ui/open-rooms.js";
 import * as acc from "./ui/account.js";
 import * as audio from "./audio/audio.js";
 
@@ -54,7 +56,7 @@ $("roomCode").onkeydown = (e) => { if (e.key === "Enter") $("joinRoom").click();
 $("roomCode").value = (new URLSearchParams(location.search).get("room") ?? "").toUpperCase().slice(0, ROOM.CODE_LENGTH);
 /** Jenis terakhir yang dimainkan dari tiap kartu diingat di HP ini. */
 const lastPlay = (card) => { const n = Number(store.get(`jenis.${card}`)); return CARDS[card].play[n] ?? CARDS[card].play[0]; };
-drawCatalog($("catalog"), (card, b) => busy(b, async () => { const p = lastPlay(card); enter((await call("createRoom", { ...profile(), game: p.game, options: p.set })).code); }));
+drawCatalog($("catalog"), (card, b) => busy(b, async () => { const p = lastPlay(card); enter((await call("createRoom", { ...profile(), game: p.game, options: p.set, tutup: store.get("tutup") === "1" })).code); }));
 document.fonts.ready.then(drawCovers);
 
 /** Akun tersimpan memakai nama, karakter, dan gaya miliknya; tamu memakai yang terakhir dipakai di perangkat ini. */
@@ -65,12 +67,16 @@ function useAccount(a) {
 acc.listeners.add(useAccount);
 
 const PAGES = { home: () => {}, ranks: () => openBoard(), profile: () => { $("gfx").value = savedQuality(); paintMyLook(); openProfile(); } };
-function go(page) { show(page); PAGES[page](); for (const b of document.querySelectorAll("#nav [data-go]")) b.setAttribute("aria-current", b.dataset.go === page ? "page" : "false"); }
+function go(page) { show(page); rooms(page === "home"); PAGES[page](); for (const b of document.querySelectorAll("#nav [data-go]")) b.setAttribute("aria-current", b.dataset.go === page ? "page" : "false"); }
 for (const b of document.querySelectorAll("[data-go]")) b.onclick = () => { audio.play("tap"); go(b.dataset.go); };
 $("chipFace").closest("button").onclick = () => { audio.play("tap"); if (acc.accounts().length) openWho(); else go("profile"); };
 window.addEventListener("hashchange", () => { if (/k=/.test(location.hash)) location.reload(); });
 
 const profile = () => { const name = $("nickname").value.trim() || ($("nickname").value = randomName()); const a = acc.current(); if (!a) store.set("name", name); return { name, char, look: packAvatar(savedAvatar()), pid: a?.pid }; };
+const joinCode = (code, b) => busy(b, async () => enter((await call("joinRoom", { ...profile(), code })).code));
+/** Daftar room hanya dipantau selama beranda terbuka. */
+let unwatch = null; const rooms = (on) => { unwatch?.(); unwatch = on ? watchRooms((list) => drawRooms(list, joinCode)) : null; };
+$("closeRoom").onclick = (e) => busy(e.currentTarget, async () => { const tutup = !room.data.meta.tutup; store.set("tutup", tutup ? "1" : null); await call("setClosed", { code: room.code, tutup }); toast(tutup ? "Room tidak lagi terlihat di beranda." : "Room terlihat di beranda, jadi teman bisa langsung bergabung."); });
 $("joinRoom").onclick = (e) => busy(e.currentTarget, async () => {
   const code = $("roomCode").value;
   if (code.length !== ROOM.CODE_LENGTH) return toast(`Kode room terdiri dari ${ROOM.CODE_LENGTH} huruf/angka.`);
@@ -82,6 +88,7 @@ async function openPark() {
   closePark(); show("world3d"); $("w3Load").hidden = false; const { ParkSession } = await loadPark(); park = new ParkSession(); await park.open();
 }
 function closePark() { park?.destroy(); park = null; }
+$("openPark").addEventListener("click", () => rooms(false));
 $("openPark").onclick = (e) => { audio.play("tap"); busy(e.currentTarget, openPark); };
 $("w3Retry").onclick = (e) => busy(e.currentTarget, openPark);
 $("w3Back").onclick = () => { closePark(); go("home"); };
@@ -103,7 +110,7 @@ function enter(code) {
   store.set("room", code); document.body.classList.remove("reconnect");
   history.replaceState(null, "", location.pathname);
   room = new Room(code, onRoom, (why) => { exit(); toast(why); });
-  room.open(); voice = new Voice(code, { onChange: paintVoice, onNotice: toast }); paintVoice();
+  rooms(false); listing = new Listing(room); room.open(); voice = new Voice(code, { onChange: paintVoice, onNotice: toast }); paintVoice();
   navigator.wakeLock?.request("screen").catch(() => {});
 }
 // ---- Setir dengan memiringkan HP ----------------------------------------------
@@ -113,7 +120,7 @@ tilt.listeners.add(paintTilt); paintTilt();
 document.querySelectorAll("[data-tilt]").forEach((b) => (b.onclick = async () => { const on = !tilt.on; if (on) toast(`${TILT_TIP[tilt.mode] ?? ""} Kunci rotasi layar supaya tidak berputar.`); const why = await tilt.toggle(); if (why) toast(why); else if (!on) toast("Sensor gerak dimatikan."); }));
 
 // ---- Obrolan suara ------------------------------------------------------------
-let voice = null;
+let voice = null, listing = null;
 function paintVoice() {
   const on = !!voice?.active; for (const b of document.querySelectorAll("[data-mic]")) { b.classList.toggle("live", on && !voice.muted); b.classList.toggle("off", !on || voice.muted); b.setAttribute("aria-label", !on ? "Ikut mengobrol dengan suara" : voice.muted ? "Nyalakan mikrofon" : "Matikan mikrofon sementara"); }
   const n = voice?.count ?? 0; $("voiceBtn").textContent = on ? `🎙️ Keluar obrolan (${n})` : n ? `🎙️ Ikut mengobrol (${n})` : "🎙️ Mengobrol dengan suara"; if (room?.data.meta?.status === "waiting" && document.body.dataset.screen === "lobby") renderLobby(room, act, bank);
@@ -153,7 +160,7 @@ function lobby() {
 }
 function onRoom(key) {
   if (key === "connected") return $("offline").classList.toggle("on", !room.connected);
-  const { meta, results } = room.data; if (key === "players" || !voice?.members) voice?.setMembers(Object.keys(room.data.players));
+  listing?.update(); const { meta, results } = room.data; if (key === "players" || !voice?.members) voice?.setMembers(Object.keys(room.data.players));
   if (meta.status === "waiting") {
     endGame(); lobby();
   } else if (meta.status === "racing" && room.data.live && (room.data.race || room.data.face || room.data.live.naga)) {
@@ -178,7 +185,7 @@ async function lazy(round, load, name) {
   try { const m = await load(); if (session === hold && room) session = new m[name](room); } catch (e) { console.error(e); toast("Game belum termuat. Muat ulang halaman ya."); }
 }
 function endGame() { const s = session; session = null; s?.destroy(); }
-function exit() { endGame(); voice?.destroy(); voice = null; room = null; lastGame = null; bank = null; store.set("room", null); $("offline").classList.remove("on"); for (const d of document.querySelectorAll("dialog[open]")) d.close(); go("home"); }
+function exit() { endGame(); voice?.destroy(); voice = null; listing?.destroy(); listing = null; room = null; lastGame = null; bank = null; store.set("room", null); $("offline").classList.remove("on"); for (const d of document.querySelectorAll("dialog[open]")) d.close(); go("home"); }
 async function leave() { const r = room; exit(); await r?.leave(); }
 
 $("leaveLobby").onclick = leave;

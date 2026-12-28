@@ -27,7 +27,7 @@ export async function createRoom(data, uid) {
     const code = newCode(), now = serverNow(), room$ = ref(`rooms/${code}`);
     if ((await room$.child("meta").get()).exists()) continue;
     await room$.set({ // aturan database menolak bila kodenya baru saja dipakai orang lain
-      meta: { hostId: uid, status: "waiting", createdAt: now, expiresAt: now + ROOM.TTL_MS, round: 0, game },
+      meta: { hostId: uid, status: "waiting", createdAt: now, expiresAt: now + ROOM.TTL_MS, round: 0, game, ...(data.tutup ? { tutup: true } : {}) },
       players: { [uid]: { ...me, joinedAt: now } }, presence: { [uid]: { online: true, at: TIMESTAMP } },
       mission: pickMission(), options: cleanOptions(game, data.options),
     });
@@ -56,7 +56,7 @@ export async function joinRoom(data, uid) {
   return { code };
 }
 
-const dropRoom = (code) => ref().update({ [`rooms/${code}`]: null, [`secret/${code}`]: null });
+async function dropRoom(code) { await ref().update({ [`rooms/${code}`]: null, [`secret/${code}`]: null }); await ref(`open/${code}`).remove().catch(() => { /* aturan lama */ }); }
 
 export async function leaveRoom(data, uid) {
   const code = roomCode(data), room$ = ref(`rooms/${code}`);
@@ -100,6 +100,8 @@ export async function setGame(data, uid) {
   await room$.update({ "meta/game": game, options: cleanOptions(game, data.options) });
   return { ok: true };
 }
+/** Room tertutup tidak muncul di daftar beranda; hanya bisa dimasuki dengan kode, QR, atau tautan. */
+export async function setClosed(data, uid) { const { room$ } = await lobbyHost(data, uid); await room$.child("meta/tutup").set(data.tutup ? true : null); return { ok: true }; }
 export async function kickPlayer(data, uid) {
   const { room$, room } = await lobbyHost(data, uid), id = String(data.player ?? "");
   if (id === uid || !Object.hasOwn(room.players, id)) fail("invalid-argument", "Pemain tidak ditemukan.");
