@@ -1,6 +1,7 @@
 // Monster liar, penangkapan, koleksi, dan pelepasan (murni). Kemunculan dihitung dari jam, jadi sama di semua perangkat.
 import { mulberry32 } from "../../../js/shared/track.js";
 import { SLOTS } from "../data/balance.js";
+import { CRYSTAL } from "../data/growth.js";
 import { SHARD } from "../data/battle.js";
 import { FOOD_MAX, FOODS } from "../data/care.js";
 import { BUBBLE, CATCH, FREED_MAX, HABITATS, LOOT_EVERY, LOOT_SPOTS, MAX_WILD_LEVEL, SPOTS, WILD_EVERY } from "../data/forest.js";
@@ -22,8 +23,8 @@ export function wildNow(save, now) {
 export const wildGone = (save, i, now) => { const { s, mask } = turnOf(save.prog.wild, now, WILD_EVERY); return { ...save, prog: { ...save.prog, wild: { s, m: mask | (1 << i) } } }; };
 
 // ---- Barang di tanah ----
-export function lootNow(state, now) { const { s, mask } = turnOf(state, now, LOOT_EVERY), foods = Object.keys(FOODS); return { s, mask, list: LOOT_SPOTS.map(([x, z], i) => { const r = dice(s, i, 91)(); return { i, x, z, item: i < 2 || r < 0.4 ? BUBBLE.id : r < 0.52 ? SHARD.id : foods[Math.floor(r * 97) % foods.length] }; }).filter((q) => !(mask & (1 << q.i))) }; }
-export const itemOf = (id) => (id === BUBBLE.id ? BUBBLE : id === SHARD.id ? { ...SHARD, color: "#ffd23f", max: 9999 } : { ...FOODS[id], id, max: FOOD_MAX });
+export function lootNow(state, now) { const { s, mask } = turnOf(state, now, LOOT_EVERY), foods = Object.keys(FOODS); return { s, mask, list: LOOT_SPOTS.map(([x, z], i) => { const r = dice(s, i, 91)(); return { i, x, z, item: i < 2 || r < 0.4 ? BUBBLE.id : r < 0.52 ? SHARD.id : r < 0.68 ? CRYSTAL.id : foods[Math.floor(r * 97) % foods.length] }; }).filter((q) => !(mask & (1 << q.i))) }; }
+export const itemOf = (id) => (id === BUBBLE.id ? BUBBLE : id === CRYSTAL.id ? CRYSTAL : id === SHARD.id ? { ...SHARD, color: "#ffd23f", max: 9999 } : { ...FOODS[id], id, max: FOOD_MAX });
 export const addItem = (save, id, n = 1) => ({ ...save, inv: { ...save.inv, [id]: Math.max(0, Math.min(itemOf(id).max, (save.inv[id] ?? 0) + n)) } });
 export function takeLoot(save, q, now) { const { s, mask } = lootNow(save.prog.loot, now), next = addItem(save, q.item); return { ...next, prog: { ...next.prog, loot: { s, m: mask | (1 << q.i) } } }; }
 

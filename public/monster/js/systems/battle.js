@@ -1,6 +1,8 @@
 // Pertarungan waktu nyata (murni): satu Hewan Utama, paling banyak dua pendamping otomatis, dan satu monster liar.
 // Waktu dalam detik; posisi x, z di arena bundar. step() mengembalikan kejadian untuk digambar dan disuarakan.
 import { ARENA, DODGE, FX, FX_MAX, FOE_HP, HEAL_AT, HP_SCALE, LUNGE, REACH, SUPPORT_EVERY, SUPPORT_MAX, WILD, WILD_ATTACK, WILD_ELEMENT, WILD_MID, WILD_REST } from "../data/battle.js";
+import { FUSE_BONUS } from "../data/growth.js";
+import { fuseOf } from "./growth.js";
 import { TIRED } from "../data/forest.js";
 import { ENERGY_REGEN, STAT_GROWTH } from "../data/balance.js";
 import { damage, elementFactor, skillsOf, speciesOf, statsOf } from "./monster.js";
@@ -12,7 +14,7 @@ function unit(m, side, x, z, hp = 1) { const st = side === "foe" ? wildStats(m) 
 export class Battle {
   constructor({ main, supports = [], foe, hard = { hp: 1, attack: 1 }, gentle = false, rnd = Math.random }) {
     this.rnd = rnd; this.gentle = gentle; this.t = 0; this.over = null; this.main = unit(main, "main", 0, -4); this.foe = unit(foe, "foe", 0, 4, hard.hp); this.foe.st = { ...this.foe.st, attack: Math.round(WILD_ATTACK * hard.attack * (1 + STAT_GROWTH * (foe.lv - 1))) };
-    this.supports = supports.slice(0, SUPPORT_MAX).map((m, i) => Object.assign(unit(m, "support", i ? 1.8 : -1.8, -5), { think: 1 + i * 0.25 })); this.rest = 1.8; this.move = null; this.dealt = 0; this.taken = 0;
+    this.supports = supports.slice(0, SUPPORT_MAX).map((m, i) => { const u = unit(m, "support", i ? 1.8 : -1.8, -5); return Object.assign(u, { think: 1 + i * 0.25, st: { ...u.st, attack: Math.round(u.st.attack * (1 + FUSE_BONUS * fuseOf(main).s)) } }); }); this.rest = 1.8; this.move = null; this.dealt = 0; this.taken = 0;
   }
   has(u, k) { return (u.fx[k]?.until ?? 0) > this.t; }
   effects(u) { return Object.keys(u.fx).filter((k) => this.has(u, k)); }

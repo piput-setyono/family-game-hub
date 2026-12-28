@@ -854,6 +854,45 @@ def monsters():
         m = Geo().torus((0, -0.18, 0.585), 0.18, 0.042, PANTS, None, "Z", 18, 7); m.box((0.1, -0.36, 0.5), (0.1, 0.04, 0.17), PANTS, None, 0.02, Matrix.Rotation(rad(-14), 3, "Y")); attach("gender_jantan", m, "hips")
     creature("monsters/flare_fox_1.glb", {"hips": (0, 0.1, 0.42), "head": (0, -0.18, 0.62), "eyes": (0, -0.57, 0.9), "earL": (0.19, -0.24, 1.06), "earR": (-0.19, -0.24, 1.06), "fl": (0.13, -0.1, 0.38), "fr": (-0.13, -0.1, 0.38), "bl": (0.13, 0.32, 0.38), "br": (-0.13, 0.32, 0.38), "tail": (0, 0.4, 0.46), "tail2": (0, 0.72, 0.68)}, flare)
 
+    def grown(K, inferno):
+        """Flare Fox remaja (K = 1) dan Inferno Fox: badan ramping, kaki panjang, ekor api besar. Inferno menambah surai, mahkota, dan tiga ekor."""
+        def build(g, attach):
+            fire = lambda pts, r, color, w, seg=8, flat=0.6: g.tube(pts, r, color, w, seg, flat)
+            g.ball((0, 0.16, 0.62), (0.215, 0.41, 0.23), SHIRT, B, 18, 12); g.ball((0, -0.16, 0.64), (0.2, 0.2, 0.25), WHITE, B, 14, 9)
+            g.tube([(0, -0.18, 0.74), (0, -0.28, 0.9), (0, -0.35, 1.02)], [0.18, 0.16, 0.16], SHIRT, B, 12)
+            g.ball((0, -0.42, 1.14), (0.295, 0.28, 0.25), SHIRT, H, 22, 14); g.ball((0, -0.62, 1.05), (0.155, 0.17, 0.11), WHITE, H, 14, 9); g.ball((0, -0.785, 1.085), (0.04, 0.032, 0.03), DARK, H, 9, 6)
+            for s in (1, -1):
+                g.tube([(s * x, -0.775 + x * 0.35, 1.01 - 0.014 * math.sin(math.pi * x / 0.07)) for x in (0, 0.035, 0.07)], [0.008, 0.01, 0.006], DARK, H, 5)
+                for z, l in ((1.08, 0.2), (1.0, 0.16)): fire([(s * 0.2, -0.46, z), (s * 0.31, -0.4, z - 0.03), (s * (0.24 + l), -0.32, z - 0.09)], [0.09, 0.07, 0.006], WHITE, H)
+                E = {f"ear{'L' if s > 0 else 'R'}": 1}
+                g.tube([(s * 0.17, -0.38, 1.3), (s * 0.23, -0.36, 1.5), (s * 0.29, -0.31, 1.74)], [0.125, 0.09, 0.01], SHIRT, E, 12, 0.5); g.tube([(s * 0.175, -0.425, 1.34), (s * 0.232, -0.4, 1.5), (s * 0.28, -0.345, 1.67)], [0.075, 0.052, 0.008], ACCENT, E, 9, 0.35)
+                for y, n in ((-0.14, "f"), (0.42, "b")):
+                    L = {n + ("l" if s > 0 else "r"): 1}; g.tube([(s * 0.125, y, 0.6), (s * 0.135, y + (0.03 if n == "b" else 0), 0.36), (s * 0.135, y, 0.12)], [0.1, 0.07, 0.058], SHIRT, L, 11); g.tube([(s * 0.135, y, 0.24), (s * 0.135, y, 0.08)], [0.066, 0.064], DARK, L, 11); g.ball((s * 0.135, y - 0.035, 0.06), (0.078, 0.11, 0.06), DARK, L, 11, 7)
+                    for d, h in ((0.05, 0.17), (-0.03, 0.13)): fire([(s * 0.175, y + d, 0.24), (s * 0.215, y + d + 0.04, 0.3), (s * 0.225, y + d + 0.07, 0.26 + h)], [0.035, 0.035, 0.005], ACCENT if d > 0 else GOLD, L, 7)
+                    if inferno: g.torus((s * 0.135, y, 0.245), 0.072, 0.02, GOLD, L, "Z", 12, 5)
+            for x, h, y in ((0, 0.3, -0.42), (0.08, 0.21, -0.38), (-0.08, 0.21, -0.38)): fire([(x, y, 1.34), (x * 1.5, y + 0.04, 1.36 + h * 0.5), (x * 1.2, y + 0.14, 1.36 + h)], [0.065, 0.055, 0.005], ACCENT if x else GOLD, H)
+            face(g, (0, -0.655, 1.17), 0.135, 0, 0.056)
+            T = lambda p: {"tail": 1} if p.y < 0.92 else {"tail2": 1}
+            for tx, big in (((0, 1.0), (0.17, 0.78), (-0.17, 0.78)) if inferno else ((0, 1.0),)):
+                q = lambda x, y, z: (tx * (y - 0.45) * 2.6 + x, y - abs(tx) * 0.5 * (y - 0.45), 0.66 + (z - 0.66) * (0.86 if tx else 1))
+                g.tube([q(0, 0.5, 0.66), q(0, 0.68, 0.72), q(0, 0.9, 0.86), q(0, 1.04, 1.1), q(0, 1.03, 1.36), q(0, 0.96, 1.5)], [r * big for r in (0.06, 0.13, 0.19, 0.2, 0.12, 0.05)], SHIRT, T, 13)
+                for x, y, z, h in ((0, 0.97, 1.42, 0.42), (0.1, 1.03, 1.32, 0.28), (-0.1, 1.03, 1.32, 0.28), (0, 1.13, 1.24, 0.3)): fire([q(x * big, y, z - 0.06), q(x * 1.6 * big, y + 0.02, z + h * 0.45), q(x * big, y - 0.08, z + h)], [0.1 * big, 0.08 * big, 0.006], GOLD if x == 0 and h > 0.4 else ACCENT, {"tail2": 1}, 9, 1.0)
+            if inferno:
+                for ring, (n, r0, l, c) in enumerate(((12, 0.15, 0.32, ACCENT), (9, 0.13, 0.22, GOLD))):
+                    for i in range(n):
+                        a = 2 * math.pi * (i + 0.5 * ring) / n; d = Vector((math.sin(a), -0.35 * math.cos(a) * 1.0, math.cos(a) * 0.9)); o = Vector((0, -0.26 - 0.05 * ring, 0.92)); back = Vector((0, 0.16, 0.03)); fire([o + d * r0, o + d * (r0 + l * 0.55) + back * 0.35, o + d * (r0 + l) + back], [0.075, 0.07, 0.005], c, B)
+                for y, h in ((0.02, 0.2), (0.18, 0.24), (0.34, 0.2)): fire([(0, y, 0.8), (0, y + 0.06, 0.82 + h * 0.5), (0, y + 0.16, 0.82 + h)], [0.07, 0.06, 0.005], ACCENT if h < 0.22 else GOLD, B)
+                g.box((0, -0.685, 1.3), (0.075, 0.03, 0.075), GLASS, H, 0.012, Matrix.Rotation(rad(45), 3, "Y") ); g.torus((0, -0.668, 1.3), 0.062, 0.014, GOLD, H, "Y", 12, 5)
+            g.v = [Vector(v) * K for v in g.v]
+            def put(name, geo, bone): geo.v = [Vector(v) * K for v in geo.v]; attach(name, geo, bone)
+            f = Geo(); c = Vector((0.25, -0.46, 1.36))
+            for i in range(5): a = i * 1.2566; f.ball(c + Vector((0.062 * math.cos(a), -0.01, 0.062 * math.sin(a))), (0.045, 0.022, 0.045), PINK, None, 8, 5)
+            f.ball(c + Vector((0, -0.03, 0)), 0.03, GOLD, None, 7, 5); put("gender_betina", f, "head")
+            z = 0.86 if not inferno else 0.72; m = Geo().torus((0, -0.24, z), 0.185, 0.04, PANTS, None, "Z", 18, 7); m.box((0.1, -0.43, z - 0.09), (0.1, 0.04, 0.18), PANTS, None, 0.02, Matrix.Rotation(rad(-14), 3, "Y")); put("gender_jantan", m, "hips")
+        J = {"hips": (0, 0.14, 0.6), "head": (0, -0.33, 0.98), "eyes": (0, -0.64, 1.17), "earL": (0.17, -0.38, 1.32), "earR": (-0.17, -0.38, 1.32), "fl": (0.125, -0.14, 0.58), "fr": (-0.125, -0.14, 0.58), "bl": (0.125, 0.42, 0.58), "br": (-0.125, 0.42, 0.58), "tail": (0, 0.5, 0.66), "tail2": (0, 0.92, 0.87)}
+        creature(f"monsters/flare_fox_{3 if inferno else 2}.glb", {k: tuple(x * K for x in v) for k, v in J.items()}, build)
+    grown(0.95, False); grown(1.08, True)
+
     def bunny(g, attach):
         g.ball((0, 0.06, 0.29), (0.21, 0.25, 0.215), SHIRT, B, 18, 12); g.ball((0, -0.09, 0.27), (0.145, 0.13, 0.16), WHITE, B, 14, 9)
         g.ball((0, -0.12, 0.62), (0.285, 0.26, 0.25), SHIRT, H, 20, 13)

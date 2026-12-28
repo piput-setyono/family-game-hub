@@ -21,7 +21,7 @@ export function whyNot(save, a, b) {
 }
 /** Mulai: kedua induk berjaga di sarang dan telur menempati slot kosong. now = jam server. */
 export function lay(save, a, b, now, rnd = Math.random) {
-  if (whyNot(save, a, b)) return null; const p = save.forest[a], q = save.forest[b], slot = freeSlot(save), sp = recipeOf(p.sp, q.sp), egg = { ...newMonster(sp, { now: Math.floor(now), rnd }), st: "egg", b: birthStats(sp, rnd) };
+  if (whyNot(save, a, b)) return null; const p = save.forest[a], q = save.forest[b], slot = freeSlot(save), sp = recipeOf(p.sp, q.sp), egg = { ...newMonster(sp, { now: Math.floor(now), rnd }), st: "egg", b: birthStats(sp, (p.lv + q.lv) / 2, rnd) };
   const forest = { ...save.forest, [a]: { ...p, st: "breeding" }, [b]: { ...q, st: "breeding" }, [slot]: egg }; return { slot, save: { ...save, forest: Object.fromEntries(Object.entries(forest).sort(([x], [y]) => x.slice(1) - y.slice(1))) } };
 }
 /** Menetas: null bila belum waktunya. Kedua induk kembali bebas. */

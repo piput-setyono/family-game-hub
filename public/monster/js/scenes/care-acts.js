@@ -10,6 +10,12 @@ import { AREAS } from "../data/island.js";
 const at = (id, u, w, turn = 0) => { const s = AREAS.find((x) => x.id === id), c = Math.cos(s.a), n = Math.sin(s.a); return { x: s.x + u * c + w * n, z: s.z - u * n + w * c, a: wrapAngle(s.a + turn) }; };
 export const SPOTS = { feed: at("makan", 0.75, 2.15, Math.PI), rest: at("rumah", 1.35, 2.5, 0.35), bath: at("hias", 2.4, 0.95) };
 
+/** Titik sabun: badan bayi memakai FOAM; bentuk lain dipilih dari kulit modelnya yang menghadap kamera, berjauhan satu sama lain. */
+const CUB = 1.42, EYE = [Math.sin(0.65) * 0.92, 0.38, Math.cos(0.65) * 0.92];
+function foamOn(view) {
+  const { p, n, height } = view.skin(); if (height < CUB * 1.05) return FOAM; const seen = p.filter((q, i) => n[i][0] * EYE[0] + n[i][1] * EYE[1] + n[i][2] * EYE[2] > 0.35 && q[1] > height * 0.1 && q[1] < height * 0.86), out = [seen.reduce((a, b) => (b[1] > a[1] ? b : a))], gap = seen.map(() => Infinity);
+  while (out.length < FOAM.length) { const last = out.at(-1); let best = 0; seen.forEach((q, i) => { gap[i] = Math.min(gap[i], Math.hypot(q[0] - last[0], q[1] - last[1], q[2] - last[2])); if (gap[i] > gap[best]) best = i; }); out.push(seen[best]); } return out;
+}
 export class CareActs {
   /** onAct(kind, data): satu bagian aktivitas selesai. onChange(kind|null): aktivitas mulai atau berhenti. */
   constructor(scene, { onAct, onChange }) { this.s = scene; this.onAct = onAct; this.onChange = onChange; this.kind = null; this.ball = new Mesh(new SphereGeometry(0.17, 14, 10), new MeshLambertMaterial({ color: 0xff5a4d })); this.bubble = new SphereGeometry(1, 9, 7); this.white = new MeshLambertMaterial({ color: 0xffffff, emissive: 0x8fa9b8 }); this.ball.visible = false; this.ball.castShadow = true; scene.root.add(this.ball); }
@@ -17,7 +23,7 @@ export class CareActs {
   start(kind, data = {}) {
     if (this.kind) this.stop(); this.kind = kind; this.data = data; this.t = 0; this.there = false; this.trip = 0;
     if (kind === "play") { const b = this.s.b, a = Math.atan2(-b.x, -b.z) + (Math.random() - 0.5) * 1.1, d = 6 + Math.random() * 2; this.from = { x: b.x + Math.sin(a) * 0.4, y: b.y + 1, z: b.z + Math.cos(a) * 0.4 }; this.to = { x: b.x + Math.sin(a) * d, z: b.z + Math.cos(a) * d }; this.phase = "fly"; this.ball.visible = true; b.a = a; this.s.e.audio.play("whoosh"); }
-    else { const p = SPOTS[kind]; this.s.e.cameras.set("iso", { ...(kind === "bath" ? { dist: 2.75, high: 1.25, look: 0.5 } : { dist: 4.7, high: 2.1, look: 0.3 }), fov: 46, move: 6, yaw: p.a + (kind === "feed" ? 1.75 : 0.65) + Math.PI }); this.s.me.root.visible = true; }
+    else { const p = SPOTS[kind], big = Math.max(1, this.s.pals.main.view.skin().height / CUB); this.s.e.cameras.set("iso", { ...(kind === "bath" ? { dist: 2.75 * big, high: 1.25 * big, look: 0.5 * big } : { dist: 4.7 * big, high: 2.1, look: 0.3 * big }), fov: 46, move: 6, yaw: p.a + (kind === "feed" ? 1.75 : 0.65) + Math.PI }); this.s.me.root.visible = true; }
     this.onChange(kind);
   }
   stop() { if (!this.kind) return; const still = this.still, washed = this.bath?.total ?? 0; this.kind = null; this.rinseOff(); this.ball.visible = false; this.s.pals.main?.view.play("idle"); if (still) this.s.setView(this.s.view); this.onChange(null); if (washed > 0.05) this.onAct("bath", { part: washed }); }
@@ -32,13 +38,13 @@ export class CareActs {
   }
   // ---- Mandi: busa menempel di bagian badan yang digosok, lalu hilang saat dibilas ----
   lather() {
-    const view = this.s.pals.main.view; this.bath = new Bath(FOAM.length); this.suds = new InstancedMesh(this.bubble, this.white, FOAM.length * 3); this.suds.frustumCulled = false; view.root.add(this.suds); this.drawFoam();
+    const view = this.s.pals.main.view; this.spots = foamOn(view); this.bath = new Bath(FOAM.length); this.suds = new InstancedMesh(this.bubble, this.white, FOAM.length * 3); this.suds.frustumCulled = false; view.root.add(this.suds); this.drawFoam();
   }
   rinseOff() { this.suds?.removeFromParent(); this.suds?.dispose(); this.suds = this.bath = null; }
-  drawFoam() { FOAM.forEach(([x, y, z], i) => { const v = this.bath.foam[i], k = v ? 0.35 + v * 0.65 : 0; for (let n = 0; n < 3; n++) { const a = i * 1.9 + n * 2.1; setInstance(this.suds, i * 3 + n, { x: x + Math.sin(a) * 0.075 * n * k, y: y + Math.cos(a) * 0.06 * n * k, z: z + Math.cos(a * 1.3) * 0.06 * n * k, s: [0.125, 0.09, 0.075][n] * k }); } }); this.suds.instanceMatrix.needsUpdate = true; }
+  drawFoam() { this.spots.forEach(([x, y, z], i) => { const v = this.bath.foam[i], k = v ? 0.35 + v * 0.65 : 0; for (let n = 0; n < 3; n++) { const a = i * 1.9 + n * 2.1; setInstance(this.suds, i * 3 + n, { x: x + Math.sin(a) * 0.075 * n * k, y: y + Math.cos(a) * 0.06 * n * k, z: z + Math.cos(a * 1.3) * 0.06 * n * k, s: [0.125, 0.09, 0.075][n] * k }); } }); this.suds.instanceMatrix.needsUpdate = true; }
   /** Gerakan jari sejauh dist piksel di titik `at`. Hasil: { hit, phase, part, changed } atau null bila tidak mengenai badan. */
   scrub(at, dist) {
-    if (this.kind !== "bath" || !this.there || !this.bath) return null; const S = this.s, root = S.pals.main.view.root, v = (this.v3 ??= S.e.cameras.camera.position.clone()), world = FOAM.map((p) => { v.set(...p); root.localToWorld(v); return [v.x, v.y, v.z]; }), spots = world.map((w) => S.screen(...w)), radius = Math.max(40, S.e.renderer.height * 0.1);
+    if (this.kind !== "bath" || !this.there || !this.bath) return null; const S = this.s, root = S.pals.main.view.root, v = (this.v3 ??= S.e.cameras.camera.position.clone()), world = this.spots.map((p) => { v.set(...p); root.localToWorld(v); return [v.x, v.y, v.z]; }), spots = world.map((w) => S.screen(...w)), radius = Math.max(40, S.e.renderer.height * 0.1);
     const soap = this.bath.phase === "sabun", r = this.bath.rub(at, dist, spots, radius); if (!r.hit.length && !r.changed) return null; this.drawFoam(); this.wiggle = 0.22;
     if ((this.froth = (this.froth ?? 0) + dist) > 26) { this.froth = 0; const w = world[r.hit[0] ?? 0]; S.sparks.burst(w[0], w[1], w[2], soap ? 3 : 5, soap ? ["#ffffff", "#e6f8ff"] : ["#8fe3ff", "#45b9e6", "#ffffff"], soap ? 1.1 : 2); }
     const out = { phase: this.bath.phase, part: this.bath.part, changed: r.changed }; if (r.changed === "selesai") { this.stop(); } return out;
