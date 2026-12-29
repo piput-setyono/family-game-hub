@@ -20,11 +20,11 @@ import { STAGE_NAMES } from "../data/growth.js";
 import { summary } from "../systems/save.js";
 
 /** Memilih Hewan Utama, gender, dan nama. onGender dipanggil untuk pratinjau 3D. */
-export function pickMain({ onGender, onDone }) {
-  let g = "m"; const s = SPECIES[MAIN_IDS[0]], mark = () => { for (const b of $("pickGender").children) b.setAttribute("aria-pressed", String(b.dataset.g === g)); };
-  $("pickName").value = ""; $("pickNote").textContent = ""; $("pickAbout").textContent = `${s.stages[0]}. ${s.about}`; $("pickMain").replaceChildren(...MAIN_IDS.map((id) => el("button", { type: "button", "aria-pressed": "true", "data-sp": id }, el("i", { textContent: SPECIES[id].icon }), el("b", { textContent: SPECIES[id].name }))));
-  $("pickGender").replaceChildren(...[["m", "Jantan"], ["f", "Betina"]].map(([k, t]) => el("button", { type: "button", "data-g": k, textContent: t, onclick: () => { g = k; mark(); onGender(k); } }))); mark(); $("pick").hidden = false;
-  $("pickGo").onclick = () => { const raw = $("pickName").value.trim(), name = raw ? cleanName(raw, 14) : s.stages[0]; if (!name) { $("pickNote").textContent = "Coba nama lain, 2-14 huruf."; return; } $("pick").hidden = true; onDone({ sp: MAIN_IDS[0], gender: g, name }); };
+export function pickMain({ onLook, onDone }) {
+  let g = "m", sp = MAIN_IDS[0]; const mark = () => { const s = SPECIES[sp]; for (const b of $("pickGender").children) b.setAttribute("aria-pressed", String(b.dataset.g === g)); for (const b of $("pickMain").children) b.setAttribute("aria-pressed", String(b.dataset.sp === sp)); $("pickAbout").textContent = `${s.stages[0]}, ${s.elements.map((e) => `${ELEMENTS[e].icon} ${ELEMENTS[e].name}`).join(" dan ")}, ${ROLES[s.role].toLowerCase()}. ${s.about}`; }, look = () => { mark(); onLook(sp, g); };
+  $("pickName").value = ""; $("pickNote").textContent = ""; $("pickMain").replaceChildren(...MAIN_IDS.map((id) => el("button", { type: "button", "data-sp": id, onclick: () => { if (sp !== id) { sp = id; look(); } } }, el("i", { textContent: SPECIES[id].icon }), el("b", { textContent: SPECIES[id].name }))));
+  $("pickGender").replaceChildren(...[["m", "Jantan"], ["f", "Betina"]].map(([k, t]) => el("button", { type: "button", "data-g": k, textContent: t, onclick: () => { g = k; look(); } }))); mark(); $("pick").hidden = false;
+  $("pickGo").onclick = () => { const raw = $("pickName").value.trim(), name = raw ? cleanName(raw, 14) : SPECIES[sp].stages[0]; if (!name) { $("pickNote").textContent = "Coba nama lain, 2-14 huruf."; return; } $("pick").hidden = true; onDone({ sp, gender: g, name }); };
 }
 const bar = (k, n, max, cls) => el("div", { class: `bar ${cls}`, "aria-label": `${k} ${n} dari ${max}` }, el("i", { style: `width:${Math.min(100, (n / max) * 100)}%` }), el("span", { textContent: `${k} ${n}/${max}` }));
 export function paintChip(m) { const need = expNeed(m), top = m.lv >= maxLevel(m); $("monIcon").textContent = speciesOf(m).icon; if (m.fe) { const h = heartLevel(m); $("monHeart").textContent = h.icon; $("monHeart").setAttribute("aria-label", `Hati: ${h.name}`); $("monHeart").classList.toggle("low", h.f < 1); } $("monName").textContent = m.name; $("monLevel").textContent = `Lv ${shownLevel(m)}`; $("monExp").style.width = `${top ? 100 : (m.exp / need) * 100}%`; $("mon").hidden = false; }

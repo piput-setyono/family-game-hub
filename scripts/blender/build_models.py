@@ -985,6 +985,146 @@ def monsters():
     creature("monsters/volt_chick.glb", {"hips": (0, 0.03, 0.3), "head": (0, -0.02, 0.52), "eyes": (0, -0.25, 0.745), "earL": (0.21, 0.02, 0.74), "earR": (-0.21, 0.02, 0.74), "fl": (0.21, 0.02, 0.43), "fr": (-0.21, 0.02, 0.43), "bl": (0.095, 0.02, 0.2), "br": (-0.095, 0.02, 0.2), "tail": (0, 0.22, 0.38), "tail2": (0, 0.34, 0.48)}, chick, True)
 
 
+def mains():
+    """Hewan Utama lain: Aqua Drake (naga air bersirip) dan Leaf Guardian (rusa penjaga hutan), masing-masing tiga tahap."""
+    H, B = {"head": 1}, {"hips": 1}
+    side = lambda s: "L" if s > 0 else "R"
+    def scaled(geo, K): geo.v = [Vector(v) * K for v in geo.v]; return geo
+    def bloom(g, c, r, color, w, tilt=None, mid=WHITE):
+        """Bunga lima kelopak menghadap arah `tilt` (bawaan: ke depan)."""
+        n = Vector(tilt or (0, -1, 0)).normalized(); u = n.cross(Vector((0, 0, 1))); u = (u if u.length > 0.1 else Vector((1, 0, 0))).normalized(); v = n.cross(u); c = Vector(c)
+        for i in range(5): a = i * 1.2566; g.ball(c + (u * math.cos(a) + v * math.sin(a)) * r * 0.75, r * 0.52, color, w, 7, 5)
+        g.ball(c + n * r * 0.35, r * 0.4, mid, w, 7, 5)
+    def gender(attach, K, ear, neck, R=0.18):
+        f = Geo(); bloom(f, ear, 0.085, PINK, None, None, GOLD); attach("gender_betina", scaled(f, K), "head")
+        x, y, z = neck; m = Geo().torus((x, y, z), R, 0.04, PANTS, None, "Z", 18, 7); m.box((0.1, y - R, z - 0.09), (0.1, 0.04, 0.17), PANTS, None, 0.02, Matrix.Rotation(rad(-14), 3, "Y")); attach("gender_jantan", scaled(m, K), "hips")
+    def fan(g, o, tips, r, w, back=ACCENT, web=GLASS):
+        """Sirip: beberapa jari pipih dari satu pangkal, dengan selaput lebih muda di depannya."""
+        o = Vector(o)
+        for i, t in enumerate(tips):
+            t = Vector(t); g.tube([o, o.lerp(t, 0.55), t], [r * 0.6, r, r * 0.08], back, w, 9, 0.3)
+            f = Vector((0, -r * 0.24, 0)); g.tube([o + f, o.lerp(t, 0.5) + f, o.lerp(t, 0.84) + f], [r * 0.3, r * 0.6, r * 0.06], web, w, 7, 0.25)
+    def leaf(g, a, b, r, color, w, sag=0.0):
+        a, b = Vector(a), Vector(b); m = a.lerp(b, 0.5) + Vector((0, 0, sag)); g.tube([a, a.lerp(m, 0.6), m, b], [r * 0.25, r * 0.85, r, r * 0.05], color, w, 9, 0.3)
+
+    # ---- Aqua Drake ----
+    def hatchling(g, attach):
+        g.ball((0, 0.1, 0.4), (0.245, 0.33, 0.235), SHIRT, B, 18, 12); g.ball((0, -0.06, 0.36), (0.195, 0.24, 0.2), WHITE, B, 14, 9)
+        g.ball((0, -0.29, 0.86), (0.355, 0.32, 0.31), SHIRT, H, 22, 14); g.ball((0, -0.52, 0.76), (0.215, 0.17, 0.135), WHITE, H, 16, 10)
+        g.tube([(-0.075, -0.672, 0.735), (-0.04, -0.685, 0.712), (0, -0.69, 0.705), (0.04, -0.685, 0.712), (0.075, -0.672, 0.735)], [0.006, 0.01, 0.011, 0.01, 0.006], DARK, H, 5)
+        for s in (1, -1):
+            E = {"ear" + side(s): 1}; g.ball((s * 0.05, -0.682, 0.805), (0.014, 0.012, 0.018), DARK, H, 6, 4)
+            fan(g, (s * 0.3, -0.24, 0.92), [(s * 0.52, -0.2, 1.2), (s * 0.62, -0.17, 1.02), (s * 0.56, -0.19, 0.84)], 0.085, E)
+            for y, n in ((-0.1, "f"), (0.3, "b")):
+                L = {n + ("l" if s > 0 else "r"): 1}; g.tube([(s * 0.15, y, 0.38), (s * 0.165, y, 0.22), (s * 0.165, y, 0.09)], [0.1, 0.09, 0.085], SHIRT, L, 11); g.ball((s * 0.165, y - 0.03, 0.06), (0.095, 0.12, 0.06), SHIRT, L, 11, 7)
+                for k in (-1, 0, 1): g.ball((s * 0.165 + k * 0.048, y - 0.135, 0.045), (0.024, 0.03, 0.026), WHITE, L, 6, 4)
+        # topi cangkang: sisa telur yang tak mau lepas
+        zig = lambda a: rad(52) + (0.16 if round(a / (2 * math.pi) * 18) % 2 else -0.06); g.shell((0, -0.27, 0.93), (0.31, 0.29, 0.31), zig, WHITE, H, 18, 5)
+        for x, y, z, r in ((0.12, -0.38, 1.18, 0.045), (-0.1, -0.2, 1.21, 0.055), (0.05, -0.13, 1.19, 0.035)): g.ball((x, y, z), (r, r, r * 0.55), ACCENT, H, 8, 5)
+        g.ball((0, -0.575, 1.005), (0.042, 0.03, 0.055), GOLD, H, 9, 6); face(g, (0, -0.585, 0.89), 0.155, 0, 0.07)
+        for y, z, h in ((0.02, 0.6, 0.13), (0.17, 0.62, 0.16), (0.32, 0.56, 0.13)): g.tube([(0, y - 0.04, z), (0, y + 0.03, z + h * 0.6), (0, y + 0.11, z + h)], [0.07, 0.055, 0.006], ACCENT, B, 9, 0.45)
+        T = lambda p: {"tail": 1} if p.y < 0.68 else {"tail2": 1}
+        g.tube([(0, 0.36, 0.38), (0, 0.52, 0.36), (0, 0.7, 0.42), (0, 0.84, 0.54)], [0.13, 0.115, 0.08, 0.045], SHIRT, T, 12)
+        for s in (1, -1): g.tube([(0, 0.8, 0.5), (s * 0.13, 0.92, 0.64), (s * 0.2, 0.98, 0.82)], [0.05, 0.1, 0.008], ACCENT, {"tail2": 1}, 9, 0.35); g.tube([(0, 0.79, 0.53), (s * 0.11, 0.895, 0.64), (s * 0.16, 0.94, 0.75)], [0.03, 0.055, 0.006], GLASS, {"tail2": 1}, 7, 0.35)
+        gender(attach, 1, (0.29, -0.42, 1.06), (0, -0.16, 0.585))
+    creature("monsters/aqua_drake_1.glb", {"hips": (0, 0.1, 0.4), "head": (0, -0.18, 0.6), "eyes": (0, -0.57, 0.89), "earL": (0.3, -0.24, 0.92), "earR": (-0.3, -0.24, 0.92), "fl": (0.15, -0.1, 0.36), "fr": (-0.15, -0.1, 0.36), "bl": (0.15, 0.3, 0.36), "br": (-0.15, 0.3, 0.36), "tail": (0, 0.36, 0.38), "tail2": (0, 0.7, 0.42)}, hatchling)
+
+    def drake(K, tidal):
+        """Remaja: leher jenjang, sirip di kepala dan punggung, permata di dada. Tidal: sayap sirip, tanduk panjang, surai ombak, ekor bercabang."""
+        def build(g, attach):
+            g.ball((0, 0.16, 0.58), (0.24, 0.43, 0.25), SHIRT, B, 18, 12); g.ball((0, 0.06, 0.52), (0.2, 0.4, 0.21), WHITE, B, 14, 9)
+            neck = [(0, -0.12, 0.68), (0, -0.28, 0.84), (0, -0.36, 1.02), (0, -0.4, 1.2)]; g.tube(neck, [0.215, 0.18, 0.14, 0.13], SHIRT, B, 13); g.tube([(0, -0.24, 0.6), (0, -0.385, 0.82), (0, -0.44, 1.0), (0, -0.47, 1.12)], [0.16, 0.12, 0.09, 0.07], WHITE, B, 11, 0.8)
+            g.ball((0, -0.47, 1.3), (0.265, 0.27, 0.225), SHIRT, H, 22, 14); g.ball((0, -0.69, 1.22), (0.165, 0.18, 0.115), SHIRT, H, 15, 10); g.ball((0, -0.69, 1.17), (0.15, 0.165, 0.085), WHITE, H, 14, 8)
+            g.tube([(-0.09, -0.81, 1.19), (-0.045, -0.852, 1.172), (0, -0.862, 1.168), (0.045, -0.852, 1.172), (0.09, -0.81, 1.19)], [0.005, 0.009, 0.01, 0.009, 0.005], DARK, H, 5)
+            for s in (1, -1):
+                E = {"ear" + side(s): 1}; g.ball((s * 0.05, -0.848, 1.262), (0.014, 0.012, 0.016), DARK, H, 6, 4)
+                fan(g, (s * 0.22, -0.4, 1.32), [(s * 0.42, -0.26, 1.62), (s * 0.55, -0.22, 1.44), (s * 0.5, -0.27, 1.22)], 0.085, E)
+                h = 1.6 if tidal else 1; g.tube([(s * 0.1, -0.42, 1.48), (s * 0.13, -0.3, 1.48 + 0.12 * h), (s * 0.15, -0.14 * h, 1.48 + 0.17 * h), (s * 0.14, 0.02 * h - 0.02, 1.48 + 0.15 * h)], [0.055, 0.045, 0.03, 0.005], GOLD, H, 9)
+                for y, n in ((-0.12, "f"), (0.4, "b")):
+                    L = {n + ("l" if s > 0 else "r"): 1}; b = 0.03 if n == "b" else 0; g.tube([(s * 0.15, y, 0.58), (s * 0.17, y + b, 0.36), (s * 0.17, y, 0.12)], [0.125, 0.09, 0.075], SHIRT, L, 11); g.ball((s * 0.17, y - 0.035, 0.065), (0.092, 0.125, 0.065), SHIRT, L, 11, 7)
+                    for k in (-1, 0, 1): g.ball((s * 0.17 + k * 0.05, y - 0.15, 0.045), (0.024, 0.036, 0.028), WHITE, L, 6, 4)
+                    fan(g, (s * 0.21, y + 0.04, 0.42), [(s * 0.3, y + 0.17, 0.56), (s * 0.33, y + 0.2, 0.42)], 0.05, L)
+            top = [(0.0, -0.17, 1.12, 0.1), (0, -0.1, 0.92, 0.13), (0, 0.06, 0.8, 0.17), (0, 0.24, 0.8, 0.18), (0, 0.42, 0.74, 0.15)]
+            for x, y, z, h in top: g.tube([(0, y - 0.05, z - 0.03), (0, y + 0.03, z + h * 0.6), (0, y + 0.13, z + h)], [0.08, 0.06, 0.006], ACCENT, B, 9, 0.4)
+            g.ball((0, -0.445, 0.86), (0.055, 0.04, 0.07), GOLD, B, 10, 7); face(g, (0, -0.685, 1.345), 0.135, 0, 0.056)
+            T = lambda p: {"tail": 1} if p.y < 0.98 else {"tail2": 1}
+            g.tube([(0, 0.48, 0.58), (0, 0.7, 0.52), (0, 0.96, 0.5), (0, 1.18, 0.6), (0, 1.32, 0.78)], [0.17, 0.14, 0.105, 0.075, 0.04], SHIRT, T, 13)
+            for y, z, h in ((0.68, 0.63, 0.12), (0.9, 0.59, 0.1)): g.tube([(0, y - 0.03, z - 0.03), (0, y + 0.03, z + h * 0.6), (0, y + 0.1, z + h)], [0.06, 0.045, 0.006], ACCENT, {"tail": 1}, 8, 0.4)
+            big = 1.45 if tidal else 1
+            for s in (1, -1):
+                g.tube([(0, 1.26, 0.7), (s * 0.15 * big, 1.38, 0.86), (s * 0.25 * big, 1.42, 0.86 + 0.26 * big)], [0.05, 0.12 * big, 0.008], ACCENT, {"tail2": 1}, 9, 0.35); g.tube([(0, 1.245, 0.73), (s * 0.13 * big, 1.35, 0.86), (s * 0.2 * big, 1.385, 0.84 + 0.18 * big)], [0.03, 0.065 * big, 0.006], GLASS, {"tail2": 1}, 7, 0.35)
+            if tidal:
+                for s in (1, -1):  # sayap sirip
+                    fan(g, (s * 0.17, 0.08, 0.76), [(s * 0.62, 0.26, 1.72), (s * 0.95, 0.3, 1.42), (s * 1.0, 0.32, 1.06), (s * 0.8, 0.32, 0.76)], 0.155, B); g.tube([(s * 0.14, 0.05, 0.74), (s * 0.42, 0.13, 1.24), (s * 0.63, 0.22, 1.72)], [0.06, 0.045, 0.012], SHIRT, B, 8)
+                    g.tube([(s * 0.15, -0.76, 1.2), (s * 0.3, -0.78, 1.13), (s * 0.4, -0.7, 1.02), (s * 0.44, -0.6, 1.08)], [0.022, 0.02, 0.015, 0.003], GOLD, H, 6)
+                for i in range(12):  # surai ombak di pangkal leher
+                    a = 2 * math.pi * i / 12; d = Vector((math.sin(a), -0.55 * math.cos(a), 0.45 * math.cos(a) + 0.1)); o = Vector((0, -0.22, 0.78)); g.tube([o + d * 0.16, o + d * 0.3 + Vector((0, 0.03, 0)), o + d * 0.4 + Vector((0, 0.14, 0.05))], [0.075, 0.07, 0.006], (WHITE, GLASS)[i % 2], B, 8)
+                g.tube([(0, -0.6, 1.5), (0, -0.52, 1.66), (0, -0.4, 1.76)], [0.045, 0.04, 0.005], GOLD, H, 8); g.ball((0, -0.445, 0.86), (0.08, 0.06, 0.1), GOLD, B, 10, 7)
+            scaled(g, K); gender(attach, K, (0.23, -0.56, 1.46), (0, -0.33 if not tidal else -0.38, 0.95 if not tidal else 1.06), 0.175)
+        J = {"hips": (0, 0.14, 0.56), "head": (0, -0.38, 1.12), "eyes": (0, -0.67, 1.345), "earL": (0.22, -0.4, 1.32), "earR": (-0.22, -0.4, 1.32), "fl": (0.15, -0.12, 0.56), "fr": (-0.15, -0.12, 0.56), "bl": (0.15, 0.4, 0.56), "br": (-0.15, 0.4, 0.56), "tail": (0, 0.48, 0.58), "tail2": (0, 0.98, 0.5)}
+        creature(f"monsters/aqua_drake_{3 if tidal else 2}.glb", {k: tuple(x * K for x in v) for k, v in J.items()}, build)
+    drake(0.93, False); drake(1.08, True)
+
+    # ---- Leaf Guardian ----
+    def sprout(g, attach):
+        g.ball((0, 0.1, 0.45), (0.205, 0.31, 0.2), SHIRT, B, 18, 12); g.ball((0, -0.08, 0.43), (0.16, 0.2, 0.18), WHITE, B, 14, 9)
+        g.ball((0, -0.28, 0.87), (0.325, 0.3, 0.295), SHIRT, H, 22, 14); g.ball((0, -0.5, 0.775), (0.175, 0.165, 0.125), WHITE, H, 15, 10); g.ball((0, -0.655, 0.82), (0.05, 0.032, 0.036), DARK, H, 9, 6)
+        for s in (1, -1):
+            g.tube([(s * x, -0.66 + x * 0.14, 0.735 - 0.016 * math.sin(math.pi * x / 0.065)) for x in (0, 0.032, 0.065)], [0.007, 0.009, 0.005], DARK, H, 5)
+            E = {"ear" + side(s): 1}; leaf(g, (s * 0.26, -0.22, 0.98), (s * 0.68, -0.14, 1.12), 0.125, LEAF, E, 0.05); leaf(g, (s * 0.3, -0.258, 0.99), (s * 0.58, -0.185, 1.08), 0.065, LEAF2, E, 0.045)
+            g.tube([(s * 0.11, -0.22, 1.12), (s * 0.15, -0.2, 1.24), (s * 0.2, -0.18, 1.33)], [0.032, 0.027, 0.018], WOOD, H, 7); leaf(g, (s * 0.2, -0.18, 1.32), (s * 0.3, -0.16, 1.45), 0.05, LEAF2, H)
+            for y, n in ((-0.1, "f"), (0.31, "b")):
+                L = {n + ("l" if s > 0 else "r"): 1}; g.tube([(s * 0.12, y, 0.44), (s * 0.125, y, 0.26), (s * 0.125, y, 0.1)], [0.08, 0.06, 0.055], SHIRT, L, 11); g.tube([(s * 0.125, y - 0.012, 0.115), (s * 0.125, y - 0.02, 0.0)], [0.06, 0.075], WOOD, L, 10)
+        for x, y, z in ((0.1, 0.05, 0.625), (-0.09, 0.16, 0.64), (0.07, 0.27, 0.61), (-0.13, 0.31, 0.56), (0.16, 0.18, 0.56)): g.ball((x, y, z), (0.034, 0.034, 0.02), WHITE, B, 7, 5)
+        for a in (-0.9, -0.3, 0.3, 0.9): leaf(g, (math.sin(a) * 0.05, -0.36, 1.12), (math.sin(a) * 0.2, -0.34 + 0.06 * abs(a), 1.13 + 0.16 * math.cos(a)), 0.05, LEAF2 if abs(a) > 0.5 else LEAF, H)
+        bloom(g, (0, -0.475, 1.115), 0.075, GOLD, H, (0, -1, 0.5)); face(g, (0, -0.565, 0.905), 0.145, 0, 0.066)
+        for i in range(9): a = 2 * math.pi * i / 9; d = Vector((math.sin(a), -math.cos(a), 0)); o = Vector((0, -0.16, 0.62)); leaf(g, o + d * 0.1, o + d * 0.27 + Vector((0, 0, -0.08)), 0.065, LEAF if i % 2 else LEAF2, B, 0.02)
+        T = lambda p: {"tail": 1} if p.y < 0.52 else {"tail2": 1}
+        g.tube([(0, 0.36, 0.5), (0, 0.46, 0.56), (0, 0.54, 0.64)], [0.05, 0.045, 0.035], SHIRT, T, 9)
+        for x, z in ((0, 0.92), (0.13, 0.84), (-0.13, 0.84), (0, 0.72)): leaf(g, (0, 0.52, 0.62), (x, 0.66 + (0.92 - z) * 0.6, z), 0.075, LEAF2 if x == 0 else LEAF, {"tail2": 1})
+        gender(attach, 1, (0.25, -0.44, 1.03), (0, -0.17, 0.655), 0.165)
+    creature("monsters/leaf_guardian_1.glb", {"hips": (0, 0.1, 0.45), "head": (0, -0.18, 0.64), "eyes": (0, -0.55, 0.905), "earL": (0.26, -0.22, 0.98), "earR": (-0.26, -0.22, 0.98), "fl": (0.12, -0.1, 0.42), "fr": (-0.12, -0.1, 0.42), "bl": (0.12, 0.31, 0.42), "br": (-0.12, 0.31, 0.42), "tail": (0, 0.36, 0.5), "tail2": (0, 0.52, 0.62)}, sprout)
+
+    def stag(K, ancient):
+        """Remaja: rusa bertanduk ranting dengan jubah daun. Ancient: tanduk pohon bertajuk rimbun dan berbunga, zirah kulit kayu, janggut lumut."""
+        def build(g, attach):
+            w = 1.16 if ancient else 1
+            g.ball((0, 0.16, 0.74), (0.215 * w, 0.41, 0.22 * w), SHIRT, B, 18, 12); g.ball((0, 0.05, 0.69), (0.18 * w, 0.36, 0.2 * w), WHITE, B, 14, 9)
+            g.tube([(0, -0.14, 0.84), (0, -0.28, 1.02), (0, -0.36, 1.2)], [0.2 * w, 0.155 * w, 0.13], SHIRT, B, 13)
+            g.ball((0, -0.44, 1.35), (0.245, 0.255, 0.22), SHIRT, H, 22, 14); g.ball((0, -0.65, 1.27), (0.135, 0.17, 0.105), WHITE, H, 14, 9); g.ball((0, -0.81, 1.305), (0.045, 0.03, 0.034), DARK, H, 9, 6)
+            for s in (1, -1):
+                g.tube([(s * x, -0.808 + x * 0.3, 1.235 - 0.013 * math.sin(math.pi * x / 0.06)) for x in (0, 0.03, 0.06)], [0.007, 0.009, 0.005], DARK, H, 5)
+                E = {"ear" + side(s): 1}; leaf(g, (s * 0.2, -0.38, 1.42), (s * 0.55, -0.28, 1.5), 0.1, LEAF, E, 0.04); leaf(g, (s * 0.23, -0.41, 1.425), (s * 0.47, -0.325, 1.48), 0.052, LEAF2, E, 0.035)
+                # tanduk: satu batang, tiga ranting
+                r = 1.5 if ancient else 1; A = [(s * 0.09, -0.36, 1.53), (s * 0.17, -0.3, 1.7), (s * 0.3, -0.24, 1.86), (s * (0.4 if ancient else 0.36), -0.22, 2.04)]; g.tube(A, [0.042 * r, 0.037 * r, 0.03 * r, 0.012 * r], WOOD, H, 8)
+                tips = [A[3]]
+                for o, t in ((A[1], (s * 0.13, -0.42, 1.9)), (A[2], (s * 0.5, -0.3, 1.94)), (A[2], (s * 0.22, -0.12, 2.04))): g.tube([o, tuple((o[i] + t[i]) / 2 + (0.02 if i == 2 else 0) for i in range(3)), t], [0.027 * r, 0.022 * r, 0.008 * r], WOOD, H, 7); tips.append(t)
+                for i, t in enumerate(tips):
+                    if ancient: q = (0.15, 0.125, 0.135, 0.14)[i]; g.ball(t, (q, q, q * 0.8), LEAF if i % 2 else LEAF2, H, 9, 7); bloom(g, (t[0] + s * 0.04, t[1] - q * 0.92, t[2] + 0.02), 0.052, GOLD, H)
+                    else: leaf(g, t, (t[0] + s * 0.09, t[1], t[2] + 0.12), 0.05, LEAF2 if i % 2 else LEAF, H); leaf(g, t, (t[0] - s * 0.05, t[1] - 0.04, t[2] + 0.12), 0.042, LEAF, H)
+                for y, n in ((-0.14, "f"), (0.42, "b")):
+                    L = {n + ("l" if s > 0 else "r"): 1}; q = 1.22 if ancient else 1; b = 0.035 if n == "b" else 0; g.tube([(s * 0.125 * w, y, 0.72), (s * 0.14 * w, y + b, 0.42), (s * 0.14 * w, y, 0.14)], [0.105 * q, 0.062 * q, 0.054 * q], SHIRT, L, 11); g.tube([(s * 0.14 * w, y - 0.01, 0.17), (s * 0.14 * w, y - 0.025, 0.0)], [0.06 * q, 0.082 * q], WOOD, L, 10)
+                    for d in ((0.07, -0.02), (0.02, 0.07)): leaf(g, (s * (0.14 * w + 0.04), y + d[1], 0.19), (s * (0.14 * w + d[0] + 0.08), y + d[1] * 1.6, 0.32), 0.042, LEAF2 if d[1] > 0 else LEAF, L)
+                    if ancient: g.ball((s * 0.205, y, 0.72), (0.07, 0.145, 0.15), WOOD, L, 10, 7); g.tube([(s * 0.15, y - 0.07, 0.6), (s * 0.23, y, 0.45), (s * 0.16, y + 0.08, 0.32)], [0.018, 0.02, 0.012], LEAF, L, 6)
+            for x, y, z in ((0.11, 0.42, 0.9), (-0.1, 0.46, 0.89), (0.15, 0.32, 0.88), (-0.16, 0.34, 0.87)): g.ball((x * w, y, z), (0.034, 0.034, 0.022), WHITE, B, 7, 5)
+            # jubah daun: tiga lapis dari leher ke punggung
+            for ring, (n, y, z, r0, l, tilt) in enumerate(((11, -0.24, 1.02, 0.12, 0.24, 0.12), (12, -0.12, 0.9, 0.16, 0.27, 0.2)) + (((13, 0.03, 0.86, 0.17, 0.27, 0.26),) if ancient else ())):
+                for i in range(n): a = 2 * math.pi * (i + 0.5 * ring) / n; d = Vector((math.sin(a), -0.55 * math.cos(a), 0.62 * math.cos(a))); o = Vector((0, y, z)); leaf(g, o + d * r0, o + d * (r0 + l) + Vector((0, tilt, -0.06)), 0.085, (LEAF, LEAF2)[(i + ring) % 2], B, 0.03)
+            for y in ((0.18, 0.34) if not ancient else (0.2, 0.34, 0.48)):
+                for s in (1, -1): leaf(g, (0, y, 0.93 * (1.02 if ancient else 1)), (s * 0.2, y + 0.13, 0.96), 0.07, LEAF if s > 0 else LEAF2, B, 0.05)
+            bloom(g, (0, -0.42, 0.93) if not ancient else (0, -0.5, 0.98), 0.085 if not ancient else 0.12, GOLD, B, (0, -1, 0.1)); face(g, (0, -0.655, 1.385), 0.125, 0, 0.055)
+            for x in (0, 0.07, -0.07): bloom(g, (x * 1.6, -0.56 + abs(x) * 0.9, 1.56 - abs(x) * 0.25), 0.04, GOLD, H, (0, -1, 0.7))
+            T = lambda p: {"tail": 1} if p.y < 0.72 else {"tail2": 1}; big = 1.5 if ancient else 1
+            g.tube([(0, 0.52, 0.8), (0, 0.64, 0.84), (0, 0.74, 0.9)], [0.07, 0.06, 0.045], SHIRT, T, 9)
+            for x, y, z in ((0, 0.86, 1.22), (0.16, 0.9, 1.1), (-0.16, 0.9, 1.1), (0.1, 0.98, 0.9), (-0.1, 0.98, 0.9)): leaf(g, (0, 0.7, 0.88), (x * big, 0.7 + (y - 0.7) * big, 0.88 + (z - 0.88) * big), 0.085 * big, LEAF2 if x == 0 else LEAF, {"tail2": 1})
+            if ancient:
+                for x, l in ((0, 0.24), (0.06, 0.17), (-0.06, 0.17)): g.tube([(x, -0.68, 1.19), (x * 1.3, -0.7, 1.19 - l * 0.5), (x, -0.66, 1.19 - l)], [0.05, 0.042, 0.005], LEAF2, H, 8)
+                for x, y, r in ((0.13, 0.2, 0.05), (-0.12, 0.36, 0.06)): g.tube([(x, y, 0.92), (x * 1.1, y, 1.05)], [0.025, 0.02], WHITE, B, 7); g.ball((x * 1.1, y, 1.06), (r * 1.4, r * 1.4, r), PINK, B, 9, 6)
+            scaled(g, K); gender(attach, K, (0.22, -0.52, 1.52), (0, -0.33, 1.12), 0.165)
+        J = {"hips": (0, 0.14, 0.72), "head": (0, -0.35, 1.18), "eyes": (0, -0.64, 1.385), "earL": (0.2, -0.38, 1.42), "earR": (-0.2, -0.38, 1.42), "fl": (0.125, -0.14, 0.7), "fr": (-0.125, -0.14, 0.7), "bl": (0.125, 0.42, 0.7), "br": (-0.125, 0.42, 0.7), "tail": (0, 0.52, 0.8), "tail2": (0, 0.72, 0.88)}
+        creature(f"monsters/leaf_guardian_{3 if ancient else 2}.glb", {k: tuple(x * K for x in v) for k, v in J.items()}, build)
+    stag(0.86, False); stag(1.02, True)
+
 def forest():
     """Hutan Hijau: gapura, perahu, pohon raksasa, batang tumbang, kristal, teratai. Muka menghadap -Y."""
     reset()
@@ -1020,5 +1160,5 @@ def forest():
 
 
 # Tanpa argumen: semua model. Dengan nama, misalnya `build_models.py isle`: hanya model itu.
-for make in (character, moto, plane, environment, racing, kart, props, traffic, stadium, toys, stunt, sports, isle, monsters, forest):
+for make in (character, moto, plane, environment, racing, kart, props, traffic, stadium, toys, stunt, sports, isle, monsters, mains, forest):
     if not sys.argv[1:] or make.__name__ in sys.argv[1:]: make()

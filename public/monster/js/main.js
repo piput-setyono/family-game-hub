@@ -123,8 +123,8 @@ const WHY = { energi: "Energi belum cukup. Tunggu sebentar.", terkunci: "Skill i
 function training(t, ev) { if (t) $("area").hidden = true; else if (!ev) area(); paintTraining(t, engine.input); if (ev?.why && WHY[ev.why]) toast(WHY[ev.why]); if (ev?.hit) pop(scene.screen(DUMMY.x + (Math.random() - 0.5) * 0.7, 2, DUMMY.z), String(ev.hit)); }
 /** Pemain baru memilih hewan utama; simpanan baru dibuat setelah tombol Mulai ditekan. */
 async function welcome() {
-  const look = (g) => scene.setMonsters({ main: { ...newMonster(MAIN_IDS[0], { gender: g }), id: "m_222222" }, forest: {} }); await look("m"); scene.showcase(true); $("w3Load").hidden = true;
-  pickMain({ onGender: (g) => { look(g); scene.cheer(false); engine.audio.play("tap"); }, onDone: (c) => { scene.showcase(false); change(startSave({ ...c, now: Date.now() }), true); clock(); scene.cheer(); engine.audio.play("mission"); toast(`${c.name} siap menemanimu. Ajak ke Area Latihan, ya!`); } });
+  const look = (sp, g) => scene.setMonsters({ main: { ...newMonster(sp, { gender: g }), id: "m_222222" }, forest: {} }); await look(MAIN_IDS[0], "m"); scene.showcase(true); $("w3Load").hidden = true;
+  pickMain({ onLook: async (sp, g) => { engine.audio.play("tap"); await look(sp, g).catch((e) => { console.warn("pilih", e.message); toast("Hewannya belum termuat. Periksa sinyal."); }); scene?.cheer(false); }, onDone: (c) => { scene.showcase(false); change(startSave({ ...c, now: Date.now() }), true); clock(); scene.cheer(); engine.audio.play("mission"); toast(`${c.name} siap menemanimu. Ajak ke Area Latihan, ya!`); } });
 }
 
 // ---- Pertarungan -----------------------------------------------------------------

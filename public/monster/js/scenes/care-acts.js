@@ -10,10 +10,10 @@ import { AREAS, TOILET } from "../data/island.js";
 const at = (id, u, w, turn = 0) => { const s = AREAS.find((x) => x.id === id), c = Math.cos(s.a), n = Math.sin(s.a); return { x: s.x + u * c + w * n, z: s.z - u * n + w * c, a: wrapAngle(s.a + turn) }; };
 export const SPOTS = { feed: at("makan", 0.75, 2.15, Math.PI), rest: at("rumah", 1.35, 2.5, 0.35), bath: at("hias", 2.4, 0.95), cure: at("rumah", 1.35, 2.5, 0.35), toilet: { x: TOILET.x, z: TOILET.z, a: TOILET.a } };
 
-/** Titik sabun: badan bayi memakai FOAM; bentuk lain dipilih dari kulit modelnya yang menghadap kamera, berjauhan satu sama lain. */
+/** Titik sabun: Flare Cub memakai FOAM; bentuk lain dipilih dari kulit modelnya yang menghadap kamera, berjauhan satu sama lain. */
 const CUB = 1.42, EYE = [Math.sin(0.65) * 0.92, 0.38, Math.cos(0.65) * 0.92];
 function foamOn(view) {
-  const { p, n, height } = view.skin(); if (height < CUB * 1.05) return FOAM; const seen = p.filter((q, i) => n[i][0] * EYE[0] + n[i][1] * EYE[1] + n[i][2] * EYE[2] > 0.35 && q[1] > height * 0.1 && q[1] < height * 0.86), out = [seen.reduce((a, b) => (b[1] > a[1] ? b : a))], gap = seen.map(() => Infinity);
+  const { p, n, height } = view.skin(); if (view.file === "monsters/flare_fox_1.glb") return FOAM; const seen = p.filter((q, i) => n[i][0] * EYE[0] + n[i][1] * EYE[1] + n[i][2] * EYE[2] > 0.35 && q[1] > height * 0.1 && q[1] < height * 0.86), out = [seen.reduce((a, b) => (b[1] > a[1] ? b : a))], gap = seen.map(() => Infinity);
   while (out.length < FOAM.length) { const last = out.at(-1); let best = 0; seen.forEach((q, i) => { gap[i] = Math.min(gap[i], Math.hypot(q[0] - last[0], q[1] - last[1], q[2] - last[2])); if (gap[i] > gap[best]) best = i; }); out.push(seen[best]); } return out;
 }
 export class CareActs {

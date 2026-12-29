@@ -7,10 +7,16 @@ import { AREAS, TOILET } from "./data/island.js";
 import { eggLeft, eggOf } from "./systems/breed.js";
 import { fuseTotal } from "./systems/growth.js";
 import { feelOf } from "./systems/mood.js";
+import { SPECIES } from "./data/species.js";
 import { newMonster } from "./systems/monster.js";
 
 export class DreamStore { constructor(data) { this.data = structuredClone(data); this.kept = true; } save(data) { this.data = { ...data, at: Math.floor(serverNow()) }; return this.data; } push() {} close() {} online(job) { return job(); } }
 const NEST = AREAS.find((a) => a.id === "sarang"), by = (a, r, side = 0) => ({ x: a.x + Math.sin(a.a + side) * r, z: a.z + Math.cos(a.a + side) * r, a: a.a + Math.PI }), shown = (id) => !$(id).hidden, pal = (sp, name, level = 6) => newMonster(sp, { name, level, now: serverNow() });
+/** Berkenalan dengan Hewan Utama lain: bertarung sebentar memakai hewan itu, dengan level yang sama. Hanya dari Buku Panduan. */
+function meet(sp, bit, end, tip) {
+  const s = SPECIES[sp]; return { bit, icon: s.icon, name: `Mencoba ${s.name}`, arena: "mudah", weak: 0.75, keep: 0.12, end, can: (save) => save.main.sp !== sp, data: (save) => { const { lv, stage = 0, ev = 0 } = save.main; save.main = { ...newMonster(sp, { name: s.stages[stage], level: lv, now: serverNow() }), stage, ev, tr: Array(stage).fill("penyayang") }; }, steps: [
+    { say: `Kamu sekarang ${s.name}! Tekan tombol kuning untuk menyerang.`, at: '[data-key="s0"]', until: (g) => g.battle.b.dealt > 0 }, { say: tip, at: '[data-key="s1"]', until: (g) => g.battle.b.main.ready[s.skills[1][0]] > 0 || g.battle.b.over }, { say: "Hebat! Coba gerakan lainnya sesukamu.", until: (g) => g.t > 14 || (g.battle.b.over && g.t > 2) }] };
+}
 /** Isi mimpi. data(s) menyiapkan salinan; steps: say = petunjuk, at = tombol yang ditunjuk, mark = tempat yang ditunjuk panah, until = selesai bila benar, enter = sekali di awal, again = dibuka lagi bila panelnya tertutup.
     g = { s: simpanan mimpi, scene, battle, api, t: detik sejak langkah dimulai }. */
 export const DREAMS = {
@@ -29,8 +35,9 @@ export const DREAMS = {
     { say: "Ketuk telurnya lima kali!", until: (g) => !eggOf(g.s) }, { say: "Lihat siapa yang lahir!", until: () => $("born").open }, { say: "Beri nama, lalu tekan Selamat datang.", at: "#bornGo", until: (g) => !g.scene.atNest }] },
   fusion: { bit: 16, icon: "💠", name: "Power Fusion", ask: "Mau mencoba Power Fusion dulu dalam mimpi?", start: { x: 0, z: 14, a: Math.PI }, data: (s) => { s.inv = { ...s.inv, kristal: 40 }; s.main.fu = { a: 0, d: 0, s: 0 }; }, end: "Kristal didapat dari menang bertarung. Pilihannya bisa diulang kapan saja.", steps: [
     { say: "Pilih satu jalur untuk menguatkan {n}.", at: "[data-fuse]", enter: (g) => g.api.fusion(), again: (g) => !$("fusion").open && g.api.fusion(), until: (g) => fuseTotal(g.s.main) > 0 }, { say: "Angkanya naik! Tekan sekali lagi.", at: "[data-fuse]", again: (g) => !$("fusion").open && g.api.fusion(), until: (g) => fuseTotal(g.s.main) > 1 }, { say: "Kalau berubah pikiran, tekan Ulang. Kristalnya kembali semua.", at: "#fuseReset", again: (g) => !$("fusion").open && g.api.fusion(), until: (g) => fuseTotal(g.s.main) === 0 }] },
-  evolusi: { bit: 32, icon: "🌟", name: "Evolusi", ask: "Mau mengintip evolusi dalam mimpi?", start: { x: 0, z: 14, a: Math.PI }, can: (s) => (s.main.stage ?? 0) < 2, data: (s) => { const top = s.main.stage === 1; Object.assign(s.main, { lv: Math.max(s.main.lv, top ? 51 : 21), bond: 100 }); s.prog = { ...s.prog, win: 99, dex: 7 }; s.forest = { s0: pal("leaf_bunny", "Kiko"), s1: pal("aqua_turtle", "Kura"), s2: pal("volt_chick", "Cici") }; }, end: "Caramu merawat {n} menentukan sifat dan warna apinya nanti.", steps: [
+  evolusi: { bit: 32, icon: "🌟", name: "Evolusi", ask: "Mau mengintip evolusi dalam mimpi?", start: { x: 0, z: 14, a: Math.PI }, can: (s) => (s.main.stage ?? 0) < 2, data: (s) => { const top = s.main.stage === 1; Object.assign(s.main, { lv: Math.max(s.main.lv, top ? 51 : 21), bond: 100 }); s.prog = { ...s.prog, win: 99, dex: 7 }; s.forest = { s0: pal("leaf_bunny", "Kiko"), s1: pal("aqua_turtle", "Kura"), s2: pal("volt_chick", "Cici") }; }, end: "Caramu merawat {n} menentukan sifat dan warnanya nanti.", steps: [
     { say: "Bayangkan semua syaratnya sudah lengkap. Tekan Evolusi!", at: "#evoGo", enter: (g) => g.api.evo(), again: (g) => !$("evo").open && !g.scene.posing && g.api.evo(), until: (g) => g.scene.posing }, { say: "{n} bercahaya!", until: () => $("grown").open }, { say: "Wah! Tekan Hebat.", at: "#grownGo", until: (g) => !g.scene.posing }] },
+  aqua_drake: meet("aqua_drake", 64, "Aqua Drake kuat bertahan, dan ombaknya memperlambat lawan.", "Kibas Air memperlambat lawan. Tekan Kibas Air."), leaf_guardian: meet("leaf_guardian", 128, "Leaf Guardian bisa memulihkan diri dan menyemangati teman.", "Leaf Guardian bisa memulihkan diri. Tekan Embun Daun."),
 };
 const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
 export class Dreams {

@@ -75,7 +75,8 @@ Game berlanjut tentang memelihara dan menangkap monster, di `public/monster/`. H
 | 6. Breeding: tiga resep dan induk sejenis, anak level 1 dengan status di atas kedua induk, telur 3 menit menurut jam server, Moss Shell, Leaf Bunny Volt, Storm Shell | Selesai |
 | 7a. Evolusi Flare Fox tiga tahap dan Power Fusion | Selesai |
 | 7a+. Perasaan hewan, hati (Jengkel −15% sampai Sangat disayang +10% Serang dan Tahan; turun satu tingkat tiap tiga kali terlambat), sifat evolusi menurut cara merawat, level per tahap, merawat teman hutan, dan "Mimpi" (latihan terpandu tiap fitur, `js/dream.js`; memakai salinan simpanan sehingga tidak mengubah apa pun) | Selesai |
-| 7b-7c. Lima Hewan Utama lain | Belum |
+| 7b. Aqua Drake dan Leaf Guardian, masing-masing tiga tahap; bisa dicoba dari Buku Panduan | Selesai |
+| 7c. Volt Lynx, Terra Golem, Zephyr Wolf, dan satu kali memilih ulang | Belum |
 | 8-9. Multiplayer, rilis | Belum |
 
 Progres ditulis ke HP lebih dulu, lalu ke `saves/{pid}/monster` bila pemain memakai Kartu Petualang. Dua perangkat yang bentrok tidak saling menimpa: pemain memilih progres yang diteruskan.

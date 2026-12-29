@@ -49,7 +49,7 @@ export class Battle {
   /** Skill mengenai sasarannya. */
   land(u, s, ev) {
     if (s.kind === "hit" || s.kind === "area") { if (dist(u, this.foe) > REACH[s.kind]) { ev.push({ type: "miss", by: u, s }); return; } const boost = this.has(u, "boost") ? 1 + u.fx.boost.power : 1; this.hurt(this.foe, damage(s.power * boost, u.st.attack, this.foe.st.defense, elementFactor(s.element, this.foe.elements)), ev, { by: u, s }); if (s.fx && !this.over) this.effect(this.foe, s.fx, u); return; }
-    const to = u.side === "support" ? this.main : u; if (s.kind === "heal") this.heal(to, s.power * u.st.attack * 2, ev); if (s.fx) this.effect(to, s.fx, u); ev.push({ type: "cast", by: u, on: to, s });
+    const to = u.side === "support" ? this.main : u; if (s.kind === "heal") this.heal(to, s.power * u.st.attack * 2, ev); if (s.fx) for (const v of u === this.main && s.kind === "buff" ? [u, ...this.supports] : [to]) this.effect(v, s.fx, u); ev.push({ type: "cast", by: u, on: to, s });
   }
   speed(u) { return (u.side === "foe" ? 2.7 : 4.3) + u.st.speed * 0.06; }
   steer(u, { x, z }, dt) {

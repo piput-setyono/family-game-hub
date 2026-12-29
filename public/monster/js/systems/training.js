@@ -13,7 +13,7 @@ export class Training {
   /** Kejadian pada langkah ini: { hit, skill } atau { ko, exp }. */
   step(dt) {
     this.t += dt; this.energy = Math.min(this.stats.energy, this.energy + ENERGY_REGEN * dt); const ev = []; if (this.back && this.t >= this.back) { this.reset(); ev.push({ up: true }); }
-    while (this.hits.length && this.hits[0].at <= this.t) { const { s } = this.hits.shift(); if (this.back) continue; if (s.kind === "guard") { ev.push({ guard: true, skill: s }); continue; } const n = damage(s.power, this.stats.attack, TRAINING.defense * this.k, elementFactor(s.element, [])); this.hp = Math.max(0, this.hp - n); ev.push({ hit: n, skill: s }); if (!this.hp) { this.back = this.t + TRAINING.rest; ev.push({ ko: true, exp: Math.round(expFrom(this.m.lv) * TRAINING.exp) }); } }
+    while (this.hits.length && this.hits[0].at <= this.t) { const { s } = this.hits.shift(); if (this.back) continue; if (s.kind !== "hit" && s.kind !== "area") { ev.push({ guard: true, skill: s }); continue; } const n = damage(s.power, this.stats.attack, TRAINING.defense * this.k, elementFactor(s.element, [])); this.hp = Math.max(0, this.hp - n); ev.push({ hit: n, skill: s }); if (!this.hp) { this.back = this.t + TRAINING.rest; ev.push({ ko: true, exp: Math.round(expFrom(this.m.lv) * TRAINING.exp) }); } }
     return ev;
   }
 }
