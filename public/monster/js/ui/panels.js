@@ -13,8 +13,8 @@ import { SLOTS } from "../data/balance.js";
 import { SUPPORT_MAX } from "../data/battle.js";
 import { eggLeft, eggOf, pals } from "../systems/breed.js";
 import { growButtons } from "./growth-ui.js";
-import { feelOf } from "../systems/mood.js";
-import { CURE } from "../data/mood.js";
+import { feelOf, heartLevel, heartOf } from "../systems/mood.js";
+import { CURE, HEARTS } from "../data/mood.js";
 import { TRAITS } from "../data/traits.js";
 import { STAGE_NAMES } from "../data/growth.js";
 import { summary } from "../systems/save.js";
@@ -27,7 +27,7 @@ export function pickMain({ onGender, onDone }) {
   $("pickGo").onclick = () => { const raw = $("pickName").value.trim(), name = raw ? cleanName(raw, 14) : s.stages[0]; if (!name) { $("pickNote").textContent = "Coba nama lain, 2-14 huruf."; return; } $("pick").hidden = true; onDone({ sp: MAIN_IDS[0], gender: g, name }); };
 }
 const bar = (k, n, max, cls) => el("div", { class: `bar ${cls}`, "aria-label": `${k} ${n} dari ${max}` }, el("i", { style: `width:${Math.min(100, (n / max) * 100)}%` }), el("span", { textContent: `${k} ${n}/${max}` }));
-export function paintChip(m) { const need = expNeed(m), top = m.lv >= maxLevel(m); $("monIcon").textContent = speciesOf(m).icon; $("monName").textContent = m.name; $("monLevel").textContent = `Lv ${shownLevel(m)}`; $("monExp").style.width = `${top ? 100 : (m.exp / need) * 100}%`; $("mon").hidden = false; }
+export function paintChip(m) { const need = expNeed(m), top = m.lv >= maxLevel(m); $("monIcon").textContent = speciesOf(m).icon; if (m.fe) { const h = heartLevel(m); $("monHeart").textContent = h.icon; $("monHeart").setAttribute("aria-label", `Hati: ${h.name}`); $("monHeart").classList.toggle("low", h.f < 1); } $("monName").textContent = m.name; $("monLevel").textContent = `Lv ${shownLevel(m)}`; $("monExp").style.width = `${top ? 100 : (m.exp / need) * 100}%`; $("mon").hidden = false; }
 /** Empat kebutuhan di bawah nama; yang rendah berkedip. */
 export function paintNeeds(c) { $("needs").replaceChildren(...Object.entries(NEEDS).map(([k, n]) => el("span", { class: c[k] < 40 ? "low" : "", "aria-label": `${n.name} ${Math.round(c[k])} dari 100` }, el("i", { textContent: n.icon }), el("u", {}, el("u", { style: `height:${c[k]}%;background:${c[k] < 40 ? "#ff6f5e" : c[k] < 65 ? "#ffd23f" : "#3ecf7a"}` }))))); }
 export const clockText = (ms) => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
@@ -55,6 +55,11 @@ export function paintBath(on, r) { $("bathBox").hidden = !on; if (!on) return; c
 const TALENTS = { hp: "HP", attack: "serangan", defense: "pertahanan", speed: "kecepatan" };
 let shown = "main";
 /** Kartu monster: semua milik pemain, dengan statistik dan skill. onRename(slot, nama). */
+/** Hati hewan utama di kartunya: tingkat, pengaruhnya, dan cara memperbaikinya. */
+function heartBox(m) {
+  const h = heartLevel(m), pct = Math.round((h.f - 1) * 100), left = Math.max(0, HEARTS[0].streak - (feelOf(m).st ?? 0)), tip = h.id === "sayang" ? "Karena kamu selalu menolong tepat waktu." : h.id === "bahagia" ? `Tolong ${left} kali lagi tanpa terlambat untuk bonus terbesar.` : h.f === 1 ? "Sering dirawat akan membuatnya lebih kuat." : "Tolong permintaannya, bersihkan kotorannya, beri makan, ajak main, mandikan, dan elus.";
+  return el("div", { class: `heartbox ${h.f < 1 ? "turun" : h.f > 1 ? "naik" : ""}`, "data-heart": h.id }, bar(`${h.icon} Hati: ${h.name}`, Math.round(heartOf(m)), 100, "bond"), el("small", { textContent: `Serang dan Tahan ${pct ? `${pct > 0 ? "+" : ""}${pct}%` : "normal"}. ${tip}` }));
+}
 export function openCard(save, onRename, slot = shown, needs = null, onUpgrade = null, acts = {}) {
   const all = { main: save.main, ...pals(save) }; shown = all[slot] ? slot : "main"; const m = all[shown], s = speciesOf(m), st = statsOf(m), top = m.lv >= maxLevel(m), row = (k, v) => el("div", {}, el("small", { textContent: k }), el("b", { textContent: v }));
   $("cardCount").textContent = `Koleksi ${Object.keys(save.forest).length}/${SLOTS}${eggOf(save) ? ", termasuk 1 telur" : ""}`;
@@ -63,8 +68,9 @@ export function openCard(save, onRename, slot = shown, needs = null, onUpgrade =
     top ? bar("Level", shownLevel(m), shownLevel(m, maxLevel(m)), "exp") : bar(`${m.stage ? `${STAGE_NAMES[m.stage]}, ` : ""}Level ${shownLevel(m)}, EXP`, m.exp, expNeed(m), "exp"),
     ...(shown === "main" && acts.onEvo ? [growButtons(save, acts)] : []),
     el("div", { class: "facts" }, row("Peran", [s.role, s.also].filter(Boolean).map((k) => ROLES[k]).join(" dan ")), row("Kelangkaan", RARITIES[s.rarity]), row("Watak", PERSONALITIES[m.per]), ...(m.g ? [row("Gender", m.g === "f" ? "Betina" : "Jantan")] : [row("Bond", `❤️ ${Math.floor(m.bond)}/100`)])),
+    ...(shown === "main" ? [heartBox(m)] : []),
     ...(shown === "main" && needs ? [el("div", { class: "carebox" }, ...Object.entries(NEEDS).map(([k, n]) => bar(`${n.icon} ${n.name}`, Math.round(needs[k]), 100, "exp")), bar("❤️ Bond", Math.floor(m.bond), 100, "bond"), el("small", { textContent: `Kesehatan ${healthOf(needs)}. Bonus EXP latihan ${Math.round((expBonus(needs) - 1) * 100)}%.` }))] : []),
-    el("div", { class: "facts stats" }, row("HP", st.hp), row("Serang", st.attack), row("Tahan", st.defense), row("Cepat", st.speed), row("Energi", st.energy)), ...(m.b ? [el("small", { class: "shards", textContent: `${"⭐".repeat(m.b.q)} Lahir dari telur: lebih kuat dari kedua induknya. Andalannya ${TALENTS[s.talent]}. Tidak bisa menjadi induk.` })] : []),
+    el("div", { class: "facts stats" }, row("HP", st.hp), ...[["Serang", st.attack], ["Tahan", st.defense]].map(([k, v]) => { const f = shown === "main" ? heartLevel(m).f : 1, n = row(k, f === 1 ? v : `${Math.round(v * f)} ${f > 1 ? "▲" : "▼"}`); if (f !== 1) n.classList.add(f > 1 ? "naik" : "turun"); return n; }), row("Cepat", st.speed), row("Energi", st.energy)), ...(m.b ? [el("small", { class: "shards", textContent: `${"⭐".repeat(m.b.q)} Lahir dari telur: lebih kuat dari kedua induknya. Andalannya ${TALENTS[s.talent]}. Tidak bisa menjadi induk.` })] : []),
     ...(m.tr ?? []).map((t) => el("small", { class: "shards trait", textContent: `${TRAITS[t].icon} Sifat ${TRAITS[t].name}: ${TRAITS[t].how}. ${TRAITS[t].gift}.` })),
     el("ul", { class: "skills" }, ...skillsOf(m).map((k) => el("li", { class: k.open ? "" : "shut" }, el("i", { textContent: k.open ? k.icon : "🔒" }), el("b", { textContent: k.name }), el("small", { textContent: k.open ? `Tingkat ${k.tier}, energi ${k.energy}, tunggu ${String(k.cd).replace(".", ",")} dtk` : `Terbuka di level ${shownLevel(m, k.level)}` }), upgradeCost(m, k.id) !== null && onUpgrade ? el("button", { type: "button", class: "btn alt sm", "data-up": k.id, disabled: (save.inv[SHARD.id] ?? 0) < upgradeCost(m, k.id), textContent: `Naikkan ${SHARD.icon}${upgradeCost(m, k.id)}`, onclick: () => { const next = onUpgrade(shown, k.id); if (next) openCard(next, onRename, shown, needs, onUpgrade, acts); } }) : null))), el("small", { class: "shards", textContent: `${SHARD.icon} ${save.inv[SHARD.id] ?? 0} ${SHARD.name}, didapat dari menang bertarung.` }));
   const free = m.st === "owned", support = m.st === "support"; $("palActs").hidden = shown === "main"; if (shown !== "main") {

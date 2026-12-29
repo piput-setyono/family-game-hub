@@ -10,6 +10,7 @@ import { addSky } from "./sky.js";
 import { Follower } from "../entities/follower.js";
 import { MonsterView, modelOf } from "../entities/monster-view.js";
 import { skillsOf } from "../systems/monster.js";
+import { heartLevel, sulk } from "../systems/mood.js";
 import { CareActs } from "./care-acts.js";
 import { SPECIES } from "../data/species.js";
 import { FOODS, FRUIT_SPOTS } from "../data/care.js";
@@ -88,10 +89,16 @@ export class IslandScene {
   }
   /** Panah yang melompat-lompat di atas tempat tujuan. */
   setMark(at) { if (!at) { if (this.mark) this.mark.visible = false; return; } if (!this.mark) { const G = this.own(new SphereGeometry(0.6, 4, 2)); G.scale(1, 1.5, 1); this.mark = new Mesh(G, this.own(new MeshBasicMaterial({ color: 0xffd23f }))); this.root.add(this.mark); } this.mark.visible = true; this.mark.at = at; }
-  setPoop(po) { if (!po || !this.isle) { this.poop?.removeFromParent(); this.poop = null; return; } this.poop ??= new Mesh(AssetManager.geometry(this.isle, "kotoran"), this.mat); this.poop.position.set(po.x, height(po.x, po.z), po.z); this.poop.rotation.y = Math.atan2(-po.x, 20 - po.z); this.poop.area ??= { id: "kotoran", name: "Ups!", icon: "💩", note: "Bersihkan supaya pulaunya wangi lagi." }; this.root.add(this.poop); }
+  setPoop(po) {
+    this.poops ??= []; const list = (this.isle && po) || []; while (this.poops.length > list.length) this.poops.pop().removeFromParent(); this.dirt ??= { id: "kotoran", name: "Ups!", icon: "💩", note: "Bersihkan supaya pulaunya wangi lagi." };
+    list.forEach((p, i) => { const n = (this.poops[i] ??= new Mesh(AssetManager.geometry(this.isle, "kotoran"), this.mat)); n.position.set(p.x, height(p.x, p.z), p.z); n.rotation.y = Math.atan2(-p.x, 20 - p.z); this.root.add(n); });
+  }
+  get poop() { return this.poops?.[0] ?? null; }
+  /** Nomor kotoran terdekat yang terjangkau, atau -1. */
+  poopNear(b = this.b) { let best = -1, far = 1.7; this.poops?.forEach((n, i) => { const d = Math.hypot(n.position.x - b.x, n.position.z - b.z); if (d < far) { far = d; best = i; } }); return best; }
   /** Yang paling dekat dengan pemain didahulukan: kotoran, teman hutan, lalu tempat. */
   nearby(b) {
-    if (this.poop && Math.hypot(this.poop.position.x - b.x, this.poop.position.z - b.z) < 1.7) return this.poop.area; const at = areaAt(b.x, b.z); if (at && at.id !== "panggung" && at.id !== "sarang") return at; let best = null, far = 2;
+    if (this.poopNear(b) >= 0) return this.dirt; const at = areaAt(b.x, b.z); if (at && at.id !== "panggung" && at.id !== "sarang") return at; let best = null, far = 2;
     for (const [slot, p] of Object.entries(this.pals)) { const d = slot === "main" ? 9 : Math.hypot(p.f.b.x - b.x, p.f.b.z - b.z) - (this.area === p.near ? 0.7 : 0); if (d < far) { far = d; best = p; p.near ??= { id: "teman", slot, place: null }; } } if (best) best.near.place = at; return at?.id === "sarang" && this.egg ? at : best?.near ?? at;
   }
   /** Kamera mendekat ke sarang selama telur diketuk. */
@@ -118,7 +125,10 @@ export class IslandScene {
       const mv = this.e.input.move(), still = Math.hypot(mv.x, mv.y) < 0.25; if (this.care.kind) this.care.step(dt, p, !still); const training = !this.posing && !this.care.kind && this.area?.id === "latihan" && still && (this.training || b.v < 0.5); if (training !== !!this.training) { this.training = training; if (training) this.e.cameras.set("iso", { dist: 5.9, high: 2.9, look: 1.15, fov: 46, move: 5, yaw: DUMMY.a + 1.25 + Math.PI }); else this.setView(this.view); this.e.input.root.classList.toggle("latih", training); this.onTrain(training ? this.train : null); if (!training) this.e.input.queue.clear(); }
       if (training) { p.near = p.f.toward(RINGSIDE.x, RINGSIDE.z, dt, { gap: 0.3, face: RINGSIDE.a, warp: 30 }); skillsOf(this.save.main).forEach((s, i) => { if (this.e.input.take(`s${i}`)) this.strike(s, p); }); }
       else if (this.care.kind) { /* bergerak menurut aktivitasnya */ } else if (this.petting > 0) { this.petting -= dt; p.f.toward(b.x, b.z, dt, { gap: 1, face: Math.atan2(b.x - p.f.b.x, b.z - p.f.b.z) }); if (this.petting <= 0) { p.view.once("happy", 1); b.a = Math.atan2(p.f.b.x - b.x, p.f.b.z - b.z); this.onAct("pet"); } }
-      else if (this.posing) p.f.toward(0, 16, dt); else if (this.atNest) p.f.toward(NEST.x + Math.sin(NEST.a + 2.5) * 2.7, NEST.z + Math.cos(NEST.a + 2.5) * 2.7, dt, { gap: 0.4, face: NEST.a, warp: 1.5 }); else { const side = b.a + 2.5; p.f.toward(b.x + Math.sin(side) * 1.5, b.z + Math.cos(side) * 1.5, dt, { gap: 0.55 }); }
+      else if (this.posing) p.f.toward(0, 16, dt); else if (this.atNest) p.f.toward(NEST.x + Math.sin(NEST.a + 2.5) * 2.7, NEST.z + Math.cos(NEST.a + 2.5) * 2.7, dt, { gap: 0.4, face: NEST.a, warp: 1.5 }); else { // makin jengkel makin jauh dan lambat mengikuti; yang jengkel berdiri membelakangi pemain
+        const n = this.save ? sulk(this.save.main) : 0, side = b.a + 2.5 - n * 0.3, d = 1.5 + n * 0.55; p.f.toward(b.x + Math.sin(side) * d, b.z + Math.cos(side) * d, dt, { gap: 0.55 + n * 0.3, speed: 1 - n * 0.08, ...(n > 1 ? { face: Math.atan2(p.f.b.x - b.x, p.f.b.z - b.z) } : {}) });
+        if (this.save && heartLevel(this.save.main).id === "sayang" && (this.shine = (this.shine ?? 0) + dt) > 2.2) { this.shine = 0; this.sparks.burst(p.f.b.x, p.f.b.y + 1, p.f.b.z, 5, ["#ff9fb6", "#ffd23f"], 1.1); }
+      }
       if (this.e.input.take("pet") && !this.care.kind && !(this.petting > 0)) this.petting = 0.7;
       for (const ev of this.train.step(dt)) this.trained(ev, p);
     }

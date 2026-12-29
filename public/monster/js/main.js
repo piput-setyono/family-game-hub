@@ -36,7 +36,7 @@ import { TOILET } from "./data/island.js";
 import { DUMMY } from "./data/island.js";
 import { askSave, askYes, openCard, paintArea, paintBath, paintChip, paintNeeds, paintStatus, paintTraining, pickMain, pop } from "./ui/panels.js";
 import { Feelings } from "./feelings.js";
-import { ate, did, feelOf, moodFactor, worked } from "./systems/mood.js";
+import { addPoop, ate, cheered, did, heartLevel, moodFactor, worked } from "./systems/mood.js";
 import { CURE, LOAD } from "./data/mood.js";
 import { shownLevel } from "./systems/monster.js";
 import { Dreams, openGuide } from "./dream.js";
@@ -72,8 +72,8 @@ function acting(kind) { busy = kind; $("scrub").hidden = kind !== "bath"; paintB
 function nurse(n) { if (n !== feel.cure || scene.care.kind !== "cure" || !scene.care.there) return; feel.cure++; const b = scene.pals.main.f.b; scene.sparks.burst(b.x, b.y + 0.7, b.z, 12, [["#8df0b1", "#ffffff"], ["#ff8fb0", "#ffffff"], ["#ff9fb6", "#ffd23f"]][n], 1.8); engine.audio.play("gem"); pop(scene.screen(b.x, b.y + 1.3, b.z), CURE[n][0]); if (n === 1) scene.care.cover(); if (feel.cure === CURE.length) { const at = scene; setTimeout(() => { if (scene !== at) return; at.care.stop(); feel.help("sakit"); }, 900); } area(); }
 /** Satu bagian aktivitas selesai: nilai kebutuhan, bond, dan EXP bertambah. */
 function acted(kind, data = {}) {
-  if (kind === "toilet") { if (feel.help("mules")) { const s = saves.data; change({ ...s, main: { ...s.main, fe: { ...feelOf(s.main), po: { x: TOILET.x + Math.sin(TOILET.a) * 1.9 + 0.7, z: TOILET.z + Math.cos(TOILET.a) * 1.9 } } } }, true); } return; }
-  const s = saves.data, r = care(s.main, kind, serverNow(), data), b = scene.pals.main.f.b, up = (t, cls, y = 1.5) => pop(scene.screen(b.x, b.y + y, b.z), t, cls), habit = { feed: ate, play: (m) => did(m, "main"), rest: (m) => did(m, "tidur", 0.12), bath: (m) => did(m, "mandi", data.part ?? 1), pet: (m) => did(m, "sayang", 0.5) }[kind]; grow(habit(r.m), r.exp, kind === "feed" ? { inv: { ...s.inv, [data.food]: s.inv[data.food] - 1 } } : {});
+  if (kind === "toilet") { if (feel.help("mules")) { const s = saves.data; change({ ...s, main: addPoop(s.main, { x: TOILET.x + Math.sin(TOILET.a) * 1.9 + 0.7, z: TOILET.z + Math.cos(TOILET.a) * 1.9 }) }, true); } return; }
+  const s = saves.data, r = care(s.main, kind, serverNow(), data), b = scene.pals.main.f.b, up = (t, cls, y = 1.5) => pop(scene.screen(b.x, b.y + y, b.z), t, cls), habit = { feed: ate, play: (m) => did(m, "main"), rest: (m) => did(m, "tidur", 0.12), bath: (m) => did(m, "mandi", data.part ?? 1), pet: (m) => did(m, "sayang", 0.5) }[kind], fond = cheered(habit(r.m), kind, r.bond > 0, data.part ?? 1), was = heartLevel(s.main), is = heartLevel(fond); if (is !== was) setTimeout(() => feel.mood(fond, was, is), 900); grow(fond, r.exp, kind === "feed" ? { inv: { ...s.inv, [data.food]: s.inv[data.food] - 1 } } : {});
   if (kind === "play") feel.help("bosan"); if (kind === "pet") { if (feel.help("kangen")) return; up(r.bond ? "❤️ +1" : "❤️"); engine.audio.play("gem"); return; } if (r.add > 0) up(`${NEEDS[{ feed: "h", play: "j", rest: "e", bath: "c" }[kind]].icon} +${Math.round(r.add)}`, "good");
   if (kind === "feed") { scene.pals.main.view.once("happy"); engine.audio.play("coin"); toast(r.fav ? `${s.main.name} suka sekali ${FOODS[data.food].name}!` : r.add > 0 ? `${s.main.name} makan dengan lahap.` : `${s.main.name} sudah kenyang.`); } if (kind === "play") { scene.pals.main.view.once("happy", 2); engine.audio.play("coin"); }
   const c = careNow(saves.data.main, serverNow()); const more = kind === "rest" && feel.sleep(); if ((kind === "rest" && c.e >= 100 && !more) || (kind === "bath" && data.part === 1)) { scene.care.stop(); scene.cheer(false); engine.audio.play("mission"); toast(kind === "rest" ? `${s.main.name} sudah segar!` : `${s.main.name} bersih dan wangi!`); }
@@ -137,7 +137,7 @@ function duel(fresh = true) {
 }
 async function fight(level) {
   const turn = opening, save = saves.data, wild = level === "hutan", foe = wild ? hunt.w.m : wildFoe(save.main, level); scene?.care.stop(); scene = null; loading(true, wild ? `Mendekati ${foe.name}…` : "Menuju Padang Liar…"); for (const id of ["mon", "area", "trainBox", "scrub", "bathBox", "hatchTap"]) $(id).hidden = true;
-  try { const s = await engine.start(BattleScene, { save, supports: supportsOf(save).map(([, m]) => m), foe, wild, mood: moodFactor(save.main, serverNow()), hard: wild ? WILD_HARD : hardFor(save.main, level), onEvent: (ev) => fought(ev, level, foe) }, bar); if (turn !== opening || !s) return; battle = s; loading(false); startFight(s.b); paintFight(s.b, engine.input); log.reset(); count(); } catch (e) { console.warn("arena", e); toast("Arena belum termuat. Periksa sinyal, lalu coba lagi."); await (wild ? explore(hunt.at) : home()); }
+  try { const s = await engine.start(BattleScene, { save, supports: supportsOf(save).map(([, m]) => m), foe, wild, mood: moodFactor(save.main), hard: wild ? WILD_HARD : hardFor(save.main, level), onEvent: (ev) => fought(ev, level, foe) }, bar); if (turn !== opening || !s) return; battle = s; loading(false); startFight(s.b); paintFight(s.b, engine.input); log.reset(); count(); } catch (e) { console.warn("arena", e); toast("Arena belum termuat. Periksa sinyal, lalu coba lagi."); await (wild ? explore(hunt.at) : home()); }
 }
 function count() { const r = $("ready"), say = (t, ms) => setTimeout(() => { if (!battle) return; r.textContent = t; r.classList.remove("on"); void r.offsetWidth; r.classList.add("on"); engine.audio.play(t === "Mulai!" ? "gem" : "tap"); }, ms); say("Siap…", 200); say("Mulai!", 1900); }
 function fought(ev, level, foe) {

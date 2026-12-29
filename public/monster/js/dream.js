@@ -14,10 +14,10 @@ const NEST = AREAS.find((a) => a.id === "sarang"), by = (a, r, side = 0) => ({ x
 /** Isi mimpi. data(s) menyiapkan salinan; steps: say = petunjuk, at = tombol yang ditunjuk, mark = tempat yang ditunjuk panah, until = selesai bila benar, enter = sekali di awal, again = dibuka lagi bila panelnya tertutup.
     g = { s: simpanan mimpi, scene, battle, api, t: detik sejak langkah dimulai }. */
 export const DREAMS = {
-  rasa: { bit: 1, icon: "💩", name: "Menolong saat mulas", ask: "Mau lihat dulu cara menolongnya?", start: by(TOILET, 9), data: (s) => { s.main.fe = { ...feelOf(s.main), k: "mules", since: serverNow() + 9e5, po: null }; },
-    end: "Kalau ditolong, {n} merasa disayang dan jadi lebih bersemangat.", steps: [
+  rasa: { bit: 1, icon: "💩", name: "Menolong saat mulas", ask: "Mau lihat dulu cara menolongnya?", start: by(TOILET, 9), data: (s) => { s.main.fe = { ...feelOf(s.main), k: "mules", since: serverNow() + 9e5, po: null, mo: 70 }; },
+    end: "Kalau sering ditolong, {n} makin kuat. Kalau diabaikan, dia jengkel dan melemah.", steps: [
       { say: "Lihat balon pikiran {n}. Perutnya mulas!", until: (g) => g.t > 4 }, { say: "Geser joystick ke Toilet. Ikuti panahnya.", mark: TOILET, until: (g) => g.scene.area?.id === "toilet" }, { say: "Tekan Antar ke toilet.", at: '[data-act="toilet"]', until: (g) => g.scene.care.kind === "toilet" || !feelOf(g.s.main).k },
-      { say: "Tunggu sebentar, ya.", until: (g) => !feelOf(g.s.main).k && g.t > 1 }, { say: "Lega! Sekarang bersihkan kotorannya.", at: '[data-act="clean"]', mark: (g) => feelOf(g.s.main).po, until: (g) => !feelOf(g.s.main).po && g.t > 1 }] },
+      { say: "Tunggu sebentar, ya.", until: (g) => !feelOf(g.s.main).k && g.t > 1 }, { say: "Lega! Sekarang bersihkan kotorannya.", at: '[data-act="clean"]', mark: (g) => feelOf(g.s.main).po?.[0], until: (g) => !feelOf(g.s.main).po && g.t > 1 }] },
   tarung: { bit: 2, icon: "⚔️", name: "Bertarung", ask: "Mau latihan bertarung dulu dalam mimpi?", arena: "mudah", data: () => {}, weak: 0.4, end: "Hebat! Begitulah cara bertarung.", steps: [
     { say: "Dorong joystick ke atas untuk mendekati lawan.", until: (g) => g.t > 1 && Math.hypot(g.battle.b.foe.x - g.battle.b.main.x, g.battle.b.foe.z - g.battle.b.main.z) < 3 }, { say: "Tekan tombol kuning untuk menyerang.", at: '[data-key="s0"]', until: (g) => g.battle.b.dealt > 0 },
     { say: "Kalau ada lingkaran merah, tekan Hindar!", at: '[data-key="dodge"]', until: (g) => g.battle.b.main.ready.dodge > 0 }, { say: "Pintar! Sekarang kalahkan lawannya.", at: '[data-key="s0"]', until: (g) => g.battle.b.over }] },
@@ -43,7 +43,7 @@ export class Dreams {
   async start(id) {
     if (this.on) return; const d = DREAMS[id], api = this.api, real = api.saves(), name = real.data.main.name, back = api.where(); this.on = id; this.api.mark(d.bit); for (const x of document.querySelectorAll("dialog[open]")) x.close(); this.fade(`${name} tertidur… 💤`); await pause(900); let done = false;
     try {
-      const store = new DreamStore(real.data); d.data(store.data); store.data.main.fe = d === DREAMS.rasa ? store.data.main.fe : { ...feelOf(store.data.main), k: null, po: null }; api.use(store); document.body.classList.add("mimpi");
+      const store = new DreamStore(real.data); d.data(store.data); store.data.main.fe = d === DREAMS.rasa ? store.data.main.fe : { ...feelOf(store.data.main), k: null, po: null, mo: 75 }; api.use(store); document.body.classList.add("mimpi");
       if (d.arena) { await api.fight(d.arena); const b = api.battle(); if (!b) throw new Error("arena mimpi"); b.b.foe.hp = Math.round(b.b.foe.max * d.weak); } else await api.home(d.start); this.fade(null); await pause(500); done = await this.run(d, name); if (done) { this.say(d.end.replace("{n}", name)); await this.wait(4200); }
     } catch (e) { console.warn("mimpi", e); }
     this.fade(`${name} bangun! ☀️`); await pause(900); this.stop(); for (const x of document.querySelectorAll("dialog[open]")) x.close(); api.use(real); document.body.classList.remove("mimpi"); this.on = null; await api.home(back); this.fade(null); toast(done ? "Itu tadi mimpi. Sekarang giliranmu sungguhan!" : "Mimpinya bisa diulang dari Buku Panduan di kartu monster.");
