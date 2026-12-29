@@ -51,7 +51,7 @@ if (meat > .002) coat = coat * (1. - meat) + swatch(0.) * vMix.x + swatch(1.) * 
 if (eye < .5) {
   float hair = noise3(vPet * vec3(58., 17., 40.)), soft = noise3(vPet * 6.);
   if (uGrain < .5) coat *= .9 + .2 * hair + .08 * soft; else if (uGrain < 1.5) { float s = mix(scaleRow(vPet.xy), scaleRow(vPet.zy), smoothstep(.35, .75, abs(vPetN.x))); coat *= .86 + .13 * s + .1 * soft; }
-  else if (uGrain < 2.5) coat *= .8 + .26 * noise3(vPet * 13.) + .14 * soft - .2 * pow(1. - abs(2. * noise3(vPet * 5.5) - 1.), 14.); else coat *= .95 + .07 * hair + .05 * soft;
+  else if (uGrain < 2.5) coat *= .8 + .26 * noise3(vPet * 13.) + .14 * soft - .2 * pow(1. - abs(2. * noise3(vPet * 9.5) - 1.), 14.); else coat *= .95 + .07 * hair + .05 * soft;
   float hot = (slot == 5. || slot == 15. || slot == 10.) ? step(.25, vTone.z) : (slot == 12. || slot == 13.) ? .8 * step(.45, uTipOn) * step(uTipOn, .7) : 0.; coat = mix(coat, uTip, hot * smoothstep(uTipOn > .7 ? .3 : .55, 1., vTone.y) * uTipOn); coat *= mix(1., .82 + .34 * vTone.y, step(.001, vTone.z));
   coat *= .88 + .16 * smoothstep(0., uTall * .75, vPet.y); coat *= mix(vec3(1.), vec3(.5, .4, .52), vTone.x * .85);
 }

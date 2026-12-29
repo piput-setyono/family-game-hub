@@ -78,6 +78,7 @@ Game berlanjut tentang memelihara dan menangkap monster, di `public/monster/`. H
 | 7b. Lutrin dan Tunara, masing-masing tiga tahap; bisa dicoba dari Buku Panduan | Selesai |
 | 7c. Voltki, Batura, Ermira, dan satu kali memilih ulang | Selesai |
 | 7d. Konsep baru 18 bentuk: Fenara-Tribara-Pancaflare, Lutrin-Selkara-Elasmora, Tunara-Kijora-Sylvelk, Voltki-Caravolt-Voltaris, Batura-Armadix-Gorilith, Ermira-Arctira-Borealup. Bentuk Hewan Utama (`scripts/blender/main_pets.py`): siluet, sayap, dan gerak khas tiap spesies; kulit bertekstur dan corak elemen serta sifat pada bentuk dewasa (`js/entities/pet-material.js`) | Selesai |
+| 7f. Bentuk 18 Hewan Utama mengikuti lembar gambar rujukan (tampak depan dan belakang) | Selesai |
 | 7e. Hewan Hutan menjadi enam unggas (Kiwora, Pinguard, Swalvolt; persilangan Kiwipin, Kiwivolt, Volpin); Swalvolt selalu terbang, perisai air tembus pandang, efek baru Cepat dan Perisai Balas. Id lama di `species.js` dipertahankan untuk simpanan pemain | Selesai |
 | 8-9. Multiplayer, rilis | Belum |
 
