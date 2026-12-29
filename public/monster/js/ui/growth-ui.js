@@ -9,7 +9,7 @@ import { levelText, speciesOf, stageName, statsOf } from "../systems/monster.js"
 /** Dua tombol di kartu Hewan Utama. */
 export function growButtons(save, acts) {
   const n = nextStage(save), m = save.main, b = (id, text, cls, on) => el("button", { type: "button", class: `btn sm ${cls}`, "data-grow": id, textContent: text, onclick: on });
-  return el("div", { class: "row grow2" }, ...(n ? [b("evo", n.ready ? "🌟 Siap berevolusi!" : "🌟 Evolusi", n.ready ? "go pulse" : "alt", acts.onEvo)] : []), b("fuse", `${CRYSTAL.icon} Power Fusion ${fuseTotal(m)}/${FUSE_TOTAL}`, "alt", acts.onFusion), b("guide", "📖 Panduan", "plain", acts.onGuide));
+  return el("div", { class: "row grow2" }, ...(n ? [b("evo", n.ready ? "🌟 Siap berevolusi!" : "🌟 Evolusi", n.ready ? "go pulse" : "alt", acts.onEvo)] : []), b("fuse", `${CRYSTAL.icon} Power Fusion ${fuseTotal(m)}/${FUSE_TOTAL}`, "alt", acts.onFusion), b("guide", "📖 Panduan", "plain", acts.onGuide), ...(save.prog.re ? [] : [b("repick", "🔄 Pilih ulang", "plain", acts.onRepick)]));
 }
 export function openEvo(save, onGo) {
   const n = nextStage(save), m = save.main, name = speciesOf(m).stages[n.stage]; $("evoTitle").textContent = `${m.name} menuju ${name}`;

@@ -1,6 +1,7 @@
 // Evolusi dan Power Fusion (murni). Nama, status, bond, gender, dan skill tidak pernah turun karena evolusi; hanya tampilan levelnya mulai lagi dari 1.
 import { CRYSTAL, FUSE_COST, FUSE_MAX, FUSE_TOTAL, MISSION, PATHS, STAGE_NEED } from "../data/growth.js";
 
+import { SPECIES } from "../data/species.js";
 import { cleanWay, traitNow } from "./mood.js";
 
 export const fuseOf = (m) => ({ a: 0, d: 0, s: 0, ...m.fu });
@@ -28,3 +29,10 @@ export const unfuse = (save) => ({ ...save, inv: { ...save.inv, [CRYSTAL.id]: Ma
 export function cleanFuse(raw) { let left = FUSE_TOTAL; return Object.fromEntries(["a", "d", "s"].map((k) => { const n = Math.max(0, Math.min(FUSE_MAX, left, Math.floor(Number(raw?.[k]) || 0))); left -= n; return [k, n]; })); }
 /** Tahap tidak boleh mendahului levelnya. */
 export const cleanStage = (stage, lv) => { let s = Math.max(0, Math.min(2, Math.floor(Number(stage) || 0))); while (s && lv < STAGE_NEED[s].lv) s--; return s; };
+
+// ---- Memilih ulang hewan utama, satu kali ----
+/** Semua kemajuan ikut pindah: level, tahap, sifat, bond, Hati, Power Fusion, dan tingkat skill menurut urutannya. null = sudah pernah, atau hewannya sama. */
+export function repick(save, { sp, name, gender }, id) {
+  const m = save.main, s = SPECIES[sp]; if (save.prog.re || s?.category !== "main" || sp === m.sp) return null;
+  return { ...save, main: { ...m, id, sp, name: name || m.name, g: gender === "f" ? "f" : "m", sk: Object.fromEntries(s.skills.map(([k], i) => [k, m.sk?.[SPECIES[m.sp].skills[i][0]] ?? 1])) }, prog: { ...save.prog, re: 1 } };
+}

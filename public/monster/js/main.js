@@ -20,12 +20,12 @@ import { eggLeft, eggOf, hatch, lay, mendEgg, whyNot } from "./systems/breed.js"
 import { BREED_TIME, HATCH_TAPS } from "./data/breed.js";
 import { clockNow, serverTime } from "./net/clock.js";
 import { openBorn, openBreed } from "./ui/breed-ui.js";
-import { evolve, fuse, nextStage, unfuse } from "./systems/growth.js";
+import { evolve, fuse, nextStage, unfuse, repick } from "./systems/growth.js";
 import { modelOf } from "./entities/monster-view.js";
 import { openEvo, openFusion, openGrown } from "./ui/growth-ui.js";
 import { hardFor, reward, supportsOf, toggleSupport, upgrade, wildFoe } from "./systems/reward.js";
 import { endFight, openDuel, openResult, paintCatch, paintFight, startFight } from "./ui/battle-ui.js";
-import { addExp, newMonster } from "./systems/monster.js";
+import { newId, addExp, newMonster } from "./systems/monster.js";
 import { startSave } from "./systems/save.js";
 import { care, careNow, expBonus, fruitsNow, pickFruit, tire, wants } from "./systems/care.js";
 import { FOODS, FOOD_MAX, NEEDS } from "./data/care.js";
@@ -36,7 +36,7 @@ import { TOILET } from "./data/island.js";
 import { DUMMY } from "./data/island.js";
 import { askSave, askYes, openCard, paintArea, paintBath, paintChip, paintNeeds, paintStatus, paintTraining, pickMain, pop } from "./ui/panels.js";
 import { Feelings } from "./feelings.js";
-import { addPoop, ate, cheered, did, heartLevel, moodFactor, worked } from "./systems/mood.js";
+import { feelOf, addPoop, ate, cheered, did, heartLevel, moodFactor, worked } from "./systems/mood.js";
 import { CURE, LOAD } from "./data/mood.js";
 import { shownLevel } from "./systems/monster.js";
 import { Dreams, openGuide } from "./dream.js";
@@ -48,7 +48,7 @@ let engine = null, scene = null, battle = null, saves = null, opening = 0; const
 
 const feel = new Feelings({ scene: () => scene, saves: () => saves, battle: () => battle, change: (s, soon) => change(s, soon), area: () => area(), pop: (...a) => pop(...a), play: (n) => engine?.audio.play(n), first: (go) => dreams.offer("rasa", go) }); setInterval(() => { if (!dreams.on) feel.tick(); }, 1000);
 /** Mimpi menukar `saves` dengan salinan sementara; markah "sudah ditawarkan" selalu ditulis ke simpanan asli. */
-const dreams = new Dreams({ saves: () => saves, use: (s) => { saves = s; feel.wish = null; told = false; }, scene: () => scene, battle: () => battle, save: (s) => change(s), ask: askYes, mark: (bit) => { const s = saves.data; if (!((s.prog.dream ?? 0) & bit)) saves.save({ ...s, prog: { ...s.prog, dream: (s.prog.dream ?? 0) | bit } }); },
+const dreams = new Dreams({ saves: () => saves, use: (s) => { saves = s; feel.wish = null; told = false; }, scene: () => scene, battle: () => battle, save: (s) => change(s), ask: askYes, mark: (bit) => { const s = saves.data; if (bit && !((s.prog.dream ?? 0) & bit)) saves.save({ ...s, prog: { ...s.prog, dream: (s.prog.dream ?? 0) | bit } }); },
   home: (start) => home(true, start), where: () => (scene && !scene.wild ? { x: scene.b.x, z: scene.b.z, a: scene.b.a } : null), breed: () => breed(), evo: () => evoPanel(), fusion: () => fusePanel(),
   fight: (kind) => { if (kind === "hutan") hunt = { w: { i: 0, m: { ...newMonster("volt_chick", { level: saves.data.main.lv > 20 ? 20 : saves.data.main.lv }), st: undefined }, freed: -1 }, food: 0, fails: 0, at: WOODS }; return fight(kind); } });
 /** Setiap perubahan simpanan lewat sini: ditulis ke HP, dikirim ke akun, lalu tampilannya diperbarui. */
@@ -127,6 +127,15 @@ async function welcome() {
   pickMain({ onLook: async (sp, g) => { engine.audio.play("tap"); await look(sp, g).catch((e) => { console.warn("pilih", e.message); toast("Hewannya belum termuat. Periksa sinyal."); }); scene?.cheer(false); }, onDone: (c) => { scene.showcase(false); change(startSave({ ...c, now: Date.now() }), true); clock(); scene.cheer(); engine.audio.play("mission"); toast(`${c.name} siap menemanimu. Ajak ke Area Latihan, ya!`); } });
 }
 
+/** Mengganti hewan utama satu kali. Pilihannya dilihat dulu di pulau; simpanan baru berubah setelah dikonfirmasi. */
+async function reselect() {
+  if (!scene || scene.wild || scene.posing || saves.data.prog.re) return; $("card").close(); scene.care.stop(); const at = scene, m = saves.data.main; if (feelOf(m).k) toast(`Tolong ${m.name} dulu, ya. Sesudah itu baru memilih ulang.`); if (feelOf(m).k) return;
+  const look = (sp, g) => at.setMonsters({ main: { ...newMonster(sp, { gender: g }), stage: m.stage, tr: m.tr, id: "m_222222" }, forest: saves.data.forest }), back = async () => { await show(saves.data); if (scene === at) { at.showcase(false); area(); } }, first = MAIN_IDS.find((id) => id !== m.sp);
+  at.showcase(true); area(); $("mon").hidden = true; await look(first, m.g).catch(() => {}); if (scene !== at) return;
+  const open = (from) => pickMain({ from, onLook: async (sp, g) => { engine.audio.play("tap"); await look(sp, g).catch(() => toast("Hewannya belum termuat. Periksa sinyal.")); }, onCancel: back, onDone: async (c) => {
+    if (!(await askYes(`${m.name} menjadi ${SPECIES[c.sp].stages[m.stage ?? 0]}?`, "Level, bond, dan Power Fusion ikut pindah. Ini hanya bisa satu kali dan tidak bisa dibatalkan.", "Ya, ganti", "Tidak jadi"))) return back();
+    const next = repick(saves.data, c, newId()); if (!next) return back(); saves.save(next, true); await back(); scene?.cheer(); engine.audio.play("mission"); toast(`${c.name} siap menemanimu!`); } }); open(m);
+}
 // ---- Pertarungan -----------------------------------------------------------------
 const EVENTS = { onArea: showArea, onTrain: training, onExp: gain, onAct: acted, onCare: acting, onFruit: fruit }, loading = (on, what = "Menyiapkan pulaumu…") => { $("w3Load").hidden = !on; $("w3What").textContent = what; $("w3Bar").style.transform = "scaleX(0)"; }, bar = (p) => { $("w3Bar").style.transform = `scaleX(${p})`; };
 /** Pertama kali bertarung: teman pertama langsung ikut. */
@@ -203,7 +212,7 @@ $("w3Retry").onclick = open;
 function cards(slot) {
   if (scene?.posing || scene?.atNest) return;
   engine.audio.play("tap"); openCard(saves.data, (k, name) => { const s = saves.data; return change(k === "main" ? { ...s, main: { ...s.main, name } } : { ...s, forest: { ...s.forest, [k]: { ...s.forest[k], name } } }, true); }, slot, careNow(saves.data.main, serverNow()), (k, id) => { const n = upgrade(saves.data, k, id); if (!n) return null; engine.audio.play("gem"); return change(n, true); },
-    { onEvo: () => dreams.offer("evolusi", evoPanel), onFusion: () => dreams.offer("fusion", fusePanel), onGuide: () => openGuide(dreams, saves.data), onSupport: (k) => { const n = toggleSupport(saves.data, k); return n && change(n, true); }, onRelease: (k) => { const m = saves.data.forest[k], n = release(saves.data, k); if (!n) return null; toast(`${m.name} kembali ke hutan. Dadah!`); return change(n, true); } });
+    { onEvo: () => dreams.offer("evolusi", evoPanel), onFusion: () => dreams.offer("fusion", fusePanel), onGuide: () => openGuide(dreams, saves.data), onRepick: reselect, onSupport: (k) => { const n = toggleSupport(saves.data, k); return n && change(n, true); }, onRelease: (k) => { const m = saves.data.forest[k], n = release(saves.data, k); if (!n) return null; toast(`${m.name} kembali ke hutan. Dadah!`); return change(n, true); } });
 }
 $("mon").onclick = () => cards(); $("cardClose").onclick = () => $("card").close();
 setInterval(() => { if (scene?.training) paintTraining(scene.train, engine.input); }, 120);

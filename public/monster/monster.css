@@ -50,3 +50,6 @@
 .heartbox{border:2px solid #d9d5ea;border-radius:14px;padding:7px 10px;display:grid;gap:3px}.heartbox.turun{border-color:#ff8f7e;background:#fff0ec}.heartbox.naik{border-color:#ff9fb6;background:#fff1f6}.stats .turun b{color:#c8361f}.stats .naik b{color:#148a4a}#duelMain.lesu{color:#c8361f}
 .heartbox .telat{opacity:.85}
 #pickMain button[aria-pressed=false]{background:#fff}
+#pickMain i{font-size:1.35rem;line-height:1.15}#pickMain button{padding:2px;font-size:.76rem;border-radius:13px}#pickMain button:disabled{opacity:.35}#pick .hint{font-size:.82rem;line-height:1.2}#pickBack{min-height:36px}#pick.ulang #pickAbout{font-size:.86rem;line-height:1.2}
+@media (orientation:portrait){#pick{max-height:64dvh}#pick label{display:none}}
+@media (orientation:landscape) and (max-height:480px){#pick{width:min(390px,50vw)}#pickMain button{min-height:46px}#pick p#pickAbout{font-size:.82rem;line-height:1.2}#pick .hint{display:none}#pick .tabs button{min-height:36px;padding-block:3px}#pickName{height:40px}#pick.ulang{gap:4px}#pick.ulang h2{display:none}}
