@@ -42,7 +42,7 @@ async function phone(i) {
   const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
   const page = await ctx.newPage(); page.setDefaultNavigationTimeout(90000);
   // Panduan otomatis dimatikan di sini; kemunculannya diuji tersendiri (awal.mjs).
-  await page.addInitScript(() => { try { for (const g of ["kart", "face", "foto", "maze", "naga", "moto", "superkart", "sky", "runner", "arena", "traffic", "trail", "atletik", "ninja", "hamster", "panah", "karambol", "petualang", "zuma", "benteng", "ekstrem", "olahraga"]) if (localStorage.getItem(`fk.guide.${g}`) === null) localStorage.setItem(`fk.guide.${g}`, "1"); } catch { /* halaman kosong */ } });
+  await page.addInitScript(() => { window.__tanpaMimpi = true; try { for (const g of ["kart", "face", "foto", "maze", "naga", "moto", "superkart", "sky", "runner", "arena", "traffic", "trail", "atletik", "ninja", "hamster", "panah", "karambol", "petualang", "zuma", "benteng", "ekstrem", "olahraga"]) if (localStorage.getItem(`fk.guide.${g}`) === null) localStorage.setItem(`fk.guide.${g}`, "1"); } catch { /* halaman kosong */ } });
   page.on("pageerror", (e) => errors.push(`HP${i}: ${e.message}`));
   page.on("console", (m) => { if (m.type() === "warning" && !/GL|Phaser|preload/.test(m.text())) console.log(`  HP${i} peringatan: ${m.text().slice(0, 200)}`); if (m.type() === "error" && !/favicon|40[0-9]|ERR_/.test(m.text())) errors.push(`HP${i} console: ${m.text()}`); });
   await page.goto(URL0); await page.waitForFunction(() => document.getElementById("homeStatus").textContent === "Mode emulator lokal", null, { timeout: 30000 });
@@ -144,7 +144,7 @@ try {
   for (const p of P) await p.evaluate(() => document.getElementById(document.body.dataset.screen === "lobby" ? "leaveLobby" : "backHome").click()); await Promise.all(P.map((p) => on(p, "home"))); for (let i = 0; mini && mini.dump()?.rooms && i < 60; i++) await sleep(250);
   if (mini) { assert.equal(mini.dump()?.rooms ?? null, null, "room kosong harus terhapus"); step("room kosong terhapus"); console.log("  penulisan:", mini.stats.writes, "| ditolak:", JSON.stringify(mini.stats.deniedPaths)); }
   if (mini) assert.deepEqual([...mini.stats.namespaces], ["demo-fantasy-kart-default-rtdb"], "klien dan server memakai database berbeda");
-  const only = (process.env.FK_GAMES ?? "awal,pulau,monster,rawat,battle,hutan,telur,tumbuh,perasaan,daftar,akun,suara,miring,hemat,taman,moto,superkart,sky,runner,arena,traffic,trail,atletik,ninja,hamster,panah,karambol,petualang,zuma,benteng,ekstrem,olahraga,naga,face,maze").split(",");
+  const only = (process.env.FK_GAMES ?? "awal,pulau,monster,rawat,battle,hutan,telur,tumbuh,perasaan,mimpi,daftar,akun,suara,miring,hemat,taman,moto,superkart,sky,runner,arena,traffic,trail,atletik,ninja,hamster,panah,karambol,petualang,zuma,benteng,ekstrem,olahraga,naga,face,maze").split(",");
   if (only.includes("pulau")) await (await import("./pulau.mjs")).playIsland({ P, step, shot, sleep, assert, on, URL0 });
   if (only.includes("monster")) await (await import("./monster.mjs")).playMonster({ P, browser, on, step, shot, sleep, assert, URL0 });
   if (only.includes("rawat")) await (await import("./rawat.mjs")).playCare({ P, step, shot, sleep, assert, on, URL0 });
@@ -152,6 +152,7 @@ try {
   if (only.includes("hutan")) await (await import("./hutan.mjs")).playForest({ P, step, shot, sleep, assert, on, URL0 });
   if (only.includes("telur")) await (await import("./telur.mjs")).playEggs({ P, step, shot, sleep, assert, on, URL0 });
   if (only.includes("tumbuh")) await (await import("./tumbuh.mjs")).playGrow({ P, step, shot, sleep, assert, on, URL0 });
+  if (only.includes("mimpi")) await (await import("./mimpi.mjs")).playDreams({ P, step, shot, sleep, assert, on, URL0 });
   if (only.includes("perasaan")) await (await import("./perasaan.mjs")).playFeelings({ P, step, shot, sleep, assert, on, URL0 });
   if (only.includes("daftar")) await (await import("./daftar.mjs")).playList({ P, on, step, shot, sleep, assert });
   if (only.includes("akun")) await (await import("./akun.mjs")).playAccount({ P, browser, on, step, shot, sleep, assert, URL0 });

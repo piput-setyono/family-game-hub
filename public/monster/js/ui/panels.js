@@ -82,6 +82,8 @@ export function paintTraining(t, input) {
 }
 const pool = []; let turn = 0;
 export function pop(at, text, cls = "") { if (!at) return; const n = (pool[turn] ??= $("world3d").appendChild(el("b", { class: "pop" }))); turn = (turn + 1) % 8; n.className = "pop"; n.textContent = text; n.style.left = `${at.x}px`; n.style.top = `${at.y}px`; void n.offsetWidth; n.className = `pop on ${cls}`; }
+/** Pertanyaan ya atau tidak. */
+export function askYes(title, text, yes, no) { $("askTitle").textContent = title; $("askText").textContent = text; $("askA").textContent = yes; $("askB").textContent = no; $("ask").showModal(); return new Promise((ok) => { const end = (v) => { $("ask").close(); ok(v); }; $("askA").onclick = () => end(true); $("askB").onclick = () => end(false); $("ask").oncancel = (e) => { e.preventDefault(); end(false); }; }); }
 /** Konfirmasi wajib sebelum melepas monster ke hutan. */
 export function askRelease(m) {
   const s = speciesOf(m); $("askTitle").textContent = `Lepas ${m.name} ke hutan?`; $("askText").textContent = `${s.name}, level ${m.lv}, ${RARITIES[s.rarity].toLowerCase()}. Skill: ${skillsOf(m).filter((k) => k.open).map((k) => `${k.name} tingkat ${k.tier}`).join(", ")}. Status: tidak sedang bertugas. ${m.name} tidak lagi menjadi milikmu, dan belum tentu bertemu lagi.`;

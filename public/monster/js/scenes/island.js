@@ -86,6 +86,8 @@ export class IslandScene {
     if ((this.eggSp ?? null) === (m?.sp ?? null) || !this.isle) return; this.eggSp = m?.sp ?? null; if (this.egg) { this.egg.removeFromParent(); disposeMaterial(this.egg.material); this.egg = null; } if (!m) return;
     this.egg = new Mesh(AssetManager.geometry(this.isle, "telur"), paletteMaterial(SPECIES[m.sp].colors)); this.egg.position.set(NEST.x, 0.3, NEST.z); this.egg.castShadow = this.e.perf.spec.shadows; this.root.add(this.egg);
   }
+  /** Panah yang melompat-lompat di atas tempat tujuan. */
+  setMark(at) { if (!at) { if (this.mark) this.mark.visible = false; return; } if (!this.mark) { const G = this.own(new SphereGeometry(0.6, 4, 2)); G.scale(1, 1.5, 1); this.mark = new Mesh(G, this.own(new MeshBasicMaterial({ color: 0xffd23f }))); this.root.add(this.mark); } this.mark.visible = true; this.mark.at = at; }
   setPoop(po) { if (!po || !this.isle) { this.poop?.removeFromParent(); this.poop = null; return; } this.poop ??= new Mesh(AssetManager.geometry(this.isle, "kotoran"), this.mat); this.poop.position.set(po.x, height(po.x, po.z), po.z); this.poop.rotation.y = Math.atan2(-po.x, 20 - po.z); this.poop.area ??= { id: "kotoran", name: "Ups!", icon: "💩", note: "Bersihkan supaya pulaunya wangi lagi." }; this.root.add(this.poop); }
   /** Yang paling dekat dengan pemain didahulukan: kotoran, teman hutan, lalu tempat. */
   nearby(b) {
@@ -148,6 +150,7 @@ export class IslandScene {
     if (this.egg) { this.rock = Math.max(0, (this.rock ?? 0) - dt); const w = this.rock ? Math.sin(this.rock * 48) * this.rock * 0.5 : this.eggReady ? Math.max(0, Math.sin(this.time * 1.7)) ** 6 * Math.sin(this.time * 38) * 0.09 : 0; this.egg.rotation.set(0, 0.6, w); }
     const f = this.pals.main?.f.b, m = (this.posing && f) || (this.atNest && { x: NEST.x + Math.sin(NEST.a) * (this.newborn && !this.egg ? 2.5 : 0), y: 0, z: NEST.z + Math.cos(NEST.a) * (this.newborn && !this.egg ? 2.5 : 0), a: 0 }) || (this.training && { x: (f.x + DUMMY.x) / 2, y: 0, z: (f.z + DUMMY.z) / 2, a: 0 }) || this.care.focus(); cameras.drag(input.takeLook()); cameras.update(m ? { x: m.x, y: m.y, z: m.z, a: m.a, v: 0 } : { x, y, z, a, v: b.v }, dt, m || this.view !== "belakang" ? null : height);
     if (this.sun.castShadow) { this.sun.position.set(x + 9, y + 22, z + 7); this.sun.target.position.set(x, y, z); }
+    if (this.mark?.visible) { const q = this.mark.at; this.mark.position.set(q.x, height(q.x, q.z) + 2.7 + Math.abs(Math.sin(this.time * 4)) * 0.5, q.z); this.mark.rotation.y = this.time * 2; }
     this.after?.();
   }
   destroy() { this.dim(); if (this.egg) disposeMaterial(this.egg.material); this.egg = null; for (const s of Object.keys(this.pals)) this.drop(s); this.me?.destroy(); this.me = null; for (const t of this.trash) t.destroy ? t.destroy() : t.dispose?.(); this.groundGeo?.dispose(); if (this.mat) disposeMaterial(this.mat); this.e.input.root.className = "pad3d"; this.root.clear(); }

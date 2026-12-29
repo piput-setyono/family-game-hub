@@ -13,7 +13,8 @@ export class Feelings {
   /** Dipanggil tiap detik; hanya menghitung saat halaman terlihat dan pemain sedang bermain. */
   tick(dt = 1) {
     const s = this.c.saves()?.data, scene = this.c.scene(); if (!s || document.hidden || !(scene || this.c.battle()) || scene?.posing || scene?.atNest) return; const now = serverNow(); this.play.up += dt; this.play.low = isLow(s.main, now) ? this.play.low + dt : 0; if (this.c.battle()) return;
-    const r = checkMood(s.main, now, this.play); if (r.event === "mulai") { this.c.change({ ...s, main: r.m }); toast(`${MOODS[feelOf(r.m).k].say.replace("{n}", s.main.name)}.`); this.c.play("gem"); this.c.area(); }
+    const r = checkMood(s.main, now, this.play); if (r.event === "mulai" && feelOf(r.m).k === "mules" && this.c.first) { this.c.change({ ...s, main: r.m }); this.c.first(() => toast(`${MOODS.mules.say.replace("{n}", s.main.name)}.`)); return; }
+    if (r.event === "mulai") { this.c.change({ ...s, main: r.m }); toast(`${MOODS[feelOf(r.m).k].say.replace("{n}", s.main.name)}.`); this.c.play("gem"); this.c.area(); }
     if (r.event === "kecelakaan") { const b = scene.pals.main?.f.b, here = b && !scene.wild; this.c.change({ ...s, main: here ? setPoop(r.m, { x: b.x - Math.sin(b.a) * 0.9, z: b.z - Math.cos(b.a) * 0.9 }) : r.m }); toast(here ? `Ups, ${s.main.name} tidak tahan lagi. Bersihkan, yuk!` : `${s.main.name} buang air di semak-semak.`); this.c.play("land"); }
     if (!scene.wild) this.wishes(dt, s);
   }

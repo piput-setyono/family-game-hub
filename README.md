@@ -74,7 +74,7 @@ Game berlanjut tentang memelihara dan menangkap monster, di `public/monster/`. H
 | 5. Hutan Hijau: Leaf Bunny, Aqua Turtle, dan Volt Chick liar, menangkap, koleksi 10 slot, melepas | Selesai |
 | 6. Breeding: tiga resep dan induk sejenis, anak level 1 dengan status di atas kedua induk, telur 3 menit menurut jam server, Moss Shell, Leaf Bunny Volt, Storm Shell | Selesai |
 | 7a. Evolusi Flare Fox tiga tahap dan Power Fusion | Selesai |
-| 7a+. Perasaan hewan, sifat evolusi menurut cara merawat, level per tahap, merawat teman hutan | Selesai |
+| 7a+. Perasaan hewan, sifat evolusi menurut cara merawat, level per tahap, merawat teman hutan, dan "Mimpi" (latihan terpandu tiap fitur, `js/dream.js`; memakai salinan simpanan sehingga tidak mengubah apa pun) | Selesai |
 | 7b-7c. Lima Hewan Utama lain | Belum |
 | 8-9. Multiplayer, rilis | Belum |
 
