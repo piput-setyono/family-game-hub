@@ -62,7 +62,7 @@ Tekan ikon **📱** di layar permainan. Moto Rush, Super Kart, Jalan Raya, Kart 
 
 Tekan **🎙️ Mengobrol dengan suara** di lobby, atau ikon mikrofon di layar permainan. Suara mengalir langsung antar perangkat (WebRTC, terenkripsi), hanya untuk anggota room, dan tidak direkam. Realtime Database hanya dipakai untuk saling menemukan. Tidak ada server perantara berbayar, jadi sebagian jaringan seluler atau kantor bisa menolak sambungan; pakai Wi-Fi bila itu terjadi. Alamat IP saling terlihat oleh perangkat di room yang sama, seperti panggilan langsung lainnya, jadi bagikan kode room hanya kepada orang yang dikenal.
 
-## Tameria: Wild Woods
+## Tameria: Forest Companions
 Game berlanjut tentang memelihara dan menangkap monster, di `public/monster/`. Halamannya terpisah dari room, tetapi memakai fondasi 3D (`public/js/core/`), Firebase, dan Kartu Petualang yang sama, sehingga mudah dipindah ke repo sendiri bila pemakainya bertambah.
 
 | Tahap | Status |
