@@ -966,6 +966,47 @@ def forest():
     export("environment/hutan.glb")
 
 
+def zones():
+    """Empat tempat jelajah: menara kristal, air terjun, gunung api, gerbang langit, dan tanamannya. Muka menghadap -Y."""
+    import random
+    reset(); rnd = random.Random(8)
+    def spike(g, o, t, a, h, r, c, seg=6): d = Vector((math.sin(rad(t)) * math.cos(a), math.sin(rad(t)) * math.sin(a), math.cos(rad(t)))); o = Vector(o); g.tube([o, o + d * h * 0.7, o + d * h], [r * 0.85, r, 0.01], c, None, seg)
+    def ring(n, r, z, jag=0.0, dx=0, dy=0): return [Vector((dx + r * (1 + jag * (rnd.random() - 0.5)) * math.cos(6.2832 * i / n), dy + r * (1 + jag * (rnd.random() - 0.5)) * math.sin(6.2832 * i / n), z + jag * (rnd.random() - 0.5))) for i in range(n)]
+    g = Geo().tube([(0, 0, -0.3), (0, 0, 0.5), (0.05, 0, 1.4), (0, 0.03, 2.5)], [0.68, 0.5, 0.27, 0.02], STONE, None, 7).tube([(0.55, 0.1, -0.2), (0.58, 0.1, 0.4), (0.56, 0.1, 1.15)], [0.32, 0.22, 0.02], STONE, None, 6).tube([(-0.42, -0.3, -0.2), (-0.46, -0.3, 0.3), (-0.44, -0.3, 0.8)], [0.27, 0.18, 0.02], STONE, None, 6)
+    spike(g, (0.15, -0.5, 0), 24, -1.4, 0.55, 0.09, ACCENT); g.object("stalagmit", 25)
+    g = Geo().ball((0, 0, 0.2), (0.78, 0.62, 0.52), STONE, None, 7, 5).ball((0.55, -0.25, 0.1), (0.4, 0.36, 0.3), STONE, None, 6, 5).tube([(-0.52, -0.42, 0.24), (-0.18, -0.6, 0.38), (0.1, -0.52, 0.3), (0.3, -0.5, 0.52)], [0.035, 0.05, 0.045, 0.03], GOLD, None, 5).tube([(-0.2, -0.2, 0.68), (0.1, -0.05, 0.73), (0.35, 0.1, 0.65)], [0.03, 0.05, 0.03], GOLD, None, 5); g.object("batulava", 25)
+    g = Geo().tube([(0, 0, -0.2), (0, 0, 0.7), (0.1, 0.02, 1.6), (0.05, 0, 2.5)], [0.22, 0.16, 0.11, 0.03], WOOD, None, 7)
+    for z, a, l in ((0.95, 0.4, 0.95), (1.3, 2.7, 0.85), (1.65, 4.6, 0.7), (1.9, 1.4, 0.55)): d = Vector((math.cos(a), math.sin(a), 0)); g.tube([(0.05, 0, z), d * l * 0.55 + Vector((0.05, 0, z + 0.25)), d * l + Vector((0.05, 0, z + 0.65))], [0.075, 0.05, 0.015], WOOD, None, 5).ball(d * l + Vector((0.05, 0, z + 0.7)), (0.2, 0.2, 0.15), LEAF if z < 1.5 else LEAF2, None, 7, 5)
+    g.object("kering")
+    g = Geo().box((0, 0, 0.12), (1.15, 1.15, 0.3), WHITE, None, 0.04).box((0, 0, 0.36), (0.92, 0.92, 0.2), STONE, None, 0.04).tube([(0, 0, 0.4), (0, 0, 1.5), (0, 0, 2.75)], [0.37, 0.34, 0.31], WHITE, None, 12)
+    for z in (0.62, 2.5): g.torus((0, 0, z), 0.36, 0.06, GOLD, None, "Z", 16, 6)
+    g.box((0, 0, 2.86), (0.98, 0.98, 0.22), STONE, None, 0.04).ball((0, 0, 3.22), (0.27, 0.27, 0.3), ACCENT, None, 10, 7); g.object("pilar")
+    g = Geo().ball((0, 0, 0), (3.0, 2.8, 0.9), STONE, None, 11, 6)
+    for x, y, h, r, t, a, c in ((0, 0, 7.4, 0.95, 0, 0, GOLD), (1.15, 0.3, 5.0, 0.62, 16, 0.3, ACCENT), (-1.1, 0.1, 5.4, 0.66, 14, 3.0, ACCENT), (0.35, -1.1, 3.9, 0.52, 18, -1.3, GOLD), (-0.7, -1.0, 2.9, 0.42, 30, -2.2, ACCENT), (1.4, -0.9, 2.5, 0.38, 36, -0.5, PINK), (-1.7, 0.7, 2.7, 0.4, 36, 2.6, PINK), (0.2, 1.3, 4.0, 0.52, 18, 1.5, ACCENT)): spike(g, (x, y, 0.3), t, a, h, r, c)
+    g.object("menara", 20)
+    # Air terjun: tebing berundak, air, dan buih
+    g = Geo()
+    for x, y, w, d, h in ((0, 2.6, 9.5, 3.2, 7.6), (-4.3, 1.5, 4.2, 3.6, 5.6), (4.4, 1.6, 4.2, 3.6, 5.2), (-6.6, 0.6, 3.0, 3.2, 3.0), (6.8, 0.8, 3.0, 3.2, 2.8), (-3.0, -0.4, 2.0, 2.0, 1.8), (3.1, -0.5, 2.1, 2.0, 1.5)): g.box((x, y, h / 2 - 0.8), (w, d, h + 1.0), STONE, None, 0.35, None, 0.88)
+    for x, y, z, r in ((-4.3, 1.4, 5.1, 2.0), (4.4, 1.5, 4.7, 1.9), (-6.6, 0.6, 2.5, 1.45), (6.8, 0.7, 2.3, 1.4), (-2.9, 2.9, 7.0, 1.7), (3.0, 2.9, 7.0, 1.7)): g.ball((x, y, z), (r, r * 0.8, 0.42), LEAF if x < 0 else LEAF2, None, 10, 5)
+    fall = lambda w, off, c: g.grid([[Vector((w * (j / 6 - 0.5) * (1 + 0.16 * q), y - off + 0.1 * math.sin(j * 2.1 + q * 1.3), z)) for j in range(7)] for q, (y, z) in enumerate(((2.9, 7.25), (1.4, 7.2), (0.75, 6.6), (0.5, 5.0), (0.3, 3.0), (0.1, 1.2), (-0.1, -0.5)))], c, None, False)
+    fall(3.3, 0, GLASS); fall(0.62, 0.08, WHITE); 
+    for x in (-1.15, 1.2): g.tube([(x, 0.62, 6.7), (x * 1.08, 0.34, 4.0), (x * 1.16, 0.0, 0.4)], [0.12, 0.17, 0.22], WHITE, None, 6)
+    for i in range(11): a = math.pi * (i / 10); g.ball((2.3 * math.cos(a), -0.35 - 0.75 * math.sin(a), 0.02), (0.55, 0.42, 0.34), WHITE, None, 8, 5)
+    g.object("airterjun", 35)
+    # Gunung api
+    g = Geo(); rows = [ring(18, r, z, 0.16) for r, z in ((7.6, -0.5), (6.3, 0.9), (5.0, 2.8), (3.7, 5.0), (2.7, 7.0), (2.25, 8.0), (1.75, 7.8), (1.4, 7.2))]; g.grid(rows, STONE, None, cap1=Vector((0, 0, 7.2)))
+    g.ball((0, 0, 7.35), (1.6, 1.6, 0.35), GOLD, None, 14, 6)
+    for a, l in ((-1.45, 6), (-2.5, 4), (-0.5, 5)): g.tube([Vector((math.cos(a + 0.12 * math.sin(i * 1.7)) * r, math.sin(a + 0.12 * math.sin(i * 1.7)) * r, z)) for i, (r, z) in enumerate(((1.9, 8.0), (2.75, 7.1), (3.8, 5.05), (5.1, 2.85), (6.4, 0.95), (7.4, -0.1))[:l])], [0.3, 0.42, 0.46, 0.5, 0.56, 0.6][:l], ACCENT, None, 7, 0.5)
+    for x, y, z, r in ((0.2, 0, 9.4, 1.0), (0.9, 0.4, 10.4, 1.25), (0.3, 0.7, 11.6, 0.95)): g.ball((x, y, z), (r, r, r * 0.8), WHITE, None, 10, 7)
+    g.object("gunung", 28)
+    # Gerbang langit: cincin emas di atas undakan
+    g = Geo().tube([(0, 0, -0.2), (0, 0, 0.25)], [2.7, 2.6], WHITE, None, 24).tube([(0, 0, 0.2), (0, 0, 0.5)], [1.95, 1.85], STONE, None, 24).torus((0, 0, 2.75), 2.1, 0.23, GOLD, None, "Y", 32, 9).torus((0, 0, 2.75), 1.78, 0.08, WHITE, None, "Y", 30, 6)
+    for i in range(8): a = i * math.pi / 4 + math.pi / 8; g.ball((2.1 * math.cos(a), -0.2, 2.75 + 2.1 * math.sin(a)), (0.17, 0.12, 0.17), (ACCENT, PINK)[i % 2], None, 8, 6)
+    for s in (1, -1): g.ball((s * 2.3, 0, 0.55), (0.75, 0.6, 0.45), WHITE, None, 10, 6).ball((s * 2.85, -0.15, 0.4), (0.5, 0.45, 0.32), WHITE, None, 9, 5)
+    g.object("gerbang", 45)
+    export("environment/zona.glb")
+
+
 # Tanpa argumen: semua model. Dengan nama, misalnya `build_models.py isle`: hanya model itu.
-for make in (character, moto, plane, environment, racing, kart, props, traffic, stadium, toys, stunt, sports, isle, monsters, mains, forest):
+for make in (character, moto, plane, environment, racing, kart, props, traffic, stadium, toys, stunt, sports, isle, monsters, mains, forest, zones):
     if not sys.argv[1:] or make.__name__ in sys.argv[1:]: make()

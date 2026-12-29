@@ -2,7 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import targaryen from "targaryen";
 import { loadRules } from "../rules-loader.mjs";
-import { EMOTES, FRIENDS, HATS, LOGS, PVP, SEATS, STARS, WORLDS } from "../../public/monster/js/data/social.js";
+import { EMOTES, FRIENDS, HATS, LOGS, PVP, SEATS, STARS } from "../../public/monster/js/data/social.js";
+import { WORLDS, ZONES } from "../../public/monster/js/data/zones.js";
 import { addFriend, cleanSocial, dropFriend, duelDone, emptySocial, packIsland, packMain, packPos, readIsland, readMain, readPos, starPrize, starSpots, starTurn, wearHat } from "../../public/monster/js/systems/social.js";
 import { PvpBattle, fighter } from "../../public/monster/js/systems/pvp.js";
 import { buildForest, POND } from "../../public/monster/js/data/forest.js";
@@ -46,7 +47,7 @@ test("tanding: serangan lawan kena atau dihindari di HP yang diserang, dan HP la
   [A, B] = mk(); B.main.hp = 1; A.use("ember_claw"); B.receive(PvpBattle.read(A.pack(T)), 0); assert.ok(run(B, 1).some((e) => e.type === "over" && e.result === "kalah")); A.receive(PvpBattle.read(B.pack(T)), 0); assert.ok(run(A, 0.1).some((e) => e.type === "over" && e.result === "menang"));
   [A] = mk(); assert.equal(A.verdict(), "seri"); A.main.hp *= 0.5; assert.equal(A.verdict(), "kalah"); for (const x of [null, "", "1|2|3", "x|a|b|c|d|e|f|g|h|i"]) assert.equal(PvpBattle.read(x), null); assert.ok(PvpBattle.read(A.pack(T).replace(/[^|]*$/, "99")).boost <= 1.6); assert.ok(A.pack(T).length < 75);
 });
-test("bersama: kode dunia sah untuk aturan room, dan tidak bentrok dengan game lain", () => { for (const c of WORLDS) assert.match(c, /^[A-HJKMNP-Z2-9]{5}$/); assert.equal(new Set(WORLDS).size, WORLDS.length); assert.ok(!GAMES.pals); assert.ok("pals1".match(/^[a-z]{2,10}[0-9]$/)); assert.ok(SEATS <= 6 && EMOTES.length === 8 && Object.keys(HATS).length === 3); });
+test("bersama: kode dunia sah untuk aturan room, dan tidak bentrok dengan game lain", () => { const all = Object.values(WORLDS).flat(); for (const c of all) assert.match(c, /^[A-HJKMNP-Z2-9]{5}$/); assert.equal(new Set(all).size, all.length); assert.deepEqual(Object.keys(WORLDS), Object.keys(ZONES)); assert.ok(!GAMES.pals); assert.ok("pals1".match(/^[a-z]{2,10}[0-9]$/)); assert.ok(SEATS <= 6 && EMOTES.length === 8 && Object.keys(HATS).length === 3); });
 
 // ---- Aturan database ----
 const TS = { ".sv": "timestamp" }, K = "ABCDEFGHJKMN", acc = { pid: PID, name: "Bima", n: "bima", char: "fox", look: "11111111", no: 1, since: T - 5, pose: "jagoan" }, room = () => ({ meta: { hostId: "tuan", status: "waiting", createdAt: T, expiresAt: T + 1e6, round: 0, game: "pals" }, players: { tuan: { name: "Tuan", char: "fox", joinedAt: T - 9 }, tamu: { name: "Tamu", char: "frog", joinedAt: T - 5 } }, presence: { tuan: { online: true, at: T }, tamu: { online: true, at: T } } });

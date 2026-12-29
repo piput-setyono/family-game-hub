@@ -62,7 +62,7 @@ Tekan ikon **📱** di layar permainan. Moto Rush, Super Kart, Jalan Raya, Kart 
 
 Tekan **🎙️ Mengobrol dengan suara** di lobby, atau ikon mikrofon di layar permainan. Suara mengalir langsung antar perangkat (WebRTC, terenkripsi), hanya untuk anggota room, dan tidak direkam. Realtime Database hanya dipakai untuk saling menemukan. Tidak ada server perantara berbayar, jadi sebagian jaringan seluler atau kantor bisa menolak sambungan; pakai Wi-Fi bila itu terjadi. Alamat IP saling terlihat oleh perangkat di room yang sama, seperti panggilan langsung lainnya, jadi bagikan kode room hanya kepada orang yang dikenal.
 
-## Monster Pals 3D (sedang dibangun)
+## Monster Pals 3D
 Game berlanjut tentang memelihara dan menangkap monster, di `public/monster/`. Halamannya terpisah dari room, tetapi memakai fondasi 3D (`public/js/core/`), Firebase, dan Kartu Petualang yang sama, sehingga mudah dipindah ke repo sendiri bila pemakainya bertambah.
 
 | Tahap | Status |
@@ -83,7 +83,7 @@ Game berlanjut tentang memelihara dan menangkap monster, di `public/monster/`. H
 | 8a. Berkunjung: membuka pulau untuk teman, berteman, dan melihat pulau teman walau pemiliknya tidak bermain | Selesai |
 | 8b. Hutan Bersama: sampai 6 pemain per tempat, sapaan bergambar, Bintang Jatuh yang dikumpulkan bersama | Selesai |
 | 8c. Tanding Persahabatan: semua disamakan ke level 50, riwayat, hadiah makanan tiga kali sehari, pita dan topi | Selesai |
-| 9. Zona lain, musik, panduan, rilis | Dikerjakan |
+| 9. Rilis: Peta jelajah (Gua Kristal, Danau Air Terjun, Lembah Api, Pulau Langit) dengan Penjaga dan bahan, bisa dijelajahi bersama; tujuh lagu latar; panduan main bersama dan peta di Buku Panduan | Selesai; FPS di beberapa HP masih perlu dicoba |
 
 Bermain bersama memakai room Hub yang sudah ada (`rooms/{kode}/live`), jadi aturan database lama sudah cukup. Hanya kunjungan saat pemiliknya tidak bermain yang perlu node baru `islands/{pid}`. Dalam tanding, tiap HP menghitung hewannya sendiri dan saling percaya: ini cukup untuk keluarga, tetapi bukan perlindungan dari kecurangan.
 

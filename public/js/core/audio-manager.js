@@ -13,11 +13,11 @@ export class AudioManager {
   unlock() { hub.unlock(); }
   /** gap mencegah suara yang sama bertumpuk; dist meredam suara yang jauh dengan melewatkannya. */
   play(name, { gap = 40, dist = 0 } = {}) { const t = performance.now(); if (dist > 28 || t - (this.last[name] ?? -1e9) < gap) return; this.last[name] = t; hub.play(name); }
-  music(on) { this.wantMusic = on; if (on) hub.startMusic(); else this.stop(); }
-  engine(on) { this.wantEngine = on; if (on) hub.startEngine(); else { this.stop(); if (this.wantMusic) hub.startMusic(); } }
+  music(on, song) { this.wantMusic = on; this.song = song; if (on) hub.startMusic(song); else this.stop(); }
+  engine(on) { this.wantEngine = on; if (on) hub.startEngine(); else { this.stop(); if (this.wantMusic) hub.startMusic(this.song); } }
   setEngine(speed, gas) { if (this.wantEngine) { hub.startEngine(); hub.setEngine(speed, gas); } }
   /** Dipanggil setelah sentuhan pertama, ketika browser baru mengizinkan suara. */
-  resume() { hub.unlock(); if (this.wantMusic) hub.startMusic(); if (this.wantEngine) hub.startEngine(); }
+  resume() { hub.unlock(); if (this.wantMusic) hub.startMusic(this.song); if (this.wantEngine) hub.startEngine(); }
   stop() { hub.stopRaceAudio(); }
   destroy() { this.wantMusic = this.wantEngine = false; this.stop(); }
 }

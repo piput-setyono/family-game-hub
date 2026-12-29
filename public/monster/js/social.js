@@ -34,7 +34,7 @@ export class Social {
     if (kind === "tamu") { toast("Pulaunya sudah ditutup. Sampai jumpa lagi!"); if (this.c.scene()?.visit) this.c.home(); } else toast(kind === "hutan" ? "Sambungan terputus. Kamu tetap bisa menjelajah sendiri." : "Sambungan terputus. Pulaumu ditutup dulu.");
   }
   /** Tempat yang cocok dengan sambungan ini. */
-  fits(s) { const k = this.net?.kind; return !!s && (k === "hutan" ? s.wild && !s.visit : k === "rumah" ? !s.wild : !!s.visit); }
+  fits(s) { const k = this.net?.kind; return !!s && (k === "hutan" ? s.wild && !s.visit && s.zone === this.net.zone : k === "rumah" ? !s.wild : !!s.visit); }
   attach(s) {
     if (!this.net || this.net.dead || this.c.dreaming()) return this.paint(); if (this.net.kind !== "rumah" && !this.fits(s)) return this.drop(); if (!this.fits(s)) return this.paint();
     s.peers?.destroy(); s.peers = new Peers(s, { me: me(), now }); s.onStar = (q) => this.star(q); this.turn = null; if (this.net.data) { s.peers.sync(this.net.data); this.stars(this.net.data); } this.paint();
@@ -47,9 +47,9 @@ export class Social {
   }
   repaint() {
     if (!this.panel || !this.save) return; const guests = this.net?.kind === "rumah" ? Object.keys(this.net.data?.players ?? {}).length - 1 : -1;
-    paintSocial({ save: this.save, isles: this.isles, guests, account: !!this.c.saves().account }, { world: () => this.world(), toggle: () => this.toggle(), join: (r) => this.join(r), friend: (f) => this.call({ pid: f.p }, f.n), name: (t) => this.call({ name: t }, t), forget: async (f) => { closeSocial(); if (await this.c.ask(`Hapus ${f.n} dari daftar teman?`, "Kalian bisa berteman lagi saat bertemu.", "Hapus", "Batal")) this.c.change(dropFriend(this.save, f.p), true); this.open(); }, hat: (h) => { this.c.change(wearHat(this.save, h), true); this.c.play("gem"); this.repaint(); } });
+    paintSocial({ save: this.save, isles: this.isles, guests, account: !!this.c.saves().account }, { world: () => { closeSocial(); this.c.map(); }, toggle: () => this.toggle(), join: (r) => this.join(r), friend: (f) => this.call({ pid: f.p }, f.n), name: (t) => this.call({ name: t }, t), forget: async (f) => { closeSocial(); if (await this.c.ask(`Hapus ${f.n} dari daftar teman?`, "Kalian bisa berteman lagi saat bertemu.", "Hapus", "Batal")) this.c.change(dropFriend(this.save, f.p), true); this.open(); }, hat: (h) => { this.c.change(wearHat(this.save, h), true); this.c.play("gem"); this.repaint(); } });
   }
-  async world() { closeSocial(); toast("Mencari teman bermain…"); if (await this.link((n) => n.shared())) await this.c.explore(); }
+  async world(zone) { toast("Mencari teman bermain…"); if (await this.link((n) => n.shared(zone))) await this.c.explore(null, zone); }
   async toggle() { if (this.net?.kind === "rumah") { this.drop(); toast("Pulaumu ditutup. Tamu sudah pulang."); return this.repaint(); } if (!(await this.link((n) => n.open(), true))) return; this.attach(this.c.scene()); this.repaint(); this.c.play("mission"); toast("Pulaumu terbuka! Temanmu bisa melihatnya di daftar pulau."); }
   async join(row) { closeSocial(); toast(`Berlayar ke pulau ${row.name}…`); const r = await this.link((n) => n.visit(row.code)); if (!r) return; const isle = readIsland(r.live?.isle?.d); if (!isle) return this.drop(); await this.sail(isle, row.name, true); }
   /** Berkunjung saat pemiliknya tidak bermain. */
@@ -60,7 +60,7 @@ export class Social {
   }
   async sail(isle, owner, here, start) { this.trip = { isle, owner, here }; const s = await this.c.start(VisitScene, { isle, owner, here, ...(start ? { start } : {}) }, `Berlayar ke pulau ${owner}…`); if (s) toast(here ? `Selamat datang di pulau ${owner}!` : `Ini pulau ${owner}. ${isle.main.name} menjaganya.`); }
   /** Kembali ke tempat semula setelah bertanding. */
-  async back(at) { const k = this.net?.kind; if (k === "hutan") return this.c.explore(at); if (k === "tamu" && this.trip) return this.sail(this.trip.isle, this.trip.owner, true, at); return this.c.home(at); }
+  async back(at) { const k = this.net?.kind; if (k === "hutan") return this.c.explore(at, this.net.zone); if (k === "tamu" && this.trip) return this.sail(this.trip.isle, this.trip.owner, true, at); return this.c.home(at); }
   /** Isi pulau dikirim ke server setelah simpanan aman, supaya bisa dikunjungi kapan saja. */
   async share() { const a = this.c.saves()?.account, s = this.save; if (!a || !s || this.closedRules || this.c.dreaming()) return; const text = packIsland(s); if (text === this.shared) return; this.shared = text; try { if (!(await publish(a.pid, text))) this.closedRules = true; } catch { this.shared = null; } }
 

@@ -1,4 +1,4 @@
-// Hutan Hijau: menjelajah, menemukan monster liar, dan memungut barang. Isinya digambar dari data/forest.js dan systems/forest.js.
+// Menjelajah Hutan Hijau dan empat tempat lain: menemukan monster atau Penjaga, dan memungut barang. Isinya dari data/zones.js dan systems/zones.js.
 import { BufferGeometry, CircleGeometry, Color, Float32BufferAttribute, Mesh, MeshLambertMaterial, SphereGeometry } from "../../../vendor/three.js";
 import { AssetManager } from "../../../js/core/asset-manager.js";
 import { ArcadeWorld, newRunner, stepRunner, wrapAngle } from "../../../js/core/arcade-physics.js";
@@ -6,41 +6,42 @@ import { savedAvatar } from "../../../js/core/avatar.js";
 import { CHARACTER_FILE, Character } from "../../../js/core/character.js";
 import { paletteMaterial } from "../../../js/core/palette.js";
 import { BlobShadows, Sparks, instances, setInstance } from "../../../js/core/scenery.js";
-import { EDGE, EXIT, GIANT, LOOT_SPOTS, POND, START, TRAILS, buildForest, habitatAt, height } from "../data/forest.js";
+import { TALL } from "../data/land.js";
+import { ZONES } from "../data/zones.js";
 import { MonsterView, modelOf } from "../entities/monster-view.js";
 import { Wild } from "../entities/wild.js";
 import { itemOf } from "../systems/forest.js";
 import { IslandScene } from "./island.js";
 import { addSky } from "./sky.js";
 
-const FILES = [CHARACTER_FILE, "environment/taman.glb", "environment/hutan.glb"], NEAR = 2.9, HOLD = 3.9, KINDS = ["pohon", "cemara", "batu", "jamur", "semak", "bunga"];
+const FILES = [CHARACTER_FILE, "environment/taman.glb", "environment/hutan.glb"], NEAR = 2.9, HOLD = 3.9, ZONE_FILE = "environment/zona.glb", KINDS = ["pohon", "cemara", "batu", "jamur", "semak", "bunga", "awan"], WOODS = ["batang", "kristal", "teratai"], CAST = ["pohon", "cemara", "batang", "kristal", "stalagmit", "kering", "pilar"], BLOB = { pohon: 1, cemara: 0.85, batu: 0.62, stalagmit: 0.8, batulava: 0.8, kering: 0.45, pilar: 0.75 };
 const LAYOUT = { stick: true, look: true, tilt: "stick", buttons: [{ id: "jump", label: "Lompat", icon: "⬆️", keys: ["Space"], big: true }] };
 
 export class ForestScene extends IslandScene {
-  constructor(engine, { onArea, onLoot = () => {}, onPlace = () => {}, onScared = () => {}, start = START } = {}) { super(engine, { onArea, start }); this.onLoot = onLoot; this.onPlace = onPlace; this.onScared = onScared; this.wilds = new Map(); this.loot = []; this.care = { kind: null, still: false, stop() {}, focus: () => null }; this.wild = true; }
+  constructor(engine, { onArea, onLoot = () => {}, onPlace = () => {}, onScared = () => {}, zone = "hutan", start = ZONES[zone].START } = {}) { super(engine, { onArea, start }); this.zone = zone; this.map = ZONES[zone]; this.onLoot = onLoot; this.onPlace = onPlace; this.onScared = onScared; this.wilds = new Map(); this.loot = []; this.care = { kind: null, still: false, stop() {}, focus: () => null }; this.wild = true; }
   async load(progress) {
-    const g = await this.e.assets.loadAll(FILES, progress), nature = g[FILES[1]], woods = g[FILES[2]], land = (this.land = buildForest());
-    this.world = new ArcadeWorld({ height, posts: land.posts, radius: EDGE }); this.sun = addSky(this.root, (x) => this.own(x)); this.mat = paletteMaterial(); const add = (m) => (this.root.add(m), this.own(m), m); this.plants = {};
+    const M = this.map, { EDGE, EXIT, GIANT, LOOT_SPOTS, POND, height, theme } = M, files = this.zone === "hutan" ? FILES : [...FILES, ZONE_FILE], g = await this.e.assets.loadAll(files, progress), nature = g[FILES[1]], woods = g[FILES[2]], zona = g[ZONE_FILE], land = (this.land = M.build()), from = (kind) => (KINDS.includes(kind) ? nature : WOODS.includes(kind) || kind === "raksasa" ? woods : zona);
+    this.world = new ArcadeWorld({ height, posts: land.posts, radius: EDGE }); this.sun = addSky(this.root, (x) => this.own(x), theme); this.mat = paletteMaterial(theme.plants); if (theme.glow) { this.shine = this.own(paletteMaterial(theme.plants)); this.shine.emissive.set(0xffffff); this.shine.emissiveMap = this.shine.map; this.shine.emissiveIntensity = 0.55; } const add = (m) => (this.root.add(m), this.own(m), m); this.plants = {};
     this.ground = new Mesh(this.terrain(), this.own(new MeshLambertMaterial({ vertexColors: true }))); this.ground.receiveShadow = true; this.root.add(this.ground);
-    const path = new Mesh(this.own(this.trails()), this.own(new MeshLambertMaterial({ color: 0xe9cf9a, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }))), pondG = this.own(new CircleGeometry(POND.r + 0.6, 40)); path.receiveShadow = true; pondG.rotateX(-Math.PI / 2); const pond = new Mesh(pondG, this.own(new MeshLambertMaterial({ color: 0x4fc3ea, transparent: true, opacity: 0.82 }))); pond.position.set(POND.x, POND.level, POND.z); this.root.add(path, pond);
-    for (const kind of [...KINDS, "batang", "kristal", "teratai"]) this.plants[kind] = add(instances(AssetManager.geometry(KINDS.includes(kind) ? nature : woods, kind), this.mat, land.plants.filter((p) => p.kind === kind), { cast: ["pohon", "cemara", "batang", "kristal"].includes(kind) }));
-    for (const [name, x, y, z, a] of [["raksasa", GIANT.x, 0, GIANT.z, 0], ["gapura", 0, 0, 26.4, 0], ["perahu", EXIT.x, -0.05, EXIT.z + 1.8, 1.9]]) { const m = new Mesh(AssetManager.geometry(woods, name), this.mat); m.position.set(x, y, z); m.rotation.y = a; m.castShadow = true; this.root.add(m); }
-    this.blobs = this.own(new BlobShadows(150)); this.blobs.begin(); for (const p of land.plants) if (["pohon", "cemara", "batu"].includes(p.kind) && Math.hypot(p.x, p.z) < EDGE + 1) this.blobs.add(p.x, p.y, p.z, { pohon: 1, cemara: 0.85, batu: 0.62 }[p.kind] * p.s); this.fixed = this.blobs.n; this.root.add(this.blobs.mesh);
+    const path = new Mesh(this.own(this.trails()), this.own(new MeshLambertMaterial({ color: theme.path, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }))), pondG = this.own(new CircleGeometry(POND.r + 0.6, 40)); path.receiveShadow = true; pondG.rotateX(-Math.PI / 2); const pond = new Mesh(pondG, this.own(new MeshLambertMaterial(theme.hot ? { color: theme.water, emissive: 0xff4a00, emissiveIntensity: 0.6 } : { color: theme.water, transparent: true, opacity: 0.82 }))); pond.position.set(POND.x, POND.level, POND.z); this.root.add(path, pond);
+    for (const kind of new Set(land.plants.map((p) => p.kind))) this.plants[kind] = add(instances(AssetManager.geometry(from(kind), kind), theme.glow?.includes(kind) ? this.shine : this.mat, land.plants.filter((p) => p.kind === kind), { cast: CAST.includes(kind) }));
+    for (const [name, x, y, z, a] of [[GIANT.model, GIANT.x, 0, GIANT.z, 0], ["gapura", 0, 0, 26.4, 0], ["perahu", EXIT.x, -0.05, EXIT.z + 1.8, 1.9]]) { const m = new Mesh(AssetManager.geometry(["gapura", "perahu"].includes(name) ? woods : from(name), name), name === "menara" ? this.shine : this.mat); m.position.set(x, y, z); m.rotation.y = a; m.castShadow = true; this.root.add(m); }
+    this.blobs = this.own(new BlobShadows(150)); this.blobs.begin(); for (const p of land.plants) if (BLOB[p.kind] && Math.hypot(p.x, p.z) < EDGE + 1) this.blobs.add(p.x, p.y, p.z, BLOB[p.kind] * p.s); this.fixed = this.blobs.n; this.root.add(this.blobs.mesh);
     this.lootMesh = add(instances(new SphereGeometry(0.26, 12, 9), this.own(new MeshLambertMaterial({ transparent: true, opacity: 0.88 })), LOOT_SPOTS.map(([x, z]) => ({ x, y: 0, z, s: 0 })), { dynamic: true })); this.lootMesh.frustumCulled = false; LOOT_SPOTS.forEach((_, i) => this.lootMesh.setColorAt(i, new Color(0xffffff)));
-    this.tall = ["pohon", "cemara"].flatMap((kind) => land.plants.filter((p) => p.kind === kind).map((p, i) => ({ ...p, i, mesh: this.plants[kind], k: 1 }))).filter((p) => Math.hypot(p.x, p.z) < EDGE + 2);
+    this.tall = TALL.filter((k) => this.plants[k]).flatMap((kind) => land.plants.filter((p) => p.kind === kind).map((p, i) => ({ ...p, i, mesh: this.plants[kind], k: 1 }))).filter((p) => Math.hypot(p.x, p.z) < EDGE + 2);
     this.sparks = this.own(new Sparks(36)); this.root.add(this.sparks.mesh); this.me = new Character(g[FILES[0]], savedAvatar()); this.root.add(this.me.root); this.b = newRunner(this.start.x, this.start.z, this.start.a); this.world.push(this.b, 0.5); this.b.y = this.world.ground(this.b.x, this.b.z).y; this.prev = { ...this.b };
     this.e.input.enabled = true; this.e.input.root.hidden = false; this.e.input.root.className = "pad3d"; this.e.input.setLayout(LAYOUT); this.setView("belakang"); this.quality(this.e.perf.spec);
   }
   terrain() {
-    const R = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36.5, 39.5, 43, 48], N = { 48: 72, 64: 88, 88: 112 }[this.e.perf.spec.terrain] ?? 72, pos = [], nor = [], col = [], c = new Color(), e = 0.4;
-    const paint = (x, z, i, k) => { const p = Math.hypot(x - POND.x, z - POND.z); if (p < POND.r + 0.9) return "#f1dfa6"; const h = habitatAt(x, z)?.id, odd = ((i >> 1) + k) % 2; if (h === "padang") return odd ? "#a9e878" : "#9fe070"; if (h === "kristal") return odd ? "#b7c3ea" : "#adb9e2"; return odd ? "#6fcf7c" : "#66c674"; };
+    const { POND, habitatAt, height, EDGE, theme: T } = this.map, R = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36.5, 39.5, 43, 48], N = { 48: 72, 64: 88, 88: 112 }[this.e.perf.spec.terrain] ?? 72, pos = [], nor = [], col = [], c = new Color(), e = 0.4;
+    const paint = (x, z, i, k) => { const p = Math.hypot(x - POND.x, z - POND.z); if (p < POND.r + 0.9) return T.shore; const odd = ((i >> 1) + k) % 2 ? 0 : 1; if (T.edge && Math.hypot(x, z) > EDGE + 1.5) return T.edge; return (T.spot[habitatAt(x, z)?.id] ?? T.ground)[odd]; };
     const put = (r, t) => { const x = Math.sin(t) * r, z = Math.cos(t) * r; pos.push(x, height(x, z), z); const nx = height(x - e, z) - height(x + e, z), nz = height(x, z - e) - height(x, z + e), l = Math.hypot(nx, 2 * e, nz); nor.push(nx / l, (2 * e) / l, nz / l); c.toArray(col, col.length); };
     for (let k = 0; k < R.length - 1; k++) for (let i = 0; i < N; i++) { const a = (i / N) * 2 * Math.PI, b = ((i + 1) / N) * 2 * Math.PI, m = (R[k] + R[k + 1]) / 2, t = (a + b) / 2; c.set(paint(Math.sin(t) * m, Math.cos(t) * m, i, k)); put(R[k], a); put(R[k + 1], a); put(R[k + 1], b); if (k) { put(R[k], a); put(R[k + 1], b); put(R[k], b); } }
     const g = new BufferGeometry(); for (const [n, v] of [["position", pos], ["normal", nor], ["color", col]]) g.setAttribute(n, new Float32BufferAttribute(v, 3)); this.groundGeo?.dispose(); return (this.groundGeo = g);
   }
   /** Jalan setapak: pita yang dihaluskan di tikungan dan mengikuti tanah. */
   trails() {
-    const pos = [], idx = []; for (const line of TRAILS) {
+    const { TRAILS, height } = this.map, pos = [], idx = []; for (const line of TRAILS) {
       const pts = []; line.forEach((p, i) => { if (!i) return; const [ax, az] = line[i - 1], n = Math.ceil(Math.hypot(p[0] - ax, p[1] - az) / 0.9); for (let k = 0; k < n; k++) pts.push([ax + ((p[0] - ax) * k) / n, az + ((p[1] - az) * k) / n]); }); pts.push(line.at(-1)); for (let r = 0; r < 4; r++) for (let i = 1; i < pts.length - 1; i++) pts[i] = [(pts[i - 1][0] + pts[i][0] * 2 + pts[i + 1][0]) / 4, (pts[i - 1][1] + pts[i][1] * 2 + pts[i + 1][1]) / 4];
       const o = pos.length / 3; pts.forEach(([x, z], i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / l, nz = -(b[0] - a[0]) / l; for (const q of [-0.85, 0.85]) { const u = x + nx * q, v = z + nz * q; pos.push(u, height(u, v) + 0.06, v); } if (i < pts.length - 1) { const k = o + i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }); }
     const g = new BufferGeometry(); g.setAttribute("position", new Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
@@ -57,12 +58,13 @@ export class ForestScene extends IslandScene {
   setStars(list) {
     if (!this.starMesh && list.length) { const G = new SphereGeometry(0.34, 5, 2); this.starMesh = this.own(instances(G, this.own(new MeshLambertMaterial({ color: 0xffd23f, emissive: 0xffa800, emissiveIntensity: 0.75 })), Array.from({ length: 12 }, () => ({ x: 0, y: 0, z: 0, s: 0 })), { dynamic: true })); this.own(G); this.starMesh.frustumCulled = false; this.root.add(this.starMesh); } this.stars = list;
   }
-  twinkle() { if (!this.starMesh) return; for (let i = 0; i < 12; i++) { const q = this.stars[i]; setInstance(this.starMesh, i, q ? { x: q.x, y: Math.max(height(q.x, q.z), POND.level) + 1 + Math.sin(this.time * 2.4 + i) * 0.16, z: q.z, s: 1 + Math.sin(this.time * 5 + i) * 0.08, a: this.time * 1.8 } : { x: 0, y: -9, z: 0, s: 0 }); } this.starMesh.instanceMatrix.needsUpdate = true; }
+  twinkle() { const { POND, height } = this.map; if (!this.starMesh) return; for (let i = 0; i < 12; i++) { const q = this.stars[i]; setInstance(this.starMesh, i, q ? { x: q.x, y: Math.max(height(q.x, q.z), POND.level) + 1 + Math.sin(this.time * 2.4 + i) * 0.16, z: q.z, s: 1 + Math.sin(this.time * 5 + i) * 0.08, a: this.time * 1.8 } : { x: 0, y: -9, z: 0, s: 0 }); } this.starMesh.instanceMatrix.needsUpdate = true; }
   /** Boleh ditempati bintang: tidak di dalam pohon, batu, atau kolam. */
-  open(x, z) { return Math.hypot(x - POND.x, z - POND.z) > POND.r + 1.5 && this.land.posts.every((p) => Math.hypot(p.x - x, p.z - z) > p.r + 1.1); }
+  open(x, z) { return this.map.open(this.land.posts, x, z); }
   setLoot(list) { this.loot = list; for (const q of list) this.lootMesh.setColorAt(q.i, new Color(itemOf(q.item).color)); this.lootMesh.instanceColor.needsUpdate = true; }
 
   step(dt) {
+    const { EXIT, habitatAt } = this.map;
     const { input, cameras, audio } = this.e, b = this.b, mv = input.move(), w = cameras.toWorld(mv.x, mv.y); this.prev = { x: b.x, y: b.y, z: b.z, a: b.a }; this.time += dt;
     stepRunner(b, { x: w.x, z: w.z, jump: input.take("jump"), slide: false }, this.world, dt); for (const ev of b.ev) { audio.play(ev); if (ev === "land") this.sparks.burst(b.x, b.y + 0.1, b.z, 5, ["#ffffff", "#d8f7c8"], 1.4); }
     const p = this.pals.main; if (p) { const side = b.a + 2.5; p.f.toward(b.x + Math.sin(side) * 1.5, b.z + Math.cos(side) * 1.5, dt, { gap: 0.55 }); }
@@ -74,6 +76,7 @@ export class ForestScene extends IslandScene {
     const h = habitatAt(b.x, b.z); if (h !== this.place) { this.place = h; if (h) this.onPlace(h); }
   }
   frame(alpha, dt) {
+    const { LOOT_SPOTS, POND, height } = this.map;
     const p = this.prev, b = this.b, L = (k) => p[k] + (b[k] - p[k]) * alpha, a = p.a + wrapAngle(b.a - p.a) * alpha, x = L("x"), y = L("y"), z = L("z"), { cameras, input } = this.e;
     this.me.root.position.set(x, y, z); this.me.root.rotation.y = a; this.me.pose(b); this.me.update(dt); const g = this.world.ground(x, z, y + 0.1).y; this.blobs.begin(this.fixed); if (this.view !== "mata") this.blobs.add(x, g, z, 0.38 * (1 - Math.min(0.9, Math.max(0, y - g) / 8)));
     for (const q of [...Object.values(this.pals), ...this.wilds.values()]) { const c = q.f.b, o = q.f.prev, M = (k) => o[k] + (c[k] - o[k]) * alpha, qx = M("x"), qz = M("z"), near = Math.hypot(qx - x, qz - z) < 34; q.view.root.visible = near; if (!near) continue; const wet = Math.max(0, POND.level - 0.2 - M("y")); q.view.root.position.set(qx, M("y") + wet, qz); q.view.root.rotation.y = o.a + wrapAngle(c.a - o.a) * alpha; q.view.pose(c.v, true, q.f.mood === "idle" || !q.f.mood ? "idle" : q.f.mood); q.view.update(dt); if (!wet) this.blobs.add(qx, M("y"), qz, 0.36); }

@@ -66,7 +66,7 @@ export class IslandScene {
   }
   quality(q) {
     this.ground.geometry = this.terrain(); this.e.cameras.resize(this.e.renderer.width, this.e.renderer.height, q.far * 1.6); this.root.fog.near = q.far * 0.42; this.root.fog.far = q.far; this.sun.castShadow = q.shadows; this.me.shadows(q.shadows); for (const p of Object.values(this.pals)) p.view.shadows(q.shadows);
-    for (const k of ["semak", "bunga"]) this.plants[k].count = Math.round(this.land.plants.filter((p) => p.kind === k).length * q.density); this.root.traverse((o) => { if (o.material) o.material.needsUpdate = true; });
+    for (const k of ["semak", "bunga"]) if (this.plants[k]) this.plants[k].count = Math.round(this.land.plants.filter((p) => p.kind === k).length * q.density); this.root.traverse((o) => { if (o.material) o.material.needsUpdate = true; });
   }
   setView(id) { this.view = Object.hasOwn(VIEWS, id) ? id : "belakang"; const v = VIEWS[this.view]; this.e.cameras.set(v.mode, v.over); this.me.root.visible = this.training || this.view !== "mata"; }
 

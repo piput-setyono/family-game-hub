@@ -69,15 +69,17 @@ export const setEngine = (v, gas) => engine?.set(Math.abs(v), gas);
 
 // Musik latar: pola orisinal pendek, mayor pentatonik, 132 bpm.
 const LEAD = [0, , 4, 7, , 9, 7, , 4, , 2, 4, , 0, , , 5, , 9, 12, , 9, 7, , 4, 7, , 2, , , , ,], BASS = [0, 7, -3, 4, 5, 0, -5, 2];
-export function startMusic() {
-  if (!ctx || timer) return;
-  const beat = 60 / 132 / 2; nextAt = ctx.currentTime + 0.1; step = 0;
+const SONG = { bpm: 132, vol: 0.28, dur: 0.2, lead: LEAD, bass: BASS }; let song = SONG;
+/** Tanpa lagu: musik balapan. Lagu lain: { bpm, vol, dur, type, lead, bass }. Lagu yang berbeda menggantikan yang sedang berbunyi. */
+export function startMusic(next = SONG) {
+  if (!ctx || (timer && next === song)) return; clearInterval(timer); song = next;
+  const beat = 60 / song.bpm / 2; nextAt = ctx.currentTime + 0.1; step = 0;
   timer = setInterval(() => {
     if (ctx.state !== "running") { nextAt = ctx.currentTime + 0.1; return; }
     while (nextAt < ctx.currentTime + 0.25) {
-      const n = LEAD[step % 32], hz = (s) => 261.63 * 2 ** (s / 12);
-      if (n !== undefined) tone(hz(n + 12), { at: nextAt, dur: 0.2, vol: 0.28, out: music });
-      if (step % 4 === 0) tone(hz(BASS[(step >> 2) % 8] - 12), { at: nextAt, dur: 0.34, type: "sine", vol: 0.55, out: music });
+      const n = song.lead[step % song.lead.length], hz = (s) => 261.63 * 2 ** (s / 12);
+      if (n !== undefined) tone(hz(n + 12), { at: nextAt, dur: song.dur, type: song.type, vol: song.vol, out: music });
+      if (step % 4 === 0) tone(hz(song.bass[(step >> 2) % song.bass.length] - 12), { at: nextAt, dur: 0.34, type: "sine", vol: 0.55, out: music });
       nextAt += beat; step++;
     }
   }, 80);

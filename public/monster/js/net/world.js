@@ -4,7 +4,8 @@ import { connect, db, fb, serverNow, uid } from "../../../js/firebase/client.js"
 import { TIMESTAMP, ref } from "../../../js/backend/db.js";
 import { claimHost } from "../../../js/backend/rooms.js";
 import { ROOM } from "../../../js/shared/config.js";
-import { SEATS, WORLDS } from "../data/social.js";
+import { SEATS } from "../data/social.js";
+import { WORLDS } from "../data/zones.js";
 
 const PLAY = "pals1", within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("lambat")), ms))]), pick = (n) => crypto.getRandomValues(new Uint32Array(1))[0] % n, count = (r) => Object.keys(r?.players ?? {}).length;
 export const me = () => uid, now = () => serverNow();
@@ -14,10 +15,10 @@ export class World {
   /** me = { name, char, look, pid }; card = teks hewan utama; isle = teks isi pulau (hanya saat membuka pulau). onRoom(data) setiap ada perubahan; onClosed() bila room hilang. */
   constructor({ who, card, isle = null, onRoom, onClosed = () => {} }) { Object.assign(this, { who, card, isle, onRoom, onClosed }); this.kind = null; this.code = null; this.data = null; this.sent = { at: -1e9, text: "" }; this.pending = 0; }
   path(p = "") { return ref(`rooms/${this.code}${p && `/${p}`}`); }
-  /** Masuk Hutan Bersama yang paling ramai tetapi belum penuh; bila belum ada, membuat yang baru. */
-  async shared() {
-    await within(connect(), 12000); this.kind = "hutan"; for (let n = 0; n < 4; n++) {
-      const rooms = await within(Promise.all(WORLDS.map(async (code) => ({ code, r: await ref(`rooms/${code}`).val() }))), 12000), live = ({ r }) => r?.meta && count(r) > 0 && r.meta.expiresAt > now();
+  /** Masuk tempat bersama yang paling ramai tetapi belum penuh; bila belum ada, membuat yang baru. */
+  async shared(zone = this.zone ?? "hutan") {
+    this.zone = zone; await within(connect(), 12000); this.kind = "hutan"; for (let n = 0; n < 4; n++) {
+      const rooms = await within(Promise.all(WORLDS[zone].map(async (code) => ({ code, r: await ref(`rooms/${code}`).val() }))), 12000), live = ({ r }) => r?.meta && count(r) > 0 && r.meta.expiresAt > now();
       for (const q of rooms.filter((q) => live(q) && (count(q.r) < SEATS || q.r.players[uid])).sort((a, b) => count(b.r) - count(a.r))) if (await this.enter(q.code)) return; const free = rooms.find((q) => !live(q)); if (!free) throw new Full("penuh");
       if (free.r) await ref(`rooms/${free.code}`).remove().catch(() => {}); if (await this.create(free.code)) return;
     } throw new Full("penuh");
