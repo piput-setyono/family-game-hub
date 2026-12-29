@@ -1,4 +1,4 @@
-// Monster Pals: "Mimpi", latihan terpandu. Tidak ada mimpi yang boleh mengubah simpanan asli.
+// Tameria: "Mimpi", latihan terpandu. Tidak ada mimpi yang boleh mengubah simpanan asli.
 export async function playDreams({ P, step, shot, sleep, assert, on, URL0 }) {
   const [A] = P, mp = (f, a) => A.evaluate(f, a), wipe = () => mp(() => { window.__mp?.saves?.close(); for (const k of Object.keys(localStorage)) if (k.startsWith("mp.")) localStorage.removeItem(k); });
   const real = () => mp(() => { const s = structuredClone(window.__mp.saves.data); delete s.at; delete s.prog.dream; delete s.main.care; delete s.main.fe; for (const m of Object.values(s.forest)) { delete m.care; delete m.fe; } return s; });

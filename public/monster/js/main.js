@@ -1,4 +1,4 @@
-// Monster Pals 3D: memuat simpanan dan pulau pribadi, lalu menghubungkan adegan, aturan, dan antarmuka.
+// Tameria: Wild Woods: memuat simpanan dan pulau pribadi, lalu menghubungkan adegan, aturan, dan antarmuka.
 import { $, toast } from "../../js/ui/dom.js";
 import { autoFullscreen, guardTouch } from "../../js/ui/touch-guard.js";
 import { Engine3D } from "../../js/core/engine3d.js";

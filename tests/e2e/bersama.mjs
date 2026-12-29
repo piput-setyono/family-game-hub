@@ -1,4 +1,4 @@
-// Monster Pals Tahap 8: membuka dan mengunjungi pulau, Hutan Bersama, bintang jatuh, dan Tanding Persahabatan.
+// Tameria Tahap 8: membuka dan mengunjungi pulau, Hutan Bersama, bintang jatuh, dan Tanding Persahabatan.
 export async function playTogether({ P, step, shot, sleep, assert, on, URL0, stats }) {
   const [A, B] = P, URLM = `${URL0}monster/`, slow = { timeout: 90000 }, mp = (p, f, a) => p.evaluate(f, a), S = (p) => mp(p, () => structuredClone(window.__mp.saves.data)), wipe = (p) => mp(p, () => { window.__mp?.saves?.close(); for (const k of Object.keys(localStorage)) if (k.startsWith("mp.")) localStorage.removeItem(k); });
   const ready = (p, kind) => p.waitForFunction((k) => { const s = window.__mp?.scene; return s && document.getElementById("w3Load").hidden && (k === "visit" ? !!s.visit : k === "wild" ? !!s.wild && !s.visit : !s.wild); }, kind, slow), put = (p, x, z, a = 0) => mp(p, ([x, z, a]) => { const s = window.__mp.scene; Object.assign(s.b, { x, z, a, y: s.world.ground(x, z).y, vx: 0, vz: 0, v: 0 }); s.prev = { ...s.b }; s.e.cameras.fresh = true; }, [x, z, a]);

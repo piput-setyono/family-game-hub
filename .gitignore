@@ -5,3 +5,4 @@ node_modules/
 tests/output/
 .emulator-data/
 firebase.mini.json
+__pycache__/

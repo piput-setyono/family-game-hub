@@ -1,4 +1,4 @@
-// Pulau pribadi: adegan 3D pertama Monster Pals. Isinya digambar dari data/island.js.
+// Pulau pribadi: adegan 3D pertama Tameria. Isinya digambar dari data/island.js.
 import { BufferGeometry, SphereGeometry, CircleGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, MeshLambertMaterial, Scene } from "../../../vendor/three.js";
 import { AssetManager } from "../../../js/core/asset-manager.js";
 import { ArcadeWorld, newRunner, stepRunner, wrapAngle } from "../../../js/core/arcade-physics.js";

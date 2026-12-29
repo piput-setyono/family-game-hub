@@ -1,4 +1,4 @@
-// Panel antarmuka Monster Pals: awal permainan, kartu monster, batang latihan, dan pertanyaan simpanan.
+// Panel antarmuka Tameria: awal permainan, kartu monster, batang latihan, dan pertanyaan simpanan.
 import { ZONES } from "../data/zones.js";
 import { zoneOpen } from "../systems/zones.js";
 import { $, el } from "../../../js/ui/dom.js";

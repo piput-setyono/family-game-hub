@@ -1,4 +1,4 @@
-// Monster Pals Tahap 2: memilih hewan utama, berlatih, naik level, dan progres yang aman di HP serta di akun.
+// Tameria Tahap 2: memilih hewan utama, berlatih, naik level, dan progres yang aman di HP serta di akun.
 export async function playMonster({ P, browser, on, step, shot, sleep, assert, URL0 }) {
   const [A, B] = P, URLM = `${URL0}monster/`, mp = (p, f, a) => p.evaluate(f, a), data = (p) => mp(p, () => window.__mp.saves?.data), ready = (p) => p.waitForFunction(() => window.__mp?.scene && document.getElementById("w3Load").hidden && !document.getElementById("mon").hidden, null, { timeout: 60000 }), status = (p, s) => p.waitForFunction((x) => window.__mp.saves.status === x, s, { timeout: 30000 });
   const put = (p, x, z, a) => mp(p, ([x, z, a]) => { const s = window.__mp.scene; Object.assign(s.b, { x, z, a, y: 0, vx: 0, vz: 0, v: 0 }); s.prev = { ...s.b }; s.e.cameras.fresh = true; }, [x, z, a]);

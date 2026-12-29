@@ -1,4 +1,4 @@
-// Monster Pals Tahap 4: berlayar dari dermaga, bertarung lewat tombol sungguhan, menang, kalah, kabur, dan menaikkan skill.
+// Tameria Tahap 4: berlayar dari dermaga, bertarung lewat tombol sungguhan, menang, kalah, kabur, dan menaikkan skill.
 export async function playBattle({ P, step, shot, sleep, assert, on, URL0 }) {
   const [A] = P, mp = (f, a) => A.evaluate(f, a), S = () => mp(() => structuredClone(window.__mp.saves.data)), wipe = () => mp(() => { window.__mp?.saves?.close(); for (const k of Object.keys(localStorage)) if (k.startsWith("mp.")) localStorage.removeItem(k); }), island = () => A.waitForFunction(() => window.__mp?.scene && !window.__mp.battle && document.getElementById("w3Load").hidden, null, { timeout: 60000 }), arena = () => A.waitForFunction(() => window.__mp.battle && document.getElementById("w3Load").hidden, null, { timeout: 60000 });
   await wipe(); await A.goto(`${URL0}monster/`); await A.waitForSelector("#pick:not([hidden])", { timeout: 60000 }); await A.fill("#pickName", "Bara"); await A.click("#pickGo"); await island();

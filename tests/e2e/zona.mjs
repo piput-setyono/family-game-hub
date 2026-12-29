@@ -1,4 +1,4 @@
-// Monster Pals Tahap 9: peta jelajah, empat tempat baru, Penjaga, barang, musik, dan jelajah bersama.
+// Tameria Tahap 9: peta jelajah, empat tempat baru, Penjaga, barang, musik, dan jelajah bersama.
 export async function playZones({ P, step, shot, sleep, assert, on, URL0 }) {
   const [A, B] = P, URLM = `${URL0}monster/`, slow = { timeout: 90000 }, mp = (p, f, a) => p.evaluate(f, a), S = (p) => mp(p, () => structuredClone(window.__mp.saves.data)), wipe = (p) => mp(p, () => { window.__mp?.saves?.close(); for (const k of Object.keys(localStorage)) if (k.startsWith("mp.")) localStorage.removeItem(k); });
   const ready = (p, zone) => p.waitForFunction((z) => { const s = window.__mp?.scene; return s && document.getElementById("w3Load").hidden && (z ? s.zone === z : !s.wild); }, zone, slow), put = (p, x, z, a = 0) => mp(p, ([x, z, a]) => { const s = window.__mp.scene; Object.assign(s.b, { x, z, a, y: s.world.ground(x, z).y, vx: 0, vz: 0, v: 0 }); s.prev = { ...s.b }; s.e.cameras.fresh = true; }, [x, z, a]);

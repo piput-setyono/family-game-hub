@@ -1,4 +1,4 @@
-// Monster Pals Tahap 7a: Power Fusion, syarat evolusi, animasi sampai bentuk dewasa, mandi dengan badan baru, dan bertarung.
+// Tameria Tahap 7a: Power Fusion, syarat evolusi, animasi sampai bentuk dewasa, mandi dengan badan baru, dan bertarung.
 export async function playGrow({ P, step, shot, sleep, assert, on, URL0 }) {
   const [A] = P, mp = (f, a) => A.evaluate(f, a), S = () => mp(() => structuredClone(window.__mp.saves.data)), wipe = () => mp(() => { window.__mp?.saves?.close(); for (const k of Object.keys(localStorage)) if (k.startsWith("mp.")) localStorage.removeItem(k); }), ready = () => A.waitForFunction(() => window.__mp?.scene && !window.__mp.scene.wild && document.getElementById("w3Load").hidden && !document.getElementById("mon").hidden, null, { timeout: 60000 });
   const set = (main, prog = {}, inv = {}) => mp(([m, p, i]) => { const v = window.__mp.saves, d = v.data; v.save({ ...d, main: { ...d.main, ...m }, prog: { ...d.prog, ...p }, inv: { ...d.inv, ...i } }); }, [main, prog, inv]), file = () => mp(() => window.__mp.scene.pals.main.file);

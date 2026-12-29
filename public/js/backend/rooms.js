@@ -41,7 +41,7 @@ export async function joinRoom(data, uid) {
   const code = roomCode(data), me = profile(data), room$ = ref(`rooms/${code}`), meta = await room$.child("meta").val();
   if (!meta || meta.expiresAt < serverNow()) fail("not-found", "Room tidak ditemukan. Cek lagi kodenya.");
   if ((await room$.child(`kicked/${uid}`).get()).exists()) fail("permission-denied", "Host mengeluarkanmu dari room ini.");
-  if (!Object.hasOwn(GAMES, meta.game ?? "kart")) fail("not-found", "Itu pulau Monster Pals. Buka lewat game Monster Pals, ya.");
+  if (!Object.hasOwn(GAMES, meta.game ?? "kart")) fail("not-found", "Itu pulau Tameria. Buka lewat game Tameria, ya.");
   const max = GAMES[meta.game ?? "kart"].max, full = () => fail("failed-precondition", `Room sudah penuh (${max} pemain).`);
   const players = (await room$.child("players").val()) ?? {};
   if (!players[uid]) {

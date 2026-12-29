@@ -1,4 +1,4 @@
-// Monster Pals Tahap 3: makan, main bola, tidur, mandi, elus, memetik buah, dan keadaan setelah lama ditinggal.
+// Tameria Tahap 3: makan, main bola, tidur, mandi, elus, memetik buah, dan keadaan setelah lama ditinggal.
 export async function playCare({ P, step, shot, sleep, assert, on, URL0 }) {
   const [A] = P, mp = (f, a) => A.evaluate(f, a), S = () => mp(() => structuredClone(window.__mp.saves.data)), ready = () => A.waitForFunction(() => window.__mp?.scene && document.getElementById("w3Load").hidden && !document.getElementById("mon").hidden, null, { timeout: 60000 });
   const put = (x, z, a) => mp(([x, z, a]) => { const s = window.__mp.scene; Object.assign(s.b, { x, z, a, y: 0, vx: 0, vz: 0, v: 0 }); s.prev = { ...s.b }; s.e.cameras.fresh = true; }, [x, z, a]), set = (care, more = {}) => mp(([c, m]) => { const s = window.__mp.saves, d = s.data; s.save({ ...d, ...m, main: { ...d.main, care: { ...c, at: Date.now() }, bond: 0, pet: 0 } }); window.__mp.clock(); }, [care, more]);

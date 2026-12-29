@@ -1,4 +1,4 @@
-"""Enam Hewan Utama Monster Pals (Fenara, Lutrin, Tunara, Voltki, Batura, Ermira), masing-masing tiga bentuk, dan enam unggas Hewan Hutan. Tiap spesies punya siluet, proporsi, dan gerak sendiri.
+"""Enam Hewan Utama Tameria (Fenara, Lutrin, Tunara, Voltki, Batura, Ermira), masing-masing tiga bentuk, dan enam unggas Hewan Hutan. Tiap spesies punya siluet, proporsi, dan gerak sendiri.
 Dipanggil dari build_models.py: main_pets(globals()). Koordinat: x kanan hewan, -y ke depan, z ke atas."""
 import math, random
 from mathutils import Matrix, Vector

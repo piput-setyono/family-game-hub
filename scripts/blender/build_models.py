@@ -731,7 +731,7 @@ def sports():
 
 
 def isle():
-    """Pulau pribadi Monster Pals: tujuh area, pohon palem, dan dermaga. Semua menghadap -Y (ke tengah pulau)."""
+    """Pulau pribadi Tameria: tujuh area, pohon palem, dan dermaga. Semua menghadap -Y (ke tengah pulau)."""
     reset()
     # Rumah monster: kubah jamur dengan pintu bulat, jendela, dan telinga
     g = Geo().tube([(0, 0, -0.1), (0, 0, 0.9), (0, 0, 1.7)], [1.75, 1.7, 1.55], WHITE, None, 22)
@@ -816,7 +816,7 @@ def isle():
     export("environment/pulau.glb")
 
 
-# ---------------------------------------------------------------- monster (Monster Pals)
+# ---------------------------------------------------------------- monster (Tameria)
 def creature(path, joints, build, hop=False, swing=1.0, look=7, flap=1.0, fuse=False, waddle=False, beak=False, fly=0):
     """Satu kerangka 11 tulang dan 11 animasi untuk semua monster berkaki empat; hanya letak sendi dan bentuknya yang berbeda.
     swing = lebar langkah, look = seberapa jauh menoleh, flap = besar kepakan bila ada sayap. build(g, attach, extras) mengisi badan; extras = bagian yang bisa ditampilkan atau disembunyikan (gender)."""

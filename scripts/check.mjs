@@ -33,7 +33,7 @@ const exported = new Map(), names = async (f) => { if (!exported.has(f)) { const
 for (const f of client) for (const m of readFileSync(f, "utf8").matchAll(/import\s*\{([^}]*)\}\s*from\s*"(\.[^"]+)"/g)) { const have = await names(resolve(dirname(f), m[2])); for (const x of m[1].split(",").map((v) => v.trim().split(/\s+as\s+/)[0]).filter(Boolean)) if (!have.has(x)) bad(`${f}: "${x}" tidak diekspor oleh ${m[2]}`); }
 // Email admin hanya ada di aturan yang dipasang di Firebase, bukan di repo publik ini.
 if (!/EMAIL_ADMIN/.test(readFileSync(join(root, "database.rules.json"), "utf8")) || /auth\.token\.email === '[^']*@/.test(readFileSync(join(root, "database.rules.json"), "utf8"))) bad("database.rules.json: email admin harus tetap EMAIL_ADMIN");
-// Monster Pals: data dan aturan permainan tidak boleh mengenal Three.js, Firebase, atau DOM.
+// Tameria: data dan aturan permainan tidak boleh mengenal Three.js, Firebase, atau DOM.
 for (const d of ["data", "systems"].map((x) => join(root, "public/monster/js", x)).filter(existsSync)) for (const f of walk(d)) if (/vendor\/|firebase|\bdocument\b|\bwindow\b|js\/core\//.test(readFileSync(f, "utf8").replace(/^\s*\/\/.*$/gm, ""))) bad(`${f}: data/ dan systems/ harus murni`);
 if (errors) process.exit(1);
 console.log(`Pemeriksaan statis lolos (${code.length} berkas).`);

@@ -1,4 +1,4 @@
-// Monster Pals Tahap 5: menjelajah hutan, mengajak berteman, gagal lalu berhasil menangkap, koleksi penuh, dan melepas.
+// Tameria Tahap 5: menjelajah hutan, mengajak berteman, gagal lalu berhasil menangkap, koleksi penuh, dan melepas.
 export async function playForest({ P, step, shot, sleep, assert, on, URL0 }) {
   const [A] = P, mp = (f, a) => A.evaluate(f, a), S = () => mp(() => structuredClone(window.__mp.saves.data)), wipe = () => mp(() => { window.__mp?.saves?.close(); for (const k of Object.keys(localStorage)) if (k.startsWith("mp.")) localStorage.removeItem(k); }), ready = (wild) => A.waitForFunction((w) => window.__mp?.scene && !!window.__mp.scene.wild === w && document.getElementById("w3Load").hidden, wild, { timeout: 60000 }), arena = () => A.waitForFunction(() => window.__mp.battle?.held <= 0, null, { timeout: 60000 });
   const put = (x, z, a) => mp(([x, z, a]) => { const s = window.__mp.scene; Object.assign(s.b, { x, z, a, y: s.world.ground(x, z).y, vx: 0, vz: 0, v: 0 }); s.prev = { ...s.b }; s.e.cameras.fresh = true; }, [x, z, a]);

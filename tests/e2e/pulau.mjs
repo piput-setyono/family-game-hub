@@ -1,4 +1,4 @@
-// Monster Pals Tahap 1: pulau dibuka dari beranda, dijelajahi dengan sentuhan, tiga kamera, dan tiga tingkat grafis.
+// Tameria Tahap 1: pulau dibuka dari beranda, dijelajahi dengan sentuhan, tiga kamera, dan tiga tingkat grafis.
 export async function playIsland({ P, step, shot, sleep, assert, on, URL0 }) {
   const [A] = P, S = () => A.evaluate(() => { const s = window.__mp.scene, b = s.b; return { x: b.x, y: b.y, z: b.z, view: s.view, seen: s.me.root.visible, anim: s.me.now, area: s.area?.id ?? null, ...window.__mp.engine.stats() }; });
   const ready = () => A.waitForFunction(() => window.__mp?.scene && document.getElementById("w3Load").hidden, null, { timeout: 60000 }), put = (x, z, a) => A.evaluate(([x, z, a]) => { const s = window.__mp.scene; Object.assign(s.b, { x, z, a, y: 0, vx: 0, vz: 0, v: 0 }); s.prev = { ...s.b }; s.e.cameras.fresh = true; }, [x, z, a]);
