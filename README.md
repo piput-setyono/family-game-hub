@@ -68,16 +68,16 @@ Game berlanjut tentang memelihara dan menangkap monster, di `public/monster/`. H
 | Tahap | Status |
 |---|---|
 | 1. Foundation: pulau yang bisa dijelajahi, tiga kamera, tiga tingkat grafis, pengukur kelancaran | Selesai (60 FPS di HP pemilik) |
-| 2. Monster dan simpanan: Flare Fox, Leaf Bunny, level, skill, latihan, progres di HP dan akun | Selesai |
+| 2. Monster dan simpanan: Fenara, Leaf Bunny, level, skill, latihan, progres di HP dan akun | Selesai |
 | 3. Private Island: makan, bermain, tidur, mandi, elus, buah, bond | Selesai |
 | 4. Battle: melawan monster liar bersama dua pendamping otomatis, hindaran, hadiah, tingkat skill | Selesai |
 | 5. Hutan Hijau: Leaf Bunny, Aqua Turtle, dan Volt Chick liar, menangkap, koleksi 10 slot, melepas | Selesai |
 | 6. Breeding: tiga resep dan induk sejenis, anak level 1 dengan status di atas kedua induk, telur 3 menit menurut jam server, Moss Shell, Leaf Bunny Volt, Storm Shell | Selesai |
-| 7a. Evolusi Flare Fox tiga tahap dan Power Fusion | Selesai |
+| 7a. Evolusi Fenara tiga tahap dan Power Fusion | Selesai |
 | 7a+. Perasaan hewan, hati (Jengkel −15% sampai Sangat disayang +10% Serang dan Tahan; turun satu tingkat tiap tiga kali terlambat), sifat evolusi menurut cara merawat, level per tahap, merawat teman hutan, dan "Mimpi" (latihan terpandu tiap fitur, `js/dream.js`; memakai salinan simpanan sehingga tidak mengubah apa pun) | Selesai |
-| 7b. Aqua Drake dan Leaf Guardian, masing-masing tiga tahap; bisa dicoba dari Buku Panduan | Selesai |
-| 7c. Volt Lynx, Terra Golem, Zephyr Wolf, dan satu kali memilih ulang | Selesai |
-| 7d. Rancang ulang 18 bentuk Hewan Utama (`scripts/blender/main_pets.py`): siluet, sayap, dan gerak khas tiap spesies; kulit bertekstur dan corak elemen serta sifat pada bentuk dewasa (`js/entities/pet-material.js`) | Selesai |
+| 7b. Lutrin dan Tunara, masing-masing tiga tahap; bisa dicoba dari Buku Panduan | Selesai |
+| 7c. Voltki, Batura, Ermira, dan satu kali memilih ulang | Selesai |
+| 7d. Konsep baru 18 bentuk: Fenara-Tribara-Pancaflare, Lutrin-Selkara-Elasmora, Tunara-Kijora-Sylvelk, Voltki-Caravolt-Voltaris, Batura-Armadix-Gorilith, Ermira-Arctira-Borealup. Bentuk Hewan Utama (`scripts/blender/main_pets.py`): siluet, sayap, dan gerak khas tiap spesies; kulit bertekstur dan corak elemen serta sifat pada bentuk dewasa (`js/entities/pet-material.js`) | Selesai |
 | 8-9. Multiplayer, rilis | Belum |
 
 Progres ditulis ke HP lebih dulu, lalu ke `saves/{pid}/monster` bila pemain memakai Kartu Petualang. Dua perangkat yang bentrok tidak saling menimpa: pemain memilih progres yang diteruskan.
