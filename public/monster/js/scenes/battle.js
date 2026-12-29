@@ -22,12 +22,13 @@ export class BattleScene {
   constructor(engine, { save, supports, foe, hard, wild = false, mood = 1, onEvent }) { this.e = engine; this.o = { save, supports, foe, hard }; this.wild = wild; this.mood = mood; this.onEvent = onEvent; this.root = new Scene(); this.trash = []; this.time = 0; this.views = new Map(); this.held = 2.2; }
   own(x) { this.trash.push(x); return x; }
   async load(progress) {
-    const { save, supports, foe, hard } = this.o, team = [save.main, ...supports], files = ["environment/taman.glb", ...new Set([...team, foe].map(modelOf))], g = await this.e.assets.loadAll(files, progress), nature = g[files[0]]; this.sun = addSky(this.root, (x) => this.own(x));
-    this.b = new Battle({ main: save.main, supports, foe, hard, gentle: this.wild, mood: this.mood }); this.stage(nature);
-    [this.b.main, ...this.b.supports, this.b.foe].forEach((u) => { const view = new MonsterView(g[modelOf(u.m)], u.m, u.side === "foe" && !this.wild ? WILD_COLORS[u.m.sp] : undefined); if (u.side === "foe") view.root.scale.setScalar(1.25); this.root.add(view.root); this.views.set(u, view); u.prev = { x: u.x, z: u.z, a: u.a }; });
+    this.b = this.battle(); const { save, supports, foe } = this.o, team = [save.main, ...supports], files = ["environment/taman.glb", ...new Set([...team, foe].map(modelOf))], g = await this.e.assets.loadAll(files, progress), nature = g[files[0]]; this.sun = addSky(this.root, (x) => this.own(x));
+    this.stage(nature);
+    [this.b.main, ...this.b.supports, this.b.foe].forEach((u) => { const view = new MonsterView(g[modelOf(u.m)], u.m, u.side === "foe" && !this.wild && !this.duel ? WILD_COLORS[u.m.sp] : undefined); if (u.side === "foe" && !this.duel) view.root.scale.setScalar(1.25); view.setHat(u.m.hat ?? (u === this.b.main ? this.o.save.so?.hat : null)); this.root.add(view.root); this.views.set(u, view); u.prev = { x: u.x, z: u.z, a: u.a }; });
     const input = this.e.input; input.enabled = true; input.root.hidden = false; input.root.className = "pad3d latih"; input.setLayout(LAYOUT); skillsOf(save.main).forEach((s, i) => { input.setButton(`s${i}`, { icon: s.icon, label: s.name }); input.root.querySelector(`[data-key="s${i}"]`).classList.toggle("shut", !s.open); });
     this.e.cameras.set("follow", { dist: 6.6, high: 3.5, look: 0.6, ahead: 1.5, turn: 1.9, move: 7, fov: 55 }); this.quality(this.e.perf.spec);
   }
+  battle() { const { save, supports, foe, hard } = this.o; return new Battle({ main: save.main, supports, foe, hard, gentle: this.wild, mood: this.mood }); }
   stage(nature) {
     const disk = (r, color, y) => { const G = this.own(new CircleGeometry(r, 48)); G.rotateX(-Math.PI / 2); const m = new Mesh(G, this.own(new MeshLambertMaterial({ color }))); m.position.y = y; m.receiveShadow = true; this.root.add(m); return m; }; disk(70, 0x7bd578, -0.06); disk(ARENA + 1.5, 0xf6dca6, -0.03); disk(ARENA + 0.9, 0x98e492, 0); disk(3, 0x86da82, 0.012);
     const rnd = mulberry32(4128), ring = (n, r0, r1, s0, s1) => Array.from({ length: n }, (_, i) => { const a = (i / n) * 6.283 + rnd() * 0.2, r = r0 + rnd() * (r1 - r0); return { x: Math.sin(a) * r, y: 0, z: Math.cos(a) * r, a: rnd() * 6.283, s: s0 + rnd() * (s1 - s0) }; }); this.mat = paletteMaterial(); this.plants = {};

@@ -80,7 +80,12 @@ Game berlanjut tentang memelihara dan menangkap monster, di `public/monster/`. H
 | 7d. Konsep baru 18 bentuk: Fenara-Tribara-Pancaflare, Lutrin-Selkara-Elasmora, Tunara-Kijora-Sylvelk, Voltki-Caravolt-Voltaris, Batura-Armadix-Gorilith, Ermira-Arctira-Borealup. Bentuk Hewan Utama (`scripts/blender/main_pets.py`): siluet, sayap, dan gerak khas tiap spesies; kulit bertekstur dan corak elemen serta sifat pada bentuk dewasa (`js/entities/pet-material.js`) | Selesai |
 | 7f. Bentuk 18 Hewan Utama mengikuti lembar gambar rujukan (tampak depan dan belakang) | Selesai |
 | 7e. Hewan Hutan menjadi enam unggas (Kiwora, Pinguard, Swalvolt; persilangan Kiwipin, Kiwivolt, Volpin); Swalvolt selalu terbang, perisai air tembus pandang, efek baru Cepat dan Perisai Balas. Id lama di `species.js` dipertahankan untuk simpanan pemain | Selesai |
-| 8-9. Multiplayer, rilis | Belum |
+| 8a. Berkunjung: membuka pulau untuk teman, berteman, dan melihat pulau teman walau pemiliknya tidak bermain | Selesai |
+| 8b. Hutan Bersama: sampai 6 pemain per tempat, sapaan bergambar, Bintang Jatuh yang dikumpulkan bersama | Selesai |
+| 8c. Tanding Persahabatan: semua disamakan ke level 50, riwayat, hadiah makanan tiga kali sehari, pita dan topi | Selesai |
+| 9. Zona lain, musik, panduan, rilis | Dikerjakan |
+
+Bermain bersama memakai room Hub yang sudah ada (`rooms/{kode}/live`), jadi aturan database lama sudah cukup. Hanya kunjungan saat pemiliknya tidak bermain yang perlu node baru `islands/{pid}`. Dalam tanding, tiap HP menghitung hewannya sendiri dan saling percaya: ini cukup untuk keluarga, tetapi bukan perlindungan dari kecurangan.
 
 Progres ditulis ke HP lebih dulu, lalu ke `saves/{pid}/monster` bila pemain memakai Kartu Petualang. Dua perangkat yang bentrok tidak saling menimpa: pemain memilih progres yang diteruskan.
 

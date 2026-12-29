@@ -80,6 +80,8 @@
         "$game": { ".write": "auth != null && (root.child('owners').child($pid).child(auth.uid).exists() && root.child('accounts').child(root.child('owners').child($pid).child(auth.uid).val()).child('pid').val() === $pid)", ".validate": "$game.matches(/^[a-z0-9-]{2,20}$/) && newData.isString() && newData.val().length <= 6000" }
       }
     },
+    // Isi pulau Monster Pals yang boleh dilihat teman: hewan dan namanya saja. Hanya pemilik akun yang bisa mengubahnya.
+    "islands": { "$pid": { ".read": "auth != null", ".write": "auth != null && ((root.child('owners').child($pid).child(auth.uid).exists() && root.child('accounts').child(root.child('owners').child($pid).child(auth.uid).val()).child('pid').val() === $pid) || (!newData.exists() && auth.token.email === 'EMAIL_ADMIN' && auth.token.email_verified === true))", ".validate": "newData.isString() && newData.val().length <= 900" } },
     "records": {
       // Rekor waktu Naga Kecil per kesulitan dan jumlah pemain: hanya bisa diganti dengan waktu yang lebih cepat.
       "naga": {

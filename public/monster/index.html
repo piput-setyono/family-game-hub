@@ -28,12 +28,21 @@
     <div id="bathBox" hidden><div class="bar suds"><i id="bathBar"></i><span id="bathText"></span></div><button id="bathStop" class="btn plain sm" type="button">Selesai</button></div>
     <div id="fpsBox" class="panel" hidden><b>Kelancaran</b><p id="fpsText"></p><p id="fpsMore" class="hint left"></p><div class="row"><button id="fpsReset" class="btn alt sm" type="button">Ukur ulang</button><button id="fpsClose" class="btn plain sm" type="button">Tutup</button></div></div>
     <div id="coach" hidden><span id="coachText" aria-live="polite"></span><button id="coachWake" class="btn plain sm" type="button">Bangun</button></div>
+    <div id="crowd" hidden><span id="crowdText"></span><button id="emoteBtn" type="button" aria-label="Sapaan" aria-expanded="false" hidden>💬</button></div>
+    <div id="emotes" hidden></div>
     <div id="ready" aria-live="assertive"></div>
     <div id="w3Load" class="load3d"><h1>Monster Pals 3D</h1><b id="w3What">Menyiapkan pulaumu…</b><i><i id="w3Bar"></i></i></div>
     <div id="w3Error" class="panel error3d" hidden><p id="w3ErrorText"></p><button id="w3Retry" class="btn go" type="button">Coba lagi</button></div>
   </section>
   <dialog id="card" class="panel"><b id="cardCount"></b><div id="cardTabs" class="tabs"></div><div id="cardBody"></div><form id="nameForm" class="row"><input id="nameEdit" maxlength="14" aria-label="Nama monster" autocomplete="off" spellcheck="false"><button class="btn alt sm">Ganti nama</button></form><p id="nameNote" class="warnnote" aria-live="polite"></p><div id="palActs" class="row" hidden><button id="palSupport" class="btn alt sm" type="button"></button><button id="palRelease" class="btn plain sm" type="button">Lepas ke hutan</button><small id="palNote"></small></div><p id="saveText" class="hint left"></p><a id="saveCard" class="btn go sm" href="../#profil">Simpan ke Kartu Petualang</a><button id="cardClose" class="btn plain" type="button">Tutup</button></dialog>
   <dialog id="duel" class="panel"><h2>Padang Liar</h2><p id="duelMain"></p><b>Pendamping, paling banyak dua</b><div id="duelTeam"></div><p id="duelNote" class="hint left"></p><b>Pilih lawan</b><div id="duelLevels"></div><button id="duelClose" class="btn plain sm" type="button">Batal</button></dialog>
+  <dialog id="social" class="panel"><h2>Main bersama</h2>
+    <section><button id="goWorld" class="btn go" type="button">🌳 Masuk Hutan Bersama</button><small>Jelajahi hutan, kumpulkan bintang, dan bertanding dengan pemain lain.</small></section>
+    <section><button id="openIsle" type="button"></button><small id="openNote"></small></section>
+    <b>Pulau yang sedang terbuka</b><ul id="isleList"></ul><p id="isleNone" class="hint left">Belum ada. Ajak temanmu membuka pulaunya.</p>
+    <b>Kunjungi pulau teman</b><ul id="friendList"></ul><p id="friendNone" class="hint left">Belum ada teman. Dekati pemain lain, lalu tekan Teman.</p><form id="friendForm" class="row"><input id="friendName" maxlength="14" placeholder="Nama di Kartu Petualang" aria-label="Nama teman di Kartu Petualang" autocomplete="off" spellcheck="false"><button class="btn alt sm">Kunjungi</button></form><p id="friendTip" class="hint left">Supaya pulaumu juga bisa dikunjungi kapan saja, simpan dulu ke Kartu Petualang.</p>
+    <b id="duelSum"></b><div id="hatList"></div><ul id="duelLog"></ul>
+    <button id="socialClose" class="btn plain sm" type="button">Tutup</button></dialog>
   <dialog id="result"><h2 id="resTitle"></h2><ul id="resList"></ul><button id="resAgain" class="btn go" type="button">Bertarung lagi</button><button id="resHome" class="btn plain" type="button">Pulang ke pulau</button></dialog>
   <dialog id="breed" class="panel"><h2>Sarang Telur</h2><b>Pilih dua induk</b><div id="breedPals"></div><ul id="breedBook"></ul><p id="breedNote" class="hint left" aria-live="polite"></p><div class="row"><button id="breedClose" class="btn plain sm" type="button">Batal</button><button id="breedGo" class="btn go sm" type="button">Mulai</button></div></dialog>
   <dialog id="born"><i id="bornIcon"></i><h2 id="bornTitle"></h2><p id="bornText"></p><label for="bornName">Beri nama</label><input id="bornName" maxlength="14" autocomplete="off" spellcheck="false"><p id="bornNote" class="warnnote" aria-live="polite"></p><button id="bornGo" class="btn go" type="button">Selamat datang!</button></dialog>

@@ -40,7 +40,7 @@ export class IslandScene {
     for (const kind of ["palem", "pohon", "batu", "jamur", "semak", "bunga"]) this.plants[kind] = add(instances(AssetManager.geometry(kind === "palem" ? isle : nature, kind), this.mat, land.plants.filter((p) => p.kind === kind), { cast: kind === "palem" || kind === "pohon" }));
     this.clouds = add(instances(AssetManager.geometry(nature, "awan"), this.mat, Array.from({ length: 8 }, (_, i) => ({ x: Math.cos(i * 0.8) * (34 + (i % 3) * 14), y: 19 + (i % 4) * 3, z: Math.sin(i * 0.8) * (34 + (i % 3) * 14), s: 1.5 + (i % 3) * 0.6, a: i }))));
     this.isle = isle; this.build(isle);
-    this.blobs = this.own(new BlobShadows(64)); this.blobs.begin(); for (const p of land.plants) if (["palem", "pohon", "batu"].includes(p.kind)) this.blobs.add(p.x, p.y, p.z, { palem: 0.8, pohon: 1, batu: 0.62 }[p.kind] * p.s); this.fixed = this.blobs.n; this.root.add(this.blobs.mesh);
+    this.blobs = this.own(new BlobShadows(84)); this.blobs.begin(); for (const p of land.plants) if (["palem", "pohon", "batu"].includes(p.kind)) this.blobs.add(p.x, p.y, p.z, { palem: 0.8, pohon: 1, batu: 0.62 }[p.kind] * p.s); this.fixed = this.blobs.n; this.root.add(this.blobs.mesh);
     this.care = this.own(new CareActs(this, { onAct: this.onAct, onChange: this.onCare })); this.fruitMesh = add(instances(new SphereGeometry(0.2, 10, 8), this.own(new MeshLambertMaterial()), FRUIT_SPOTS.map(([x, z]) => ({ x, y: 0, z, s: 0 })), { dynamic: true })); this.fruitMesh.frustumCulled = false; FRUIT_SPOTS.forEach((_, i) => this.fruitMesh.setColorAt(i, new Color(0xffffff)));
     this.sparks = this.own(new Sparks(36)); this.root.add(this.sparks.mesh);
     this.me = new Character(g[FILES[0]], savedAvatar()); this.root.add(this.me.root); this.b = newRunner(this.start.x, this.start.z, this.start.a); this.b.y = this.world.ground(this.b.x, this.b.z).y; this.prev = { ...this.b };
@@ -76,9 +76,9 @@ export class IslandScene {
     if (save.main) { this.train ? this.train.set(save.main) : (this.train = new Training(save.main)); skillsOf(save.main).forEach((s, i) => { this.e.input.setButton(`s${i}`, { icon: s.icon, label: s.name }); this.e.input.root.querySelector(`[data-key="s${i}"]`)?.classList.toggle("shut", !s.open); }); }
     const want = { main: save.main, ...Object.fromEntries(Object.entries(save.forest).filter(([, m]) => m.st !== "egg").sort(([i, a], [j, b]) => (b.st !== "owned" || j === this.newborn) - (a.st !== "owned" || i === this.newborn)).slice(0, 5)) }; this.setEgg(Object.values(save.forest).find((m) => m.st === "egg") ?? null); this.setPoop(save.main.fe?.po ?? null);
     for (const [slot, m] of Object.entries(want)) {
-      const file = modelOf(m), old = this.pals[slot]; if (old?.id === m.id && old.file === file) { old.view.dress(m); continue; }
+      const file = modelOf(m), old = this.pals[slot]; if (old?.id === m.id && old.file === file) { old.view.dress(m); if (slot === "main") old.view.setHat(save.so?.hat); continue; }
       const g = await this.e.assets.load(file), last = old && { ...old.f.b }; if (!this.root.parent && !this.me) return; this.drop(slot); const view = new MonsterView(g, m), home = AREAS.find((s) => s.id === "panggung"), at = slot === this.newborn ? { x: NEST.x + Math.sin(NEST.a) * 2.5, z: NEST.z + Math.cos(NEST.a) * 2.5, a: NEST.a } : slot === "main" && last ? last : slot === "main" ? { x: this.b.x + 1.4, z: this.b.z, a: this.b.a } : { x: home.x + Math.sin(home.a) * 2.6, z: home.z + Math.cos(home.a) * 2.6, a: home.a };
-      this.pals[slot] = { id: m.id, file, view, home: { x: home.x + Math.sin(home.a) * 2.2, z: home.z + Math.cos(home.a) * 2.2 }, f: new Follower(at.x, at.z, at.a, this.world) }; view.shadows(this.e.perf.spec.shadows); this.root.add(view.root);
+      this.pals[slot] = { id: m.id, file, view, home: { x: home.x + Math.sin(home.a) * 2.2, z: home.z + Math.cos(home.a) * 2.2 }, f: new Follower(at.x, at.z, at.a, this.world) }; view.shadows(this.e.perf.spec.shadows); if (slot === "main") view.setHat(save.so?.hat); this.root.add(view.root);
     }
     for (const slot of Object.keys(this.pals)) if (!want[slot]) this.drop(slot);
   }
@@ -98,7 +98,7 @@ export class IslandScene {
   poopNear(b = this.b) { let best = -1, far = 1.7; this.poops?.forEach((n, i) => { const d = Math.hypot(n.position.x - b.x, n.position.z - b.z); if (d < far) { far = d; best = i; } }); return best; }
   /** Yang paling dekat dengan pemain didahulukan: kotoran, teman hutan, lalu tempat. */
   nearby(b) {
-    if (this.poopNear(b) >= 0) return this.dirt; const at = areaAt(b.x, b.z); if (at && at.id !== "panggung" && at.id !== "sarang") return at; let best = null, far = 2;
+    if (this.poopNear(b) >= 0) return this.dirt; const mate = this.peers?.near(b, this.area); if (mate) return mate; const at = areaAt(b.x, b.z); if (at && at.id !== "panggung" && at.id !== "sarang") return at; let best = null, far = 2;
     for (const [slot, p] of Object.entries(this.pals)) { const d = slot === "main" ? 9 : Math.hypot(p.f.b.x - b.x, p.f.b.z - b.z) - (this.area === p.near ? 0.7 : 0); if (d < far) { far = d; best = p; p.near ??= { id: "teman", slot, place: null }; } } if (best) best.near.place = at; return at?.id === "sarang" && this.egg ? at : best?.near ?? at;
   }
   /** Kamera mendekat ke sarang selama telur diketuk. */
@@ -149,19 +149,19 @@ export class IslandScene {
   step(dt) {
     const { input, cameras, audio } = this.e, b = this.b, mv = input.move(), w = cameras.toWorld(mv.x, mv.y); this.prev = { x: b.x, y: b.y, z: b.z, a: b.a }; this.world.step(dt); this.time += dt;
     stepRunner(b, { x: w.x, z: w.z, jump: input.take("jump"), slide: false }, this.world, dt);
-    this.stepPals(dt); for (const ev of b.ev) { audio.play(ev); if (ev === "land") this.sparks.burst(b.x, b.y + 0.1, b.z, 5, ["#ffffff", "#ffe9b8"], 1.4); }
+    this.peers?.step(dt); this.stepPals(dt); for (const ev of b.ev) { audio.play(ev); if (ev === "land") this.sparks.burst(b.x, b.y + 0.1, b.z, 5, ["#ffffff", "#ffe9b8"], 1.4); }
     for (const f of this.fruits) if (Math.hypot(f.x - b.x, f.z - b.z) < 1.1) { this.sparks.burst(f.x, 0.6, f.z, 10, [FOODS[f.food].color, "#ffffff"], 2.4); this.fruits = this.fruits.filter((x) => x !== f); this.onFruit(f); break; }
     const now = this.nearby(b); if (now !== this.area) { this.area = now; this.onArea(now); }
   }
   frame(alpha, dt) {
     const p = this.prev, b = this.b, L = (k) => p[k] + (b[k] - p[k]) * alpha, a = p.a + wrapAngle(b.a - p.a) * alpha, x = L("x"), y = L("y"), z = L("z"), { cameras, input } = this.e;
     this.me.root.position.set(x, y, z); this.me.root.rotation.y = a; this.me.pose(b); this.me.update(dt); this.clouds.rotation.y += dt * 0.006; const s = 1 + Math.sin(this.time * 0.9) * 0.012; this.foam.scale.set(s, 1, s);
-    const g = this.world.ground(x, z, y + 0.1).y, up = Math.max(0, y - g); this.blobs.begin(this.fixed); if (this.view !== "mata") this.blobs.add(x, g, z, 0.38 * (1 - Math.min(0.9, up / 8))); this.framePals(alpha, dt); this.blobs.end(); FRUIT_SPOTS.forEach(([fx, fz], i) => { const on = this.fruits.some((f) => f.i === i); setInstance(this.fruitMesh, i, { x: fx, y: height(fx, fz) + 0.45 + Math.sin(this.time * 2.2 + i) * 0.08, z: fz, s: on ? 1 : 0, a: this.time }); }); this.fruitMesh.instanceMatrix.needsUpdate = true; this.frameGlow(dt); this.sparks.update(dt);
+    const g = this.world.ground(x, z, y + 0.1).y, up = Math.max(0, y - g); this.blobs.begin(this.fixed); if (this.view !== "mata") this.blobs.add(x, g, z, 0.38 * (1 - Math.min(0.9, up / 8))); this.framePals(alpha, dt); this.peers?.frame(alpha, dt); this.blobs.end(); FRUIT_SPOTS.forEach(([fx, fz], i) => { const on = this.fruits.some((f) => f.i === i); setInstance(this.fruitMesh, i, { x: fx, y: height(fx, fz) + 0.45 + Math.sin(this.time * 2.2 + i) * 0.08, z: fz, s: on ? 1 : 0, a: this.time }); }); this.fruitMesh.instanceMatrix.needsUpdate = true; this.frameGlow(dt); this.sparks.update(dt);
     if (this.egg) { this.rock = Math.max(0, (this.rock ?? 0) - dt); const w = this.rock ? Math.sin(this.rock * 48) * this.rock * 0.5 : this.eggReady ? Math.max(0, Math.sin(this.time * 1.7)) ** 6 * Math.sin(this.time * 38) * 0.09 : 0; this.egg.rotation.set(0, 0.6, w); }
     const f = this.pals.main?.f.b, m = (this.posing && f) || (this.atNest && { x: NEST.x + Math.sin(NEST.a) * (this.newborn && !this.egg ? 2.5 : 0), y: 0, z: NEST.z + Math.cos(NEST.a) * (this.newborn && !this.egg ? 2.5 : 0), a: 0 }) || (this.training && { x: (f.x + DUMMY.x) / 2, y: 0, z: (f.z + DUMMY.z) / 2, a: 0 }) || this.care.focus(); cameras.drag(input.takeLook()); cameras.update(m ? { x: m.x, y: m.y, z: m.z, a: m.a, v: 0 } : { x, y, z, a, v: b.v }, dt, m || this.view !== "belakang" ? null : height);
     if (this.sun.castShadow) { this.sun.position.set(x + 9, y + 22, z + 7); this.sun.target.position.set(x, y, z); }
     if (this.mark?.visible) { const q = this.mark.at; this.mark.position.set(q.x, height(q.x, q.z) + 2.7 + Math.abs(Math.sin(this.time * 4)) * 0.5, q.z); this.mark.rotation.y = this.time * 2; }
     this.after?.();
   }
-  destroy() { this.dim(); if (this.egg) disposeMaterial(this.egg.material); this.egg = null; for (const s of Object.keys(this.pals)) this.drop(s); this.me?.destroy(); this.me = null; for (const t of this.trash) t.destroy ? t.destroy() : t.dispose?.(); this.groundGeo?.dispose(); if (this.mat) disposeMaterial(this.mat); this.e.input.root.className = "pad3d"; this.root.clear(); }
+  destroy() { this.peers?.destroy(); this.peers = null; this.dim(); if (this.egg) disposeMaterial(this.egg.material); this.egg = null; for (const s of Object.keys(this.pals)) this.drop(s); this.me?.destroy(); this.me = null; for (const t of this.trash) t.destroy ? t.destroy() : t.dispose?.(); this.groundGeo?.dispose(); if (this.mat) disposeMaterial(this.mat); this.e.input.root.className = "pad3d"; this.root.clear(); }
 }

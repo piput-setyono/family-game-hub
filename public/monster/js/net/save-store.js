@@ -12,13 +12,15 @@ const put = (who, r) => { try { r ? localStorage.setItem(`mp.simpan.${who}`, JSO
 export class SaveStore {
   /** onState(status): hp | kirim | aman | offline | aturan. ask(jenis, a, b): meminta pemain memilih. */
   constructor({ onState = () => {}, ask, onReplace = () => {} }) { this.onState = onState; this.ask = ask; this.onReplace = onReplace; this.status = "hp"; }
+  /** Selama bermain bersama, sambungan tidak boleh diputus untuk menghemat. */
+  hold(on) { this.held = on; clearTimeout(this.sleep); if (on) { if (this.off || this.failed) { this.off = this.failed = false; fb.goOnline(db); } } else this.sleep = setTimeout(() => { if (!db) return; this.off = true; fb.goOffline(db); }, IDLE); }
   set(status) { this.status = status; this.onState(status); }
   get data() { return this.rec?.data ?? null; }
   remote() { return ref(`saves/${this.pid}/${GAME}`); }
   async online(job) {
-    clearTimeout(this.sleep); if (this.failed) fb.goOffline(db); // menyambung ulang seketika, tanpa menunggu jeda bertahap
+    clearTimeout(this.sleep); if (this.failed && !this.held) fb.goOffline(db); // menyambung ulang seketika, tanpa menunggu jeda bertahap
     if (this.off || this.failed) { this.off = this.failed = false; fb.goOnline(db); }
-    try { return await within(job(), 12000); } catch (e) { this.failed = true; throw e; } finally { this.sleep = setTimeout(() => { this.off = true; fb.goOffline(db); }, IDLE); }
+    try { return await within(job(), 12000); } catch (e) { this.failed = true; throw e; } finally { if (!this.held) this.sleep = setTimeout(() => { this.off = true; fb.goOffline(db); }, IDLE); }
   }
   /** Mengembalikan simpanan, null bila pemain baru, atau melempar "perlu sinyal". */
   async open() {
