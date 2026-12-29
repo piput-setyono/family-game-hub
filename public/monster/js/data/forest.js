@@ -4,9 +4,9 @@ import { mulberry32 } from "../../../js/shared/track.js";
 export const EDGE = 37, POND = { x: -18, z: 2, r: 6.8, level: -0.32 }, GIANT = { x: 0, z: -3 }, START = { x: 0, z: 30.5, a: Math.PI };
 /** note = petunjuk untuk pemain saat pertama kali tiba. */
 export const HABITATS = [
-  { id: "kolam", sp: "aqua_turtle", name: "Kolam Teratai", icon: "🪷", note: "Aqua Turtle suka berendam di sini.", x: -18, z: 2, r: 9 },
-  { id: "padang", sp: "leaf_bunny", name: "Padang Bunga", icon: "🌼", note: "Leaf Bunny suka makan di sini.", x: 18, z: 5, r: 8.5 },
-  { id: "kristal", sp: "volt_chick", name: "Bukit Kristal", icon: "💎", note: "Volt Chick pemalu. Dekati pelan-pelan.", x: 3, z: -24, r: 8 },
+  { id: "kolam", sp: "aqua_turtle", name: "Kolam Teratai", icon: "🪷", note: "Pinguard suka berenang di sini.", x: -18, z: 2, r: 9 },
+  { id: "padang", sp: "leaf_bunny", name: "Padang Bunga", icon: "🌼", note: "Kiwora suka mencari makan di sini.", x: 18, z: 5, r: 8.5 },
+  { id: "kristal", sp: "volt_chick", name: "Bukit Kristal", icon: "💎", note: "Swalvolt pemalu. Dekati pelan-pelan.", x: 3, z: -24, r: 8 },
 ];
 export const EXIT = { id: "perahu", name: "Perahu", icon: "⛵", note: "Pulang ke pulaumu kapan saja.", x: 0, z: 34 };
 /** Jalan setapak: garis patah dari perahu ke pohon raksasa, lalu ke tiap tempat hidup. */

@@ -1,6 +1,6 @@
 // Pertarungan waktu nyata (murni): satu Hewan Utama, paling banyak dua pendamping otomatis, dan satu monster liar.
 // Waktu dalam detik; posisi x, z di arena bundar. step() mengembalikan kejadian untuk digambar dan disuarakan.
-import { ARENA, DODGE, FX, FX_MAX, FOE_HP, HEAL_AT, HP_SCALE, LUNGE, REACH, SUPPORT_EVERY, SUPPORT_MAX, WILD, WILD_ATTACK, WILD_ELEMENT, WILD_MID, WILD_REST } from "../data/battle.js";
+import { ARENA, COUNTER_POWER, DODGE, FX, FX_MAX, FOE_HP, HEAL_AT, HP_SCALE, LUNGE, REACH, SUPPORT_EVERY, SUPPORT_MAX, WILD, WILD_ATTACK, WILD_ELEMENT, WILD_MID, WILD_REST } from "../data/battle.js";
 import { FUSE_BONUS } from "../data/growth.js";
 import { fuseOf } from "./growth.js";
 import { PAL_BOND } from "../data/mood.js";
@@ -23,16 +23,18 @@ export class Battle {
   effects(u) { return Object.keys(u.fx).filter((k) => this.has(u, k)); }
   /** Paling banyak dua efek sekaligus; efek ketiga mengganti yang paling cepat habis. */
   effect(u, [k, power], from) { const now = this.effects(u); if (!now.includes(k) && now.length >= FX_MAX) delete u.fx[now.sort((a, b) => u.fx[a].until - u.fx[b].until)[0]]; u.fx[k] = { until: this.t + FX[k].time, power, tick: this.t + 1, attack: from.st.attack }; }
-  hurt(u, n, ev, extra = {}) { const k = this.has(u, "shield") ? 1 - u.fx.shield.power : 1, d = Math.min(Math.max(1, Math.round(n * k)), this.gentle && extra.quiet && u.side === "foe" ? u.hp - 1 : Infinity); if (d < 1) return; u.hp = Math.max(0, u.hp - d); if (u.side === "foe") this.dealt += d; else this.taken += d; ev.push({ type: "hit", on: u, n: d, blocked: k < 1, ...extra }); if (!u.hp && !this.over) { this.over = u.side === "foe" ? "menang" : "kalah"; ev.push({ type: "over", result: this.over }); } if (this.gentle && !this.tired && u.side === "foe" && u.hp && u.hp / u.max <= TIRED) { this.tired = true; this.soothe(3); ev.push({ type: "tired" }); } }
+  hurt(u, n, ev, extra = {}) { const k = 1 - Math.max(this.has(u, "shield") ? u.fx.shield.power : 0, this.has(u, "counter") ? u.fx.counter.power : 0), d = Math.min(Math.max(1, Math.round(n * k)), this.gentle && extra.quiet && u.side === "foe" ? u.hp - 1 : Infinity); if (d < 1) return; u.hp = Math.max(0, u.hp - d); if (u.side === "foe") this.dealt += d; else this.taken += d; ev.push({ type: "hit", on: u, n: d, blocked: k < 1, ...extra }); if (!u.hp && !this.over) { this.over = u.side === "foe" ? "menang" : "kalah"; ev.push({ type: "over", result: this.over }); } if (this.gentle && !this.tired && u.side === "foe" && u.hp && u.hp / u.max <= TIRED) { this.tired = true; this.soothe(3); ev.push({ type: "tired" }); } }
   /** Lawan menjadi tenang sebentar: karena lelah, atau karena diberi makanan kesukaan. */
   soothe(time = 2.5) { this.move = null; this.rest = Math.max(this.rest, this.t + time); }
+  /** Perisai Balas: serangan yang ditahan memantul menjadi kilat ke lawan. */
+  counter(u, ev) { if (this.over || !this.has(u, "counter")) return; const f = this.foe; this.hurt(f, damage(COUNTER_POWER * u.fx.counter.power, u.fx.counter.attack, f.st.defense, elementFactor("electric", f.elements)), ev, { quiet: true, counter: true }); }
   heal(u, n, ev) { const d = Math.min(u.max - u.hp, Math.round(n)); if (d > 0) { u.hp += d; ev.push({ type: "heal", on: u, n: d }); } }
 
   // ---- Perintah pemain ----
   wait(id) { return Math.max(0, (this.main.ready[id] ?? 0) - this.t); }
   why(id, u = this.main) { const s = u.skills.find((x) => x.id === id); return !s ? "tidak ada" : !s.open ? "terkunci" : this.over || u.cast || u.dash > 0 || (u.ready[id] ?? 0) > this.t ? "tunggu" : u.energy < s.energy ? "energi" : null; }
   use(id, u = this.main) {
-    if (this.why(id, u)) return null; const s = u.skills.find((x) => x.id === id), strike = s.kind === "hit" || s.kind === "area", d = dist(u, this.foe); u.energy -= s.energy; u.ready[id] = this.t + s.cd; u.cast = { s, at: this.t + s.at, end: this.t + s.at + 0.16 }; if (strike) u.a = Math.atan2(this.foe.x - u.x, this.foe.z - u.z);
+    if (this.why(id, u)) return null; const s = u.skills.find((x) => x.id === id), strike = s.kind === "hit" || s.kind === "area", d = dist(u, this.foe); u.energy -= s.energy; u.ready[id] = this.t + s.cd / (this.has(u, "haste") ? 1 + u.fx.haste.power : 1); u.cast = { s, at: this.t + s.at, end: this.t + s.at + 0.16 }; if (strike) u.a = Math.atan2(this.foe.x - u.x, this.foe.z - u.z);
     const gap = d - (s.kind === "area" ? 2.2 : 1.5); if (strike && gap > 0) u.slide = { v: Math.min(gap, LUNGE) / s.at, until: this.t + s.at }; return s;
   }
   dodge(x, z) { const u = this.main; if (this.over || (u.ready.dodge ?? 0) > this.t) return false; const l = Math.hypot(x, z), a = l > 0.2 ? Math.atan2(x, z) : u.a + Math.PI; u.cast = u.slide = null; u.dash = DODGE.time; u.dir = a; u.safe = DODGE.safe; u.ready.dodge = this.t + this.dodgeCd; return true; }
@@ -49,11 +51,11 @@ export class Battle {
   /** Skill mengenai sasarannya. */
   land(u, s, ev) {
     if (s.kind === "hit" || s.kind === "area") { if (dist(u, this.foe) > REACH[s.kind]) { ev.push({ type: "miss", by: u, s }); return; } const boost = this.has(u, "boost") ? 1 + u.fx.boost.power : 1; this.hurt(this.foe, damage(s.power * boost, u.st.attack, this.foe.st.defense, elementFactor(s.element, this.foe.elements)), ev, { by: u, s }); if (s.fx && !this.over) this.effect(this.foe, s.fx, u); return; }
-    const to = u.side === "support" ? this.main : u; if (s.kind === "heal") this.heal(to, s.power * u.st.attack * 2, ev); if (s.fx) for (const v of u === this.main && s.kind === "buff" ? [u, ...this.supports] : [to]) this.effect(v, s.fx, u); ev.push({ type: "cast", by: u, on: to, s });
+    const to = u.side === "support" ? this.main : u; if (s.kind === "heal") this.heal(to, s.power * u.st.attack * 2, ev); if (s.fx) for (const v of s.kind === "buff" && (u === this.main || s.fx[0] === "haste") ? [this.main, ...this.supports] : [to]) this.effect(v, s.fx, u); ev.push({ type: "cast", by: u, on: to, s });
   }
   speed(u) { return (u.side === "foe" ? 2.7 : 4.3) + u.st.speed * 0.06; }
   steer(u, { x, z }, dt) {
-    let vx = 0, vz = 0; const slow = this.has(u, "slow") ? 0.55 : 1; if (u.dash > 0) { u.dash -= dt; vx = Math.sin(u.dir) * DODGE.speed; vz = Math.cos(u.dir) * DODGE.speed; }
+    let vx = 0, vz = 0; const slow = (this.has(u, "slow") ? 0.55 : 1) * (this.has(u, "haste") ? 1 + u.fx.haste.power / 2 : 1); if (u.dash > 0) { u.dash -= dt; vx = Math.sin(u.dir) * DODGE.speed; vz = Math.cos(u.dir) * DODGE.speed; }
     else if (u.slide && this.t < u.slide.until) { vx = Math.sin(u.a) * u.slide.v; vz = Math.cos(u.a) * u.slide.v; } else { u.slide = null; const l = Math.hypot(x, z), k = this.speed(u) * slow * (u.cast ? 0.25 : 1) / Math.max(1, l); vx = x * k; vz = z * k; if (l > 0.1 && !u.cast) u.a = wrap(u.a + wrap(Math.atan2(x, z) - u.a) * (1 - Math.exp(-14 * dt))); }
     this.walk(u, vx, vz, dt);
   }
@@ -63,7 +65,7 @@ export class Battle {
   wild(dt, ev) {
     const f = this.foe, m = this.main, d = dist(f, m), face = Math.atan2(m.x - f.x, m.z - f.z);
     if (this.move) { const w = this.move; f.v = 0; if (this.t < w.at) { if (w.kind === "bite" && this.t > w.at - 0.28) { const k = Math.min(1, dt / Math.max(dt, w.at - this.t)), gap = Math.hypot(w.x - f.x, w.z - f.z); if (gap > 0.9) { f.x += (w.x - f.x) * k * (1 - 0.9 / gap); f.z += (w.z - f.z) * k * (1 - 0.9 / gap); } } return; }
-      const inside = Math.hypot(m.x - w.x, m.z - w.z) <= w.radius; if (inside && m.safe <= 0) this.hurt(m, damage(w.power, f.st.attack, m.st.defense, elementFactor(f.elements[0], m.elements) ** WILD_ELEMENT), ev, { by: f }); else ev.push({ type: "dodged", by: f, near: Math.hypot(m.x - w.x, m.z - w.z) < w.radius + 1.6 }); ev.push({ type: "slam", x: w.x, z: w.z, radius: w.radius }); this.move = null; this.rest = this.t + WILD_REST[0] + this.rnd() * (WILD_REST[1] - WILD_REST[0]) + (this.tired ? 1.2 : 0); return; }
+      const inside = Math.hypot(m.x - w.x, m.z - w.z) <= w.radius; if (inside && m.safe <= 0) this.hurt(m, damage(w.power, f.st.attack, m.st.defense, elementFactor(f.elements[0], m.elements) ** WILD_ELEMENT), ev, { by: f }), this.counter(m, ev); else ev.push({ type: "dodged", by: f, near: Math.hypot(m.x - w.x, m.z - w.z) < w.radius + 1.6 }); ev.push({ type: "slam", x: w.x, z: w.z, radius: w.radius }); this.move = null; this.rest = this.t + WILD_REST[0] + this.rnd() * (WILD_REST[1] - WILD_REST[0]) + (this.tired ? 1.2 : 0); return; }
     f.a = wrap(f.a + wrap(face - f.a) * (1 - Math.exp(-7 * dt))); const slow = this.has(f, "slow") ? 0.55 : 1;
     if (this.t >= this.rest && d < 5.2) { const kind = d > 3.2 || this.rnd() < 0.32 ? "pound" : "bite", w = WILD[kind]; this.move = { kind, ...w, x: m.x, z: m.z, from: this.t, at: this.t + w.windup / slow ** 0.5 }; ev.push({ type: "windup", move: this.move }); return; }
     if (d > 1.9) this.walk(f, Math.sin(face) * this.speed(f) * slow, Math.cos(face) * this.speed(f) * slow, dt); else f.v = 0;
@@ -75,6 +77,6 @@ export class Battle {
   }
   decide(u) {
     const can = u.skills.filter((s) => !this.why(s.id, u) && !(this.tired && (s.kind === "hit" || s.kind === "area"))), // lawan yang lelah tidak diserang lagi, supaya bisa ditangkap
-      of = (kind) => can.find((s) => s.kind === kind), m = this.main; if (m.hp / m.max < HEAL_AT && of("heal")) return of("heal"); if (this.move && of("guard") && !this.has(m, "shield")) return of("guard"); if (of("buff") && !this.has(m, "boost") && u.energy >= 70) return of("buff"); return of("hit") ?? of("area") ?? null;
+      of = (kind) => can.find((s) => s.kind === kind), m = this.main; if (m.hp / m.max < HEAL_AT && of("heal")) return of("heal"); if (this.move && of("guard") && !this.has(m, "shield") && !this.has(m, "counter")) return of("guard"); if (of("buff") && !this.has(m, of("buff").fx[0]) && u.energy >= 70) return of("buff"); return of("hit") ?? of("area") ?? null;
   }
 }

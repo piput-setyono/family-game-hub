@@ -817,7 +817,7 @@ def isle():
 
 
 # ---------------------------------------------------------------- monster (Monster Pals)
-def creature(path, joints, build, hop=False, swing=1.0, look=7, flap=1.0, fuse=False):
+def creature(path, joints, build, hop=False, swing=1.0, look=7, flap=1.0, fuse=False, waddle=False, beak=False, fly=0):
     """Satu kerangka 11 tulang dan 11 animasi untuk semua monster berkaki empat; hanya letak sendi dan bentuknya yang berbeda.
     swing = lebar langkah, look = seberapa jauh menoleh, flap = besar kepakan bila ada sayap. build(g, attach, extras) mengisi badan; extras = bagian yang bisa ditampilkan atau disembunyikan (gender)."""
     reset()
@@ -841,6 +841,7 @@ def creature(path, joints, build, hop=False, swing=1.0, look=7, flap=1.0, fuse=F
     sc = bpy.context.scene; sc.render.fps = 30; arm.animation_data_create()
     for b in arm.pose.bones: b.rotation_mode = "XYZ"
     FLAP = {"idle": (4, 13), "walk": (6, 20), "run": (-22, 34), "eat": (-4, 2), "happy": (-14, 40), "attack": (0, 38), "skill": (-20, 46), "hit": (0, 26), "victory": (16, 46)}
+    if fly: FLAP.update({"idle": (-20, 32), "walk": (-24, 38), "run": (-28, 44), "attack": (-20, 40), "skill": (-24, 48)})
     def tune(name, i, pose):
         """Gaya tiap spesies: langkah lebih lebar atau lebih berat, dan kepakan sayap."""
         q = dict(pose)
@@ -850,6 +851,15 @@ def creature(path, joints, build, hop=False, swing=1.0, look=7, flap=1.0, fuse=F
         if name == "sleep" and swing < 0.7:  # berkaki tebal: berbaring rendah tanpa merentangkan kaki
             q["loc"] = (0, q["loc"][1] * 0.5, 0)
             for n in ("fl", "fr", "bl", "br"): q[n] = tuple(x * 0.42 for x in q[n])
+        if waddle and name in ("walk", "run"):  # penguin: badan bergoyang, sirip terbuka
+            k = (1, 0, -1, 0)[i % 4] if name == "walk" else 1 - 2 * (i % 2); q["hips"] = (q.get("hips", (0, 0, 0))[0] * 0.5, 7 * k, 11 * k); q["head"] = (0, -5 * k, -8 * k); a = 12 if name == "walk" else 34; q["fl"], q["fr"] = (0, 0, a + 8 * k), (0, 0, -a + 8 * k)
+        if beak and name == "skill" and i in (2, 3): q["head"], q["hips"], q["loc"] = (30, 0, 0), (8, 0, 0), (0, 0.02, 0)
+        if beak and name == "eat": q["head"], q["hips"] = tuple(x * 0.55 for x in q["head"]), (10, 0, 0)
+        if fly:  # selalu terbang: kaki terlipat, kecuali saat tidur dan makan
+            y = q.get("loc", (0, 0, 0)); q["bl"] = q["br"] = (22, 0, 0)
+            if name in ("eat", "sleep"): q["loc"] = (0, -fly * (0.6 if name == "eat" else 1), 0)
+            if name in ("happy", "victory"): q["loc"] = (y[0], abs(y[1]) * 0.6, y[2])
+            if name == "victory": q["hips"] = (-14, 0, 0); q["head"] = (6, 0, 0)
         if wings:
             if name == "sleep": q["wingL"], q["wingR"] = (0, 52, -34), (0, -52, 34)
             else: a, b = FLAP.get(name, (0, 0)); v = (b if i % 2 else a) * flap; q["wingL"], q["wingR"] = (0, 0, v), (0, 0, -v)
@@ -866,8 +876,11 @@ def creature(path, joints, build, hop=False, swing=1.0, look=7, flap=1.0, fuse=F
     shut = {"eyes.s": (1, 0.08, 1)}
     # diam: bernapas, ekor bergoyang, sesekali berkedip dan menoleh
     a, b = {"tail": (0, 0, 14), "tail2": (0, 0, 10)}, {"hips.s": (1.02, 1.035, 1.02), "head": (2, look, 0), "tail": (0, 0, -14), "tail2": (0, 0, -10), "earL": (0, 0, 5), "earR": (0, 0, -5)}
-    clip("idle", [(0, a), (20, b), (40, a), (43, {**a, **shut}), (46, a), (66, {**b, "head": (2, -look * 1.3, 3)}), (86, a)])
-    if hop:
+    if not fly: clip("idle", [(0, a), (20, b), (40, a), (43, {**a, **shut}), (46, a), (66, {**b, "head": (2, -look * 1.3, 3)}), (86, a)])
+    if fly:
+        beat = lambda n, step, lean, up: [(k * step, {"loc": (0, up * math.sin(2 * math.pi * k / n), 0), "hips": (lean, 0, 0), "head": (-lean * 0.7, look * math.sin(2 * math.pi * k / n) * 0.6 if not lean else 0, 0), "tail": (4 * (-1) ** k, 0, 0), "tail2": (4 * (-1) ** k, 0, 0), **(shut if n > 8 and k == 7 else {})}) for k in range(n + 1)]
+        clip("idle", beat(12, 6, 0, 0.05)); clip("walk", beat(6, 5, 9, 0.03)); clip("run", beat(4, 4, 17, 0.03))
+    elif hop:
         def gait(up, long):
             return [(0, {"loc": (0, -0.03, 0), "hips.s": (1.06, 0.9, 1.06), "bl": (24, 0, 0), "br": (24, 0, 0), "fl": (-16, 0, 0), "fr": (-16, 0, 0), "earL": (-8, 0, 0), "earR": (-8, 0, 0)}),
                     (4, {"loc": (0, up, 0), "hips": (-14, 0, 0), "hips.s": (0.96, 1.07, 1.0), "head": (8, 0, 0), "bl": (long, 0, 0), "br": (long, 0, 0), "fl": (-long, 0, 0), "fr": (-long, 0, 0), "earL": (34, 0, 0), "earR": (34, 0, 0)}),
@@ -908,90 +921,16 @@ def face(g, c, gap, r, size):
         g.ball((s * gap - size * 0.3, y0 - size * 0.36, z0 - size * 0.5), (size * 0.17, size * 0.1, size * 0.2), WHITE, {"eyes": 1}, 6, 4)
         g.ball((s * (gap + size * 0.95), y0 + size * 0.5, z0 - size * 1.45), (size * 0.62, size * 0.3, size * 0.4), PINK, {"head": 1}, 9, 6)
 
+MAINS, BIRDS = ["flare_fox", "aqua_drake", "leaf_guardian", "volt_lynx", "terra_golem", "zephyr_wolf"], ["kiwora", "pinguard", "swalvolt", "kiwipin", "kiwivolt", "volpin"]
 def monsters():
-    H, B = {"head": 1}, {"hips": 1}
-    def bunny(g, attach):
-        g.ball((0, 0.06, 0.29), (0.21, 0.25, 0.215), SHIRT, B, 18, 12); g.ball((0, -0.09, 0.27), (0.145, 0.13, 0.16), WHITE, B, 14, 9)
-        g.ball((0, -0.12, 0.62), (0.285, 0.26, 0.25), SHIRT, H, 20, 13)
-        g.ball((0, -0.34, 0.55), (0.12, 0.075, 0.075), WHITE, H, 12, 8); g.ball((0, -0.41, 0.585), (0.028, 0.02, 0.02), PINK, H, 8, 5)
-        for s in (1, -1):
-            E = {f"ear{'L' if s > 0 else 'R'}": 1}
-            g.tube([(s * 0.1, -0.06, 0.8), (s * 0.15, -0.05, 0.98), (s * 0.19, -0.02, 1.18), (s * 0.2, 0.03, 1.36), (s * 0.19, 0.08, 1.46)], [0.045, 0.1, 0.112, 0.07, 0.008], LEAF, E, 12, 0.35)
-            g.tube([(s * 0.105, -0.1, 0.86), (s * 0.15, -0.092, 0.99), (s * 0.188, -0.063, 1.18), (s * 0.195, -0.002, 1.34)], [0.02, 0.058, 0.066, 0.008], LEAF2, E, 9, 0.3)
-            for y, n, r in ((-0.1, "f", 0.052), (0.17, "b", 0.075)):
-                L = {n + ("l" if s > 0 else "r"): 1}; g.tube([(s * 0.1, y, 0.25), (s * 0.108, y, 0.13), (s * 0.11, y, 0.06)], [r + 0.015, r + 0.006, r], SHIRT, L, 10); g.ball((s * 0.112, y - 0.04, 0.045), (r * 1.08, r * 1.7, 0.045), WHITE, L, 10, 6)
-        for a in (-0.7, 0, 0.7): d = Vector((math.sin(a) * 0.09, -0.02, 0.1 * math.cos(a))); o = Vector((0, -0.17, 0.85)); g.tube([o, o + d * 0.7, o + d * 1.7], [0.014, 0.042, 0.004], LEAF if a else LEAF2, H, 7, 0.4)
-        face(g, (0, -0.35, 0.655), 0.125, 0, 0.055)
-        for x, y, z in ((0, 0.31, 0.3), (0.06, 0.29, 0.35), (-0.06, 0.29, 0.35), (0, 0.35, 0.36), (0, 0.29, 0.4)): g.ball((x, y, z), 0.075, LEAF2, {"tail": 1}, 9, 6)
-        k = Geo().torus((0, -0.06, 0.42), 0.15, 0.022, WOOD, None, "Z", 16, 6); k.ball((0, -0.215, 0.4), 0.035, GOLD, None, 9, 6); attach("tanda_pendamping", k, "hips")
-    HOP = {"hips": (0, 0.06, 0.28), "head": (0, -0.08, 0.44), "eyes": (0, -0.33, 0.655), "earL": (0.1, -0.06, 0.8), "earR": (-0.1, -0.06, 0.8), "fl": (0.1, -0.1, 0.22), "fr": (-0.1, -0.1, 0.22), "bl": (0.1, 0.17, 0.22), "br": (-0.1, 0.17, 0.22), "tail": (0, 0.29, 0.32), "tail2": (0, 0.36, 0.34)}
-    creature("monsters/leaf_bunny.glb", HOP, bunny, True)
-
-    def volt_bunny(g, attach):
-        """Varian Leaf Bunny: bentuk yang sama, dengan kerah percik dan jambul runcing."""
-        bunny(g, attach)
-        for i in range(9): a = 2 * math.pi * i / 9; d = Vector((math.sin(a), -math.cos(a), 0)); o = Vector((0, -0.05, 0.4)); g.tube([o + d * 0.12, o + d * 0.21 + Vector((0, 0, 0.015)), o + d * 0.31 + Vector((0, 0, -0.05))], [0.045, 0.05, 0.005], ACCENT if i % 2 else GOLD, B, 7, 0.5)
-        for x, h in ((0, 0.24), (0.075, 0.17), (-0.075, 0.17)): g.tube([(x, -0.18, 0.84), (x * 1.9, -0.15, 0.86 + h * 0.5), (x * 1.4, -0.19, 0.86 + h)], [0.05, 0.045, 0.005], ACCENT if x else GOLD, H, 8, 0.6)
-        for x, z in ((0, 0.52), (0.1, 0.44), (-0.1, 0.44)): g.tube([(x * 0.5, 0.31, 0.34), (x, 0.4, (z + 0.34) / 2 + 0.02), (x * 1.3, 0.46, z)], [0.04, 0.045, 0.005], ACCENT, {"tail2": 1}, 7, 0.5)
-    creature("monsters/leaf_bunny_volt.glb", HOP, volt_bunny, True)
-
-
-    def turtle(g, attach):
-        g.ball((0, 0.06, 0.24), (0.25, 0.31, 0.13), WHITE, B, 16, 9); g.ball((0, 0.12, 0.34), (0.33, 0.37, 0.27), ACCENT, B, 20, 13); g.torus((0, 0.12, 0.29), 0.335, 0.05, PANTS, B, "Z", 22, 7)
-        g.ball((0, 0.12, 0.585), (0.13, 0.13, 0.045), LEAF, B, 9, 6)
-        for i in range(6): a = 2 * math.pi * i / 6 + 0.52; g.ball((0.215 * math.cos(a), 0.12 + 0.24 * math.sin(a), 0.505), (0.088, 0.092, 0.05), LEAF, B, 8, 5, Matrix.Rotation(a, 3, "Z") @ Matrix.Rotation(rad(42), 3, "Y"))
-        g.tube([(0, -0.16, 0.34), (0, -0.32, 0.46)], [0.12, 0.11], SHIRT, B, 10); g.ball((0, -0.41, 0.6), (0.265, 0.245, 0.235), SHIRT, H, 20, 13); g.ball((0, -0.55, 0.52), (0.17, 0.12, 0.1), WHITE, H, 12, 8)
-        g.tube([(-0.06, -0.668, 0.525), (-0.03, -0.676, 0.508), (0, -0.678, 0.503), (0.03, -0.676, 0.508), (0.06, -0.668, 0.525)], [0.006, 0.009, 0.01, 0.009, 0.006], DARK, H, 5)
-        g.tube([(0, -0.42, 0.8), (0, -0.4, 0.92), (0, -0.3, 1.02), (0, -0.2, 1.0)], [0.075, 0.07, 0.045, 0.006], GLASS, H, 9, 0.5)
-        for s in (1, -1):
-            E = {f"ear{'L' if s > 0 else 'R'}": 1}; g.tube([(s * 0.23, -0.37, 0.66), (s * 0.33, -0.33, 0.75), (s * 0.4, -0.27, 0.83)], [0.06, 0.075, 0.008], GLASS, E, 9, 0.35)
-            for y, n in ((-0.12, "f"), (0.32, "b")): L = {n + ("l" if s > 0 else "r"): 1}; g.tube([(s * 0.19, y, 0.25), (s * 0.23, y, 0.14), (s * 0.235, y, 0.06)], [0.085, 0.085, 0.09], SHIRT, L, 10); g.ball((s * 0.235, y - 0.03, 0.045), (0.095, 0.115, 0.045), SHIRT, L, 10, 6)
-        face(g, (0, -0.615, 0.635), 0.125, 0, 0.056)
-        g.tube([(0, 0.44, 0.24), (0, 0.54, 0.25), (0, 0.63, 0.3)], [0.065, 0.05, 0.01], SHIRT, lambda p: {"tail": 1} if p.y < 0.55 else {"tail2": 1}, 9)
-        k = Geo().torus((0, -0.25, 0.43), 0.13, 0.024, WOOD, None, "Z", 16, 6); k.ball((0, -0.385, 0.4), 0.035, GOLD, None, 9, 6); attach("tanda_pendamping", k, "hips")
-    SLOW = {"hips": (0, 0.08, 0.26), "head": (0, -0.28, 0.44), "eyes": (0, -0.6, 0.635), "earL": (0.22, -0.37, 0.66), "earR": (-0.22, -0.37, 0.66), "fl": (0.2, -0.12, 0.24), "fr": (-0.2, -0.12, 0.24), "bl": (0.2, 0.32, 0.24), "br": (-0.2, 0.32, 0.24), "tail": (0, 0.42, 0.24), "tail2": (0, 0.55, 0.26)}
-    creature("monsters/aqua_turtle.glb", SLOW, turtle)
-
-    def moss(g, attach):
-        """Leaf Bunny + Aqua Turtle: tempurung berlumut dengan bunga, tunas di kepala, dan telinga daun."""
-        turtle(g, attach)
-        for i, (x, y, z, r) in enumerate(((0, 0.12, 0.61, 0.17), (0.16, 0.02, 0.55, 0.13), (-0.17, 0.05, 0.55, 0.14), (0.12, 0.27, 0.55, 0.13), (-0.11, 0.28, 0.55, 0.12), (0.26, 0.17, 0.43, 0.1), (-0.27, 0.19, 0.43, 0.1))): g.ball((x, y, z), (r, r, r * 0.62), LEAF2 if i % 2 else GOLD, B, 10, 7)
-        for x, y, z in ((0.05, 0.05, 0.72), (-0.14, 0.17, 0.66), (0.17, 0.2, 0.64)):
-            for i in range(5): a = i * 1.2566; g.ball((x + 0.045 * math.cos(a), y + 0.045 * math.sin(a), z), (0.034, 0.034, 0.018), PINK, B, 7, 5)
-            g.ball((x, y, z + 0.012), 0.022, WHITE, B, 7, 5)
-        for s in (1, -1):
-            E = {f"ear{'L' if s > 0 else 'R'}": 1}; g.tube([(s * 0.12, -0.37, 0.78), (s * 0.19, -0.33, 0.93), (s * 0.27, -0.27, 1.07), (s * 0.31, -0.22, 1.2)], [0.04, 0.095, 0.085, 0.006], LEAF2, E, 10, 0.35)
-    creature("monsters/moss_shell.glb", SLOW, moss)
-
-    def storm(g, attach):
-        """Aqua Turtle + Volt Chick: tempurung awan dengan kristal petir, jambul dan ekor runcing."""
-        turtle(g, attach)
-        for i in range(11): a = 2 * math.pi * i / 11; r = 0.085 + 0.022 * (i % 3); g.ball((0.345 * math.cos(a), 0.12 + 0.37 * math.sin(a), 0.31), (r, r, r * 0.85), WHITE, B, 9, 6)
-        for x, y, h, t, c in ((0, 0.12, 0.4, 0, GOLD), (0.15, 0.17, 0.28, 24, ACCENT), (-0.15, 0.17, 0.28, -24, ACCENT), (0.02, 0.3, 0.26, 5, GOLD)): d = Vector((math.sin(rad(t)), 0.12, math.cos(rad(t)))); o = Vector((x, y, 0.53)); g.tube([o, o + d * h * 0.65, o + d * h], [0.06, 0.075, 0.006], c, B, 6)
-        for x, h in ((0.1, 0.2), (-0.1, 0.2)): g.tube([(x * 0.7, -0.4, 0.8), (x * 1.5, -0.37, 0.8 + h * 0.55), (x * 1.3, -0.33, 0.8 + h)], [0.05, 0.05, 0.005], ACCENT, H, 8, 0.6)
-        for x in (0.07, 0, -0.07): g.tube([(x * 0.4, 0.55, 0.28), (x, 0.66, 0.37), (x * 1.8, 0.74, 0.5)], [0.035, 0.045, 0.005], GOLD if not x else ACCENT, {"tail2": 1}, 7, 0.5)
-    creature("monsters/storm_shell.glb", SLOW, storm)
-
-    def chick(g, attach):
-        g.ball((0, 0.03, 0.34), (0.235, 0.24, 0.225), SHIRT, B, 18, 12); g.ball((0, -0.07, 0.32), (0.175, 0.165, 0.175), WHITE, B, 14, 9); g.ball((0, -0.05, 0.7), (0.265, 0.25, 0.24), SHIRT, H, 20, 13)
-        g.tube([(0, -0.27, 0.665), (0, -0.35, 0.65), (0, -0.41, 0.63)], [0.062, 0.042, 0.006], GOLD, H, 9, 0.75)
-        for x, h, y in ((0, 0.25, -0.05), (0.07, 0.17, 0.0), (-0.07, 0.17, 0.0)): g.tube([(x, y, 0.9), (x * 1.8, y + 0.04, 0.92 + h * 0.5), (x * 1.6, y - 0.02, 0.92 + h)], [0.05, 0.045, 0.005], ACCENT, H, 8, 0.6)
-        for s in (1, -1):
-            E = {f"ear{'L' if s > 0 else 'R'}": 1}; g.tube([(s * 0.22, 0.02, 0.74), (s * 0.34, 0.07, 0.8), (s * 0.42, 0.13, 0.76)], [0.05, 0.055, 0.006], ACCENT, E, 8, 0.45)
-            W = {"f" + ("l" if s > 0 else "r"): 1}; g.ball((s * 0.235, 0.05, 0.35), (0.06, 0.15, 0.13), SHIRT, W, 12, 8); 
-            for i, (y, z) in enumerate(((0.13, 0.33), (0.1, 0.27), (0.04, 0.23))): g.tube([(s * 0.25, y - 0.04, z + 0.03), (s * 0.275, y + 0.05, z - 0.01), (s * 0.27, y + 0.13, z - 0.05)], [0.035, 0.036, 0.005], ACCENT, W, 7, 0.5)
-            L = {"b" + ("l" if s > 0 else "r"): 1}; g.tube([(s * 0.095, 0.02, 0.19), (s * 0.1, 0.0, 0.04)], [0.032, 0.026], GOLD, L, 8)
-            for t in (-0.5, 0, 0.5): g.tube([(s * 0.1, 0.02, 0.03), (s * 0.1 + 0.11 * math.sin(t), -0.11 * math.cos(t), 0.022)], [0.026, 0.018], GOLD, L, 6)
-        face(g, (0, -0.265, 0.745), 0.122, 0, 0.056)
-        for x in (-0.09, 0, 0.09): g.tube([(x * 0.4, 0.23, 0.38), (x * 0.9, 0.34, 0.48), (x * 1.6, 0.42, 0.6 - abs(x))], [0.05, 0.055, 0.006], ACCENT if x else GOLD, lambda p: {"tail": 1} if p.y < 0.35 else {"tail2": 1}, 8, 0.5)
-        k = Geo().torus((0, -0.02, 0.515), 0.16, 0.022, WOOD, None, "Z", 16, 6); k.ball((0, -0.185, 0.495), 0.035, GOLD, None, 9, 6); attach("tanda_pendamping", k, "hips")
-    creature("monsters/volt_chick.glb", {"hips": (0, 0.03, 0.3), "head": (0, -0.02, 0.52), "eyes": (0, -0.25, 0.745), "earL": (0.21, 0.02, 0.74), "earR": (-0.21, 0.02, 0.74), "fl": (0.21, 0.02, 0.43), "fr": (-0.21, 0.02, 0.43), "bl": (0.095, 0.02, 0.2), "br": (-0.095, 0.02, 0.2), "tail": (0, 0.22, 0.38), "tail2": (0, 0.34, 0.48)}, chick, True)
-
+    """Enam Hewan Hutan (unggas); bentuknya di main_pets.py. Nama setelah `monsters` membatasi, misalnya `monsters volpin`."""
+    from main_pets import main_pets
+    main_pets(globals(), [a for a in sys.argv[1:] if a != "monsters"] or BIRDS)
 
 def mains():
     """Enam Hewan Utama; bentuknya ada di main_pets.py. Nama setelah `mains` membatasi, misalnya `mains volt`."""
     from main_pets import main_pets
-    main_pets(globals(), [a for a in sys.argv[1:] if a != "mains"])
+    main_pets(globals(), [a for a in sys.argv[1:] if a != "mains"] or MAINS)
 
 def forest():
     """Hutan Hijau: gapura, perahu, pohon raksasa, batang tumbang, kristal, teratai. Muka menghadap -Y."""

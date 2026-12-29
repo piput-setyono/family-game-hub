@@ -65,8 +65,8 @@ if (eye < .5) { float e = uFx * clamp(element(vPet), 0., 1.5), s = uSign * signs
 #endif
 `;
 /** pet = null untuk monster hutan: tekstur dan kilau yang sama tanpa corak. */
-export function petMaterial(colors, { element = "nature", tall = 1.4, ultimate = false, trait = null, traitColor = null, tint = false } = {}) {
-  const m = paletteMaterial(colors), c = COAT[element], u = (m.pet = { uTime: { value: 0 }, uGrain: { value: c.grain }, uTall: { value: tall }, uTip: { value: new Color((tint && traitColor) || c.tip) }, uTipOn: { value: tint && traitColor ? 0.62 : 0.72 }, uFx: { value: 0 }, uSign: { value: 0 }, uElement: { value: ELEMENT_FX[element].id }, uTrait: { value: TRAIT_FX[trait] ?? 0 }, uFxColor: { value: new Color(ELEMENT_FX[element].color) }, uSignColor: { value: new Color(traitColor ?? "#ffffff") } });
+export function petMaterial(colors, { element = "nature", tall = 1.4, ultimate = false, trait = null, traitColor = null, tint = false, grain = null } = {}) {
+  const m = paletteMaterial(colors), c = COAT[element], u = (m.pet = { uTime: { value: 0 }, uGrain: { value: grain ?? c.grain }, uTall: { value: tall }, uTip: { value: new Color((tint && traitColor) || c.tip) }, uTipOn: { value: tint && traitColor ? 0.62 : 0.72 }, uFx: { value: 0 }, uSign: { value: 0 }, uElement: { value: ELEMENT_FX[element].id }, uTrait: { value: TRAIT_FX[trait] ?? 0 }, uFxColor: { value: new Color(ELEMENT_FX[element].color) }, uSignColor: { value: new Color(traitColor ?? "#ffffff") } });
   m.defines = { ...m.defines, ...(ultimate ? { PET_FX: 1 } : {}) }; m.customProgramCacheKey = () => `pet${ultimate ? 1 : 0}`;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
@@ -76,6 +76,8 @@ export function petMaterial(colors, { element = "nature", tall = 1.4, ultimate =
   return m;
 }
 
+/** Perisai kristal air: palet yang sama, tetapi tembus pandang dan mengilap. */
+export function glassMaterial(colors) { const m = paletteMaterial(colors, { glossy: true }); m.transparent = true; m.opacity = 0.62; m.depthWrite = false; m.shininess = 90; m.emissive = new Color(colors.glass ?? "#8fe4ff").multiplyScalar(0.22); return m; }
 /** Butiran elemen di sekitar hewan dewasa: bara, tetes air, daun, percik listrik, kerikil, dan pusaran angin. Satu draw call. */
 export function petAura(element, tall) {
   const n = 18, g = new BufferGeometry(), seed = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) seed[i] = Math.random(); g.setAttribute("position", new BufferAttribute(seed, 3)); const { id, color } = ELEMENT_FX[element];

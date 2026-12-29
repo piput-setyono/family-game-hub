@@ -1,4 +1,4 @@
-"""Enam Hewan Utama Monster Pals (Fenara, Lutrin, Tunara, Voltki, Batura, Ermira), masing-masing tiga bentuk. Tiap spesies punya siluet, proporsi, dan gerak sendiri.
+"""Enam Hewan Utama Monster Pals (Fenara, Lutrin, Tunara, Voltki, Batura, Ermira), masing-masing tiga bentuk, dan enam unggas Hewan Hutan. Tiap spesies punya siluet, proporsi, dan gerak sendiri.
 Dipanggil dari build_models.py: main_pets(globals()). Koordinat: x kanan hewan, -y ke depan, z ke atas."""
 import math, random
 from mathutils import Matrix, Vector
@@ -104,7 +104,7 @@ def main_pets(M, only=None):
         m = Geo().torus((0, 0, 0), R, 0.02, PANTS, None, "Z", 20, 6); m.ball((0, -R - 0.012, -0.045), (0.038, 0.026, 0.045), GOLD, None, 9, 6); Q = Matrix.Rotation(math.radians(tilt), 3, "X"); m.v = [(Q @ Vector(v) + Vector(neck)) * K for v in m.v]; attach("gender_jantan", m, "hips")
     def make(path, K, J, build, **style):
         if only and not any(o in path for o in only): return
-        creature(f"monsters/{path}.glb", {k: tuple(x * K for x in v) for k, v in J.items()}, build, fuse={"1": 4200, "2": 5000, "3": 5600}[path[-1]], **style)
+        creature(f"monsters/{path}.glb", {k: tuple(x * K for x in v) for k, v in J.items()}, build, fuse={"1": 4200, "2": 5000, "3": 5600}.get(path[-1], 3400 if "pin" in path else 2600), **style)
     def joints(hips, head, eye, ears, front, hind, t1, t2, wings=None):
         J = {"hips": hips, "head": head, "eyes": eye, "tail": t1, "tail2": t2}
         for s, q in ((1, "L"), (-1, "R")):
@@ -498,3 +498,100 @@ def main_pets(M, only=None):
             finish(g, attach, K, ((0.17, y - 0.12, z + 0.17), (0.5, -0.8, 0.5)), (0, y * 0.74, z - 0.2), 0.2, 30)
         y, z, L0 = (-0.56, 1.32, 0.8) if top else (-0.44, 1.14, 0.66); make(f"zephyr_wolf_{3 if top else 2}", K, joints((0, 0.14, L0), (0, y * 0.76, z - 0.14), (0, y - 0.21, z + 0.007), (0.15, y + 0.1, z + 0.14), (0.14, -0.13, L0 - 0.06), (0.145, 0.44, L0 - 0.06), (0, 0.52, L0 + 0.04), (0, 0.82, L0 - 0.02), (0.15, 0.03, L0 + 0.22)), build)
     canid(1.0, False); canid(1.02, True)
+
+    # ================================================================ HEWAN HUTAN: enam unggas. Dasar: Kiwora, Pinguard, Swalvolt; persilangan: Kiwipin, Kiwivolt, Volpin
+    ruff = lambda g, c, r, rows, L, w0, color, w, down=0.75: [(lambda pq: flame(g, pq[0] - pq[1] * w0 * 0.55, pq[1] + V(0, 0.15, -down), L * (0.85 + 0.3 * ((i * 7 + j) % 3) / 2), w0, color, w, (0, 0, -0.1), 0.5, 5, 4))(surf(c, r, a0 + (a1 - a0) * (i + 0.5 * (j % 2)) / n, el)) for j, (el, n, a0, a1) in enumerate(rows) for i in range(n)]
+    def claw(g, s, x, y, z, r, color, toe=0.11, back=True):
+        """Kaki burung: tulang ramping dengan jari di depan dan satu di belakang."""
+        L = legb(s, "b"); g.tube([(s * x * 0.92, y + 0.03, z), (s * x, y + 0.02, z * 0.5), (s * x, y, 0.035)], [r * 1.25, r, r * 1.05], color, L, 8)
+        for t in (-0.55, 0, 0.55): e = V(s * x + toe * math.sin(t), y - toe * math.cos(t) * 1.15, 0.016); g.tube([(s * x, y, 0.034), V(s * x, y, 0.036).lerp(e, 0.55) + V(0, 0, 0.012), e], [r * 0.95, r * 0.78, r * 0.3], color, L, 7)
+        if back: g.tube([(s * x, y, 0.032), (s * x, y + toe * 0.65, 0.016)], [r * 0.8, r * 0.3], color, L, 6)
+    def webfoot(g, s, x, y):
+        L = legb(s, "b"); g.ball((s * x, y - 0.07, 0.035), (0.092, 0.125, 0.036), GOLD, L, 12, 6); g.tube([(s * x * 0.95, y, 0.14), (s * x, y - 0.01, 0.035)], [0.062, 0.05], GOLD, L, 9)
+        for t in (-0.45, 0, 0.45): g.ball((s * x + 0.13 * math.sin(t), y - 0.07 - 0.115 * math.cos(t), 0.03), (0.034, 0.048, 0.027), GOLD, L, 7, 5)
+    def longbeak(g, y, z, k=1.0):
+        """Paruh kiwi: panjang, ramping, dan melengkung ke bawah."""
+        P = [V(0, y + 0.07, z), V(0, y - 0.1 * k, z - 0.015 * k), V(0, y - 0.26 * k, z - 0.075 * k), V(0, y - 0.42 * k, z - 0.19 * k)]; g.tube(smooth(P, 9), [0.07, 0.056, 0.044, 0.037, 0.032, 0.028, 0.024, 0.019, 0.008], WOOD, H, 10); g.tube([p + V(0, 0.004, -0.0) + V(s * 0, 0, 0) for p, s in zip(smooth([P[0] + V(0, 0, -0.03), P[1] + V(0, 0, -0.036), P[2] + V(0, 0, -0.026)], 6), range(6))], [0.05, 0.042, 0.034, 0.027, 0.02, 0.012], HAIR, H, 8)
+        for s in (1, -1): g.ball((s * 0.03, y - 0.075 * k, z + 0.022), (0.007, 0.014, 0.007), DARK, H, 5, 4)
+    def spark(g, P, r, w, color=GOLD): n = len(P); g.tube(P, [r * 0.25 if i in (0, n - 1) else r for i in range(n)], color, w, 5)
+    def birdtag(g, attach, K, neck, R, tilt, glass=()):
+        """Ukuran akhir, bagian kaca (perisai air tembus pandang), dan kalung tanda pendamping."""
+        g.v = [Vector(v) * K for v in g.v]; g.paint = [(tuple(x * K for x in c), tuple(x * K for x in q), col) for c, q, col in g.paint]
+        for name, m, bone in glass: m.v = [Vector(v) * K for v in m.v]; attach(name, m, bone)
+        m = Geo().torus((0, 0, 0), R, 0.02, PANTS, None, "Z", 20, 6); m.ball((0, -R - 0.012, -0.04), (0.036, 0.026, 0.042), GOLD, None, 9, 6); Q = Matrix.Rotation(math.radians(tilt), 3, "X"); m.v = [(Q @ Vector(v) + Vector(neck)) * K for v in m.v]; attach("tanda_pendamping", m, "hips")
+
+    def kiwi(volt):
+        def build(g, attach):
+            """Kiwora: bola bulu tanpa sayap, berpunggung daun dan kuncup. Kiwivolt: badan yang sama, bulunya mencuat karena listrik."""
+            bc, br, c, r = (0, 0.1, 0.43), (0.31, 0.36, 0.29), (0, -0.17, 0.83), (0.255, 0.245, 0.235); ball(g, bc, br, SHIRT, B, 20, 14); ball(g, (0, -0.05, 0.6), (0.235, 0.225, 0.2), SHIRT, B, 16, 11); ball(g, c, r, SHIRT, H, 24, 16); ball(g, (0, -0.1, 0.36), (0.23, 0.2, 0.2), SKIN if volt else SHIRT, B, 14, 10); longbeak(g, c[1] - 0.24, c[2] - 0.02); eyes(g, c, r, 43, 4, 0.07)
+            if volt: g.paint += [((0, -0.36, 0.77), (0.24, 0.21, 0.19), SKIN), ((0, -0.24, 0.52), (0.19, 0.18, 0.2), SKIN)]
+            k = 1.45 if volt else 1.0; ruff(g, bc, br, ((-38, 12, 0, 360), (-12, 14, 0, 360), (12, 12, 20, 340)), 0.115 * k, 0.062, SHIRT, B, 0.9 if not volt else 0.1); ruff(g, c, r, ((-30, 9, 65, 295), (0, 7, 85, 275), (30, 6, 100, 260)), 0.09 * k, 0.05, SHIRT, H, 0.8 if not volt else -0.1); [flame(g, (x, -0.14, 1.03), (x * 3, 0.7, 0.9), 0.13 * k, 0.045, SHIRT, H, (0, 0.3, 0.1)) for x in (-0.06, 0, 0.06)]
+            if volt: fluff(g, (0, -0.1, 0.5), (0.22, 0.2, 0.22), 60, 0, 0.17, 0.062, SKIN, B, 0.8, 7); fluff(g, (0, -0.08, 0.4), (0.24, 0.22, 0.22), 50, -8, 0.16, 0.062, SKIN, B, 0.8, 5)
+            for j, (el, n, a0, a1) in enumerate(((8, 7, 100, 260), (30, 6, 108, 252), (52, 5, 115, 245), (74, 3, 130, 230))):  # mantel daun
+                for i in range(n): p, q = surf(bc, br, a0 + (a1 - a0) * i / (n - 1), el); leaf(g, p + q * 0.008, p + q * 0.06 + V(q.x * 0.05, 0.09, -0.1 + 0.03 * j), 0.062, (LEAF, LEAF2)[(i + j) % 2], B, q * 0.035, q)
+            buds = ((-0.1, 0.24, 0.68, 0.17, 0.052, PINK), (0.07, 0.3, 0.64, 0.22, 0.06, WHITE), (0.02, 0.14, 0.7, 0.13, 0.042, PINK)) if not volt else ((-0.08, 0.2, 0.69, 0.14, 0.05, WHITE), (0.09, 0.26, 0.66, 0.17, 0.075, PINK))
+            for i, (x, y, z, h, b, q) in enumerate(buds):
+                o, e = V(x, y, z - 0.02), V(x * 1.5, y + 0.07, z + h); g.tube([o, o.lerp(e, 0.5) + V(0, 0.02, 0), e], [0.016, 0.014, 0.012], LEAF, B, 7); leaf(g, o.lerp(e, 0.4), o.lerp(e, 0.4) + V(0.1 * (-1) ** i, 0.02, 0.05), 0.032, LEAF2, B)
+                if volt and i: blossom(g, e, (0.3, -0.75, 0.55), 0.085, B, q)
+                else: g.ball(e + V(0, 0, b * 0.8), (b * 0.8, b * 0.8, b * 1.15), q, B, 9, 7); [leaf(g, e, e + V(b * 0.95 * math.cos(a), b * 0.95 * math.sin(a), b * 1.3), b * 0.5, LEAF2 if a > 5 else q, B, (b * 0.3 * math.cos(a), b * 0.3 * math.sin(a), 0), (math.cos(a), math.sin(a), 0.2)) for a in (0.4, 1.66, 2.9, 4.17, 5.4)]
+            for s in (1, -1):
+                ball(g, (s * 0.14, 0.08, 0.24), (0.115, 0.14, 0.12), SHIRT, legb(s, "b"), 11, 8); claw(g, s, 0.14, 0.03, 0.2, 0.027, WOOD, 0.115)
+                if volt:
+                    for a, L, q, w0 in ((0, 0.34, GOLD, 0.06), (0.3, 0.25, GLASS, 0.05), (-0.32, 0.24, ACCENT, 0.05)): flame(g, (s * 0.15, -0.12, 0.99), (s * (0.62 + a), 0.35, 1), L, w0, q, ear(s), (s * -0.1, 0.25, 0.1), 0.5)
+                    o = V(s * 0.27, 0.0, 0.52)
+                    for i, (a, L) in enumerate(((8, 0.36), (-16, 0.35), (-40, 0.3), (-64, 0.23))): d = V(s * 0.45 * math.cos(math.radians(a)), 0.85 * math.cos(math.radians(a)), math.sin(math.radians(a))); blade(g, [o, o + d * L * 0.5 + V(s * 0.03, 0, 0), o + d * L], 0.06, 0.02, (s, -0.4, 0.2), ACCENT if i % 2 else SHIRT, wingb(s), 7, 5, (0.6, 1.0, 0.95, 0.6, 0.05), 0.3); blade(g, [o + d * L * 0.55 + V(s * 0.022, 0, 0), o + d * L * 0.85 + V(s * 0.012, 0, 0), o + d * L * 1.2], 0.055, 0.024, (s, -0.4, 0.2), GOLD, wingb(s), 7, 5, (0.4, 1.0, 0.8, 0.5, 0.04), 0.4)
+                    spark(g, [(s * 0.17, -0.27, 0.42), (s * 0.2, -0.27, 0.35), (s * 0.15, -0.3, 0.33), (s * 0.19, -0.27, 0.25)], 0.01, B, WHITE)
+            if volt: T = tail(0.62); zbolt(g, (0, 0.42, 0.46), (0, 0.86, 1.0), 0.13, {"tail2": 1}, GOLD, WHITE, 1); [flame(g, (x, 0.4, 0.44), (x * 6, 1, 0.35 + abs(x) * 3), 0.27, 0.06, q, {"tail": 1}, (0, 0, 0.3)) for x, q in ((0, GOLD), (0.06, SHIRT), (-0.06, SHIRT), (0.03, ACCENT))]
+            else: [flame(g, (x, 0.42, 0.42), (x * 5, 1, -0.5), 0.13, 0.05, SHIRT, {"tail": 1}) for x in (-0.05, 0, 0.05)]
+            birdtag(g, attach, 1.08, (0, -0.115, 0.67), 0.25, 22)
+        return build
+    KJ = joints((0, 0.08, 0.36), (0, -0.12, 0.64), (0, -0.41, 0.84), (0.15, -0.12, 0.98), (0.26, 0.0, 0.5), (0.14, 0.06, 0.27), (0, 0.4, 0.42), (0, 0.44, 0.48)); make("kiwora", 1.08, KJ, kiwi(False), swing=1.15, look=12, beak=True)
+    make("kiwivolt", 1.08, {**KJ, "wingL": (0.27, 0.0, 0.52), "wingR": (-0.27, 0.0, 0.52)}, kiwi(True), hop=True, look=14, beak=True, flap=0.9)
+
+    def shieldgeo(s, sharp):
+        """Perisai kristal air: lempeng bersegi yang menonjol di tengah, ditempel di luar sirip."""
+        m = Geo(); O = [(0.27, 0.66), (0.42, 0.78), (0.6, 0.64), (0.63, 0.4), (0.5, 0.12), (0.36, 0.3)] if not sharp else [(0.27, 0.7), (0.45, 0.68), (0.64, 0.42), (0.74, 0.06), (0.5, 0.2), (0.36, 0.38)]; cx, cz = (0.45, 0.47) if not sharp else (0.5, 0.42); k0 = len(m.f)
+        at = lambda x, z, d: V(s * x, 0.02 - 0.07 * math.cos((x - 0.27) * 3.2) + d, z); mid = [at(cx + (x - cx) * 0.62, cz + (z - cz) * 0.62, -0.055) for x, z in O]; rim, back = [at(x, z, 0.0) for x, z in O], [at(x, z, 0.03) for x, z in O]; f, b = at(cx, cz, -0.062), at(cx, cz, 0.05); n = len(O)
+        m.add([f, b] + mid + rim + back, [q for i in range(n) for j in [(i + 1) % n] for q in ((0, 2 + i, 2 + j), (2 + i, 2 + n + i, 2 + n + j, 2 + j), (2 + n + i, 2 + 2 * n + i, 2 + 2 * n + j, 2 + n + j), (1, 2 + 2 * n + j, 2 + 2 * n + i))], GLASS, None); m.flat.update(range(k0, len(m.f)))
+        for x, z, q in ((0.68, 0.7, 0.022), (0.71, 0.56, 0.015), (0.3, 0.84, 0.016), (0.62, 0.16, 0.018)) if not sharp else ((0.66, 0.62, 0.017),): m.ball((s * x, -0.02, z), (q, q, q * 1.4), GLASS, None, 7, 6)
+        return m
+    def penguin(kind):
+        def build(g, attach):
+            """Pinguard: badan buah pir berperisai air. Kiwipin: hijau, berparuh panjang, berbunga. Volpin: bermahkota dan berekor petir."""
+            c, r = (0, -0.03, 0.98), (0.285, 0.265, 0.255); ball(g, (0, 0.03, 0.35), (0.325, 0.29, 0.31), SHIRT, B, 22, 15); tube(g, [(0, 0.03, 0.4), (0, 0.01, 0.62), (0, -0.01, 0.84)], [0.3, 0.255, 0.225], SHIRT, B, 18, 6); ball(g, (0, -0.095, 0.37), (0.262, 0.215, 0.275), WHITE, B, 18, 13); ball(g, (0, -0.115, 0.6), (0.2, 0.165, 0.2), WHITE, B, 14, 10); ball(g, c, r, SHIRT, H, 24, 16); ball(g, (0, -0.1, 0.88), (0.235, 0.205, 0.14), WHITE, H, 18, 11)
+            g.paint += [((0, -0.26, 0.64), (0.19, 0.17, 0.2), WHITE)] + [((s * 0.128, -0.24, 0.985), (0.125, 0.2, 0.135), WHITE) for s in (1, -1)]; eyes(g, c, r, 33, 1, 0.068 if kind != "volt" else 0.066, 26 if kind == "volt" else 0, SHIRT, 1.15)
+            if kind == "kiwi": longbeak(g, -0.27, 0.92, 0.95)
+            else: g.tube([(0, -0.25, 0.915), (0, -0.33, 0.915), (0, -0.405, 0.885)], [0.066, 0.05, 0.008], GOLD, H, 10, 0.75); g.tube([(0, -0.25, 0.885), (0, -0.32, 0.878), (0, -0.365, 0.873)], [0.052, 0.036, 0.008], WOOD, H, 9, 0.7)
+            for s in (1, -1):
+                patch(g, c, r, s * 57, -19, (0.045, 0.028), 0.01, PINK, H, 0.004); webfoot(g, s, 0.14, -0.05); W = legb(s, "f"); blade(g, [(s * 0.21, 0.03, 0.72), (s * 0.36, 0.03, 0.56), (s * 0.46, 0.01, 0.33 if kind != "volt" else 0.26)], 0.105, 0.042, (s * 0.75, -0.55, 0.45), SHIRT, W, 10, 8, (0.8, 1.0, 0.9, 0.6, 0.12) if kind != "volt" else (0.8, 1.0, 0.75, 0.4, 0.03)); blade(g, [(s * 0.25, -0.0, 0.64), (s * 0.35, -0.0, 0.52), (s * 0.42, -0.015, 0.36)], 0.066, 0.024, (s * 0.75, -0.55, 0.45), WHITE if kind == "kiwi" else ACCENT, W, 8, 6, (0.4, 1.0, 0.9, 0.5, 0.06))
+                if kind == "volt": [spark(g, [(s * (0.34 + dx), -0.115, z), (s * (0.43 + dx), -0.13, z - 0.03), (s * (0.38 + dx), -0.13, z - 0.1), (s * (0.5 + dx), -0.12, z - 0.13), (s * (0.46 + dx), -0.12, z - 0.21), (s * (0.57 + dx), -0.1, z - 0.27)], 0.012, W) for dx, z in ((0.0, 0.68), (0.08, 0.52))]
+            T = tail(0.4)
+            if kind == "water": [flame(g, (x, -0.02, 1.19), (x * 5, 0.55, 1), L, 0.045, SHIRT, H, (x * 3, 0.5, -0.1)) for x, L in ((0, 0.18), (0.035, 0.13), (-0.035, 0.12))]; flame(g, (0, 0.24, 0.2), (0, 1, -0.05), 0.24, 0.09, SHIRT, T, (0, 0, 0.35), 0.45)
+            elif kind == "kiwi":
+                ruff(g, c, r, ((-20, 8, 80, 280), (15, 8, 80, 280), (48, 6, 60, 300)), 0.11, 0.052, SHIRT, H, 0.5); ruff(g, (0, 0.03, 0.42), (0.31, 0.28, 0.31), ((-20, 9, 80, 280), (15, 9, 80, 280)), 0.12, 0.06, SHIRT, B, 0.9); fluff(g, (0, -0.1, 0.62), (0.18, 0.16, 0.17), 55, 0, 0.12, 0.05, WHITE, B, 0.9, 5); [flame(g, (x, -0.05, 1.2), (x * 3, 0.6, 0.9), 0.13, 0.045, SHIRT, H, (0, 0.3, 0.1)) for x in (-0.05, 0, 0.05)]; flame(g, (0, 0.24, 0.2), (0, 1, 0.0), 0.24, 0.09, SHIRT, T, (0, 0, 0.35), 0.45)
+                for a, L, q in ((0.2, 0.26, LEAF2), (0.95, 0.27, LEAF), (1.75, 0.24, LEAF2), (2.4, 0.17, LEAF)): o = V(0.17, -0.09, 1.17); leaf(g, o, o + V(math.sin(a) * L, 0.02, math.cos(a) * L), 0.068, q, ear(1), (0, 0.03, 0.02))
+                blossom(g, (0.18, -0.15, 1.17), (0.45, -1, 0.45), 0.105, ear(1), PINK); blossom(g, (-0.17, -0.12, 1.19), (-0.45, -0.9, 0.6), 0.08, ear(-1), PINK); leaf(g, (-0.17, -0.08, 1.18), (-0.3, -0.05, 1.29), 0.045, LEAF2, ear(-1))
+            else:  # mahkota petir dan ekor bercabang
+                for x, L, q, w0, y in ((0, 0.42, GOLD, 0.075, -0.13), (0.1, 0.34, GOLD, 0.06, -0.07), (-0.1, 0.34, GOLD, 0.06, -0.07), (0.055, 0.3, SHIRT, 0.075, -0.02), (-0.055, 0.3, SHIRT, 0.075, -0.02), (0.19, 0.27, SHIRT, 0.065, -0.03), (-0.19, 0.27, SHIRT, 0.065, -0.03), (0.17, 0.3, GOLD, 0.05, -0.05), (-0.17, 0.3, GOLD, 0.05, -0.05)): flame(g, (x, y, 1.19 - abs(x) * 0.5), (x * 4.4, 0.42, 1), L, w0, q, H, (0, 0.25, 0.1), 0.5)
+                flame(g, (0, -0.2, 1.17), (0, -0.85, -0.55), 0.16, 0.055, GOLD, H, (0, 0, -0.2), 0.4)
+                for s in (1, -1): flame(g, (s * 0.05, -0.27, 1.05), (s * 0.9, 0.2, 0.62), 0.27, 0.036, GLASS, H, (0, 0.1, 0.2), 0.5); flame(g, (s * 0.24, 0.02, 0.96), (s, 0.6, -0.25), 0.18, 0.07, SHIRT, H)
+                fluff(g, (0, -0.1, 0.66), (0.19, 0.165, 0.16), 65, 0, 0.17, 0.062, WHITE, B, 0.9, 7); fluff(g, (0, -0.1, 0.6), (0.19, 0.17, 0.17), 40, 0, 0.17, 0.06, WHITE, B, 0.9, 4); flame(g, (0, 0.24, 0.24), (0, 1, 0.0), 0.26, 0.1, SHIRT, T, (0, 0, 0.35), 0.45); zbolt(g, (0.03, 0.34, 0.32), (0.34, 0.66, 0.98), 0.12, {"tail2": 1}, GOLD, WHITE, 1); zbolt(g, (-0.03, 0.34, 0.28), (-0.24, 0.66, 0.6), 0.09, {"tail2": 1}, GOLD, WHITE, -1)
+            birdtag(g, attach, 1.04, (0, -0.02, 0.765), 0.25, 4, [(f"kaca_{'lr'[s < 0]}", shieldgeo(s, kind == "volt"), "f" + "lr"[s < 0]) for s in (1, -1)])
+        return build
+    PJ = joints((0, 0.03, 0.3), (0, -0.01, 0.78), (0, -0.27, 0.985), (0.17, -0.09, 1.16), (0.22, 0.03, 0.7), (0.14, 0.0, 0.17), (0, 0.24, 0.22), (0, 0.36, 0.3))
+    for name, kind in (("pinguard", "water"), ("kiwipin", "kiwi"), ("volpin", "volt")): make(name, 1.04, PJ, penguin(kind), swing=0.75, look=12, waddle=True, beak=kind == "kiwi")
+
+    def swallow(g, attach):
+        """Swalvolt: layang-layang yang selalu terbang; sayap lebar bertepi neon dan ekor bercabang dua dari petir."""
+        c, r = (0, -0.22, 1.13), (0.232, 0.222, 0.21); tube(g, [(0, 0.42, 0.7), (0, 0.24, 0.8), (0, 0.02, 0.9), (0, -0.14, 1.02)], [0.07, 0.165, 0.205, 0.17], SHIRT, B, 18, 9); tube(g, [(0, 0.3, 0.7), (0, 0.12, 0.77), (0, -0.06, 0.88), (0, -0.19, 1.0)], [0.075, 0.15, 0.17, 0.13], ACCENT, B, 16, 8); ball(g, (0, -0.13, 0.9), (0.12, 0.1, 0.13), SKIN, B, 12, 8); fluff(g, (0, -0.11, 0.95), (0.14, 0.12, 0.13), 58, 0, 0.15, 0.052, SKIN, B, 0.9, 6)
+        ball(g, c, r, SHIRT, H, 24, 16); ball(g, (0, -0.29, 1.04), (0.185, 0.165, 0.115), ACCENT, H, 16, 10); g.paint += [((s * 0.115, -0.38, 1.12), (0.11, 0.17, 0.115), ACCENT) for s in (1, -1)]; eyes(g, c, r, 36, 1, 0.069)
+        g.tube([(0, -0.4, 1.085), (0, -0.48, 1.08), (0, -0.55, 1.05)], [0.058, 0.042, 0.007], WOOD, H, 10, 0.75); g.tube([(0, -0.4, 1.04), (0, -0.46, 1.015), (0, -0.505, 1.0)], [0.045, 0.034, 0.008], WOOD, H, 9, 0.7); g.ball((0, -0.445, 1.05), (0.034, 0.05, 0.018), PINK, H, 8, 5)
+        for x, L, q, w0 in ((0, 0.42, GOLD, 0.066), (0.04, 0.3, GOLD, 0.05), (-0.04, 0.3, GOLD, 0.05), (0.09, 0.24, SHIRT, 0.055), (-0.09, 0.24, SHIRT, 0.055)): flame(g, (x, -0.25, 1.3 - abs(x) * 0.4), (x * 5, 0.6, 1), L, w0, q, H, (0, 0.3, 0.05), 0.5)
+        flame(g, (0, -0.33, 1.3), (0, -0.8, -0.7), 0.15, 0.048, GOLD, H, (0, 0, -0.1), 0.4)
+        for s in (1, -1):
+            for z, L in ((1.26, 0.27), (1.2, 0.21)): flame(g, (s * 0.15, -0.25, z), (s, 0.5, 0.55), L, 0.042, GLASS, ear(s), (0, 0.1, 0.25), 0.5)
+            wing(g, s, (s * 0.15, 0.0, 0.98), 0.98, 0.5, (SHIRT, GLASS, SHIRT, GOLD), ((7, 0.98), (7, 1.12), (7, 0.93), (6, 0.46)), SHIRT, 0.095, 0.16)
+            L = legb(s, "b"); g.tube([(s * 0.08, 0.1, 0.68), (s * 0.095, 0.06, 0.58), (s * 0.1, 0.02, 0.54)], [0.036, 0.024, 0.024], HAIR, L, 8); [g.tube([(s * 0.1, 0.02, 0.54), (s * 0.1 + 0.055 * t, -0.05, 0.53), (s * 0.1 + 0.07 * t, -0.075, 0.485)], [0.022, 0.018, 0.006], HAIR, L, 6) for t in (-0.8, 0, 0.8)]
+            T = {"tail": 1} if s > 0 else {"tail2": 1}; blade(g, [(s * 0.03, 0.36, 0.74), (s * 0.1, 0.56, 0.66), (s * 0.22, 0.86, 0.5)], 0.062, 0.022, (0, -0.5, 1), SHIRT, T, 7, 6, (0.6, 1.0, 0.8, 0.45, 0.03), 0.4); zbolt(g, (s * 0.04, 0.4, 0.755), (s * 0.27, 1.0, 0.44), 0.1, T, GOLD, GLASS, s)
+        birdtag(g, attach, 1.05, (0, -0.13, 1.0), 0.187, 40)
+    make("swalvolt", 1.05, joints((0, 0.05, 0.86), (0, -0.14, 1.0), (0, -0.42, 1.13), (0.15, -0.22, 1.24), (0.15, -0.02, 0.8), (0.08, 0.1, 0.7), (0, 0.38, 0.74), (0, 0.4, 0.74), (0.15, 0.0, 0.98)), swallow, look=12, fly=0.5)
