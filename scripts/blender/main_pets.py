@@ -302,10 +302,16 @@ def main_pets(M, only=None):
                     for x, yy, zz, k, q2 in ((0.5, -0.02, 1.5, 0.15, PINK), (0.72, 0.06, 1.3, 0.12, WHITE), (0.3, -0.14, 1.24, 0.13, PINK), (0.56, 0.0, 1.14, 0.1, PINK)): blossom(g, (s * x, yy, zz), (s * 0.3, -0.95, 0.25), k, W, q2)
             if not top: blossom(g, (-0.12, y - 0.1, z + 0.2), (-0.2, -1, 0.4), 0.08, H, WHITE)
             else: fluff(g, (0, -0.42, 1.24), (0.17, 0.14, 0.2), 80, 2, 0.34, 0.1, SKIN, B, 1.2, 8); fluff(g, (0, -0.32, 1.06), (0.21, 0.19, 0.2), 62, 0, 0.34, 0.11, SKIN, B, 1.3, 7)
-            T = tail(0.72)
-            for a, u, L, q in ((0, 0.75, 0.38, LEAF2), (0.6, 0.45, 0.34, LEAF), (-0.6, 0.45, 0.34, LEAF), (0, -0.2, 0.4, LEAF), (0.4, -0.3, 0.32, LEAF2), (-0.4, -0.3, 0.32, LEAF2)): d = V(math.sin(a), 0.75, u); leaf(g, (0, 0.56, L0 + 0.07), V(0, 0.56, L0 + 0.07) + d * L * (1.15 if top else 1), 0.095, q, T, (0, 0.03, 0.06), (0, -0.6, 1))
+            T = tail(0.72 if not top else 1.0)
+            if top:  # ekor naga: panjang, menebal di pangkal, berduri daun, berujung daun lebar
+                P = [V(0, 0.46, L0 + 0.02), V(0, 0.78, L0 - 0.14), V(0, 1.14, L0 - 0.38), V(0, 1.52, L0 - 0.42), V(0, 1.82, L0 - 0.2), V(0, 1.92, L0 + 0.14)]; tube(g, P, [0.2, 0.17, 0.135, 0.1, 0.07, 0.04], SHIRT, T, 14, 16); tube(g, [p + V(0, -0.015, -0.045) for p in P[:5]], [0.165, 0.14, 0.11, 0.08, 0.05], SKIN, T, 12, 13); Q = smooth(P, 13)
+                for i in range(1, 12): t = i / 12; d = (Q[i + 1] - Q[i - 1]).normalized(); n = V(0, -d.z, d.y); r0 = 0.17 * (1 - t) + 0.045; leaf(g, Q[i] + n * r0 * 0.7, Q[i] + n * (r0 + 0.2 - 0.07 * t) + d * 0.13, 0.075 - 0.02 * t, LEAF2 if i % 2 else LEAF, T, (0, 0, 0.01), (1, 0, 0))
+                for a, L, q in ((0, 0.46, LEAF2), (0.75, 0.38, LEAF), (-0.75, 0.38, LEAF), (1.45, 0.26, LEAF2), (-1.45, 0.26, LEAF2)): leaf(g, P[5] - V(0, 0, 0.04), P[5] + V(math.sin(a) * L, -0.05 * L, math.cos(a) * L + 0.02), 0.12 if abs(a) < 1 else 0.085, q, {"tail2": 1}, (0, -0.03, 0.02), (0, -1, 0.2))
+                blossom(g, P[5] + V(0, -0.07, 0.02), (0, -1, 0.3), 0.09, {"tail2": 1}, PINK); blossom(g, Q[6] + V(0.09, 0, 0.09), (0.8, 0, 0.6), 0.07, T, WHITE); blossom(g, Q[3] + V(-0.12, 0, 0.12), (-0.8, 0, 0.6), 0.08, T, PINK)
+            else:
+                for a, u, L, q in ((0, 0.75, 0.38, LEAF2), (0.6, 0.45, 0.34, LEAF), (-0.6, 0.45, 0.34, LEAF), (0, -0.2, 0.4, LEAF), (0.4, -0.3, 0.32, LEAF2), (-0.4, -0.3, 0.32, LEAF2)): d = V(math.sin(a), 0.75, u); leaf(g, (0, 0.56, L0 + 0.07), V(0, 0.56, L0 + 0.07) + d * L, 0.095, q, T, (0, 0.03, 0.06), (0, -0.6, 1))
             finish(g, attach, K, ((0.15, y - 0.1, z + 0.14), (0.6, -0.7, 0.5)), (0, y * 0.66, L0 + 0.26), 0.13 * (1.35 if top else 1), 28)
-        z = 1.52 if top else 1.5; y = -0.62 if top else -0.5; make(f"leaf_guardian_{3 if top else 2}", K, joints((0, 0.14, 0.92), (0, y * 0.8, z - 0.14), (0, y - 0.18, z + 0.01), (0.15, y + 0.08, z + 0.08), (0.13 if not top else 0.16, -0.13, 0.88), (0.13 if not top else 0.17, 0.44, 0.9), (0, 0.56, 1.0), (0, 0.72, 1.02), (0.2, 0.0, 1.22)), build, swing=0.95 if not top else 0.8)
+        z = 1.52 if top else 1.5; y = -0.62 if top else -0.5; make(f"leaf_guardian_{3 if top else 2}", K, joints((0, 0.14, 0.92), (0, y * 0.8, z - 0.14), (0, y - 0.18, z + 0.01), (0.15, y + 0.08, z + 0.08), (0.13 if not top else 0.16, -0.13, 0.88), (0.13 if not top else 0.17, 0.44, 0.9), (0, 0.56, 1.0), (0, 0.72 if not top else 1.0, 1.02 if not top else 0.68), (0.2, 0.0, 1.22)), build, swing=0.95 if not top else 0.8)
     cervid(0.88, False); cervid(1.0, True)
 
     # ================================================================ LISTRIK: Voltki (kucing pasir) - Caravolt (caracal) - Voltaris (cheetah)
@@ -314,6 +320,13 @@ def main_pets(M, only=None):
         for k, (col, a, t) in enumerate(((color, 1.0, thick), (core, 0.42, thick * 1.35)) if core is not None else ((color, 1.0, thick),)):
             rows = []
             for (y, z), q in zip(C, W0): L, R = V(0, y - n[0] * q * a, z - n[1] * q * a), V(0, y + n[0] * q * a, z + n[1] * q * a); e = t if q > 0.02 else 0.008; rows.append([L + V(-e, 0, 0), L + V(e, 0, 0), R + V(e, 0, 0), R + V(-e, 0, 0)])
+            k0 = len(g.f); g.grid(rows, col, w, cap0=sum(rows[0], V(0, 0, 0)) / 4, cap1=sum(rows[-1], V(0, 0, 0)) / 4); g.flat.update(range(k0, len(g.f)))
+    def zbolt(g, a, b, w0, w, color, core, s):
+        """Satu bulu petir dari a ke b: pita bersudut tajam dengan inti neon di kedua sisinya."""
+        a, b = Vector(a), Vector(b); u = b - a; L = u.length; u = u / L; f = V(s * 0.25, -1, 0.15); f = (f - u * f.dot(u)).normalized(); n = u.cross(f)
+        for col, k, t in ((color, 1.0, 0.026), (core, 0.4, 0.038)):
+            rows = []
+            for x, y, q in ((0.0, 0.0, 0.5), (0.34, 0.5, 0.95), (0.27, -0.35, 0.95), (0.64, 0.4, 0.8), (0.57, -0.3, 0.7), (1.0, 0.1, 0.02)): c = a + u * (x * L) + n * (y * w0); e = (n * 0.9 - u * 0.42) * (q * w0 * k); h = f * (t if q > 0.1 else 0.006); rows.append([c - e - h, c - e + h, c + e + h, c + e - h])
             k0 = len(g.f); g.grid(rows, col, w, cap0=sum(rows[0], V(0, 0, 0)) / 4, cap1=sum(rows[-1], V(0, 0, 0)) / 4); g.flat.update(range(k0, len(g.f)))
     def catface(g, y, z, k, nose=PINK):
         for s in (1, -1): ball(g, (s * 0.06 * k, y, z), (0.082 * k, 0.062 * k, 0.058 * k), SKIN, H, 12, 9); [g.tube([(s * 0.1 * k, y - 0.03 * k, z + 0.01 - 0.022 * j), (s * 0.27 * k, y - 0.01 * k, z + 0.03 - 0.045 * j)], [0.005, 0.002], DARK, H, 4) for j in range(3)]
@@ -361,9 +374,19 @@ def main_pets(M, only=None):
                 for i in range(13): t = i / 12; yy = y - 0.03 + (0.5 - y) * t; zz = z + 0.17 - (z + 0.17 - L0 - 0.16) * min(1, t * 1.9); L = 0.52 * (1 - 0.55 * t); [flame(g, (x * (1 - 0.3 * t), yy, zz - abs(x) * 0.35), (x * 5, 0.75, 1), L * (1 - abs(x) * 1.6), 0.075 * (1 - 0.3 * t), q2, H if t < 0.18 else B, (0, 0.15 if i % 2 else 0.4, 0.05), 0.45, 6, 5) for x, q2 in ((0, GOLD if i % 2 else ACCENT), (0.075, ACCENT if i % 2 else GOLD), (-0.075, ACCENT if i % 2 else GOLD))]
                 for i in range(7): a = math.radians(-105 + 35 * i); d = V(math.sin(a) * 0.9, 0.8, math.cos(a) * 0.8); flame(g, (math.sin(a) * 0.15, y + 0.1, z - 0.03 + math.cos(a) * 0.12), d, 0.42, 0.085, (GOLD, ACCENT)[i % 2], H, (0, 0.2, 0.2), 0.45, 6, 5)
             else: fluff(g, (0, -0.27, L0 + 0.12), (0.14, 0.13, 0.15), 52, 5, 0.2, 0.07, SKIN, B, 1.0, 6)
-            T = tail(0.82); g.apart = True; tube(g, [(0, 0.56, L0 + 0.06), (0, 0.72, L0 + 0.03), (0, 0.86, L0 + 0.08)], [0.055, 0.052, 0.05], SHIRT, T, 10, 5); g.apart = False; k = 1.18 if top else 1.0; C = ((0.78, 0.02), (1.1, 0.24), (0.92, 0.34), (1.3, 0.6), (1.08, 0.7), (1.48, 1.0), (1.3, 1.06), (1.72, 1.5)); C = [(0.78 + (a - 0.78) * k, L0 + b * k) for a, b in C]; bolt(g, C, [q * k for q in (0.06, 0.12, 0.11, 0.14, 0.12, 0.12, 0.09, 0.003)], (0.55, -0.83), T, HAIR if not top else ACCENT, GLASS, 0.05); bolt(g, [(a - 0.03, b + 0.085 * k) for a, b in C], [q * k for q in (0.02, 0.045, 0.045, 0.055, 0.045, 0.045, 0.035, 0.003)], (0.55, -0.83), T, GOLD if not top else HAIR, None, 0.042)
+            T = tail(0.82)
+            if not top:  # ekor caracal: berbulu halus, bergelang neon, berujung gelap
+                P = [(0, 0.54, L0 + 0.04), (0, 0.74, L0 - 0.1), (0, 0.98, L0 - 0.12), (0, 1.18, L0 + 0.06), (0, 1.22, L0 + 0.32)]; tube(g, P, [0.075, 0.07, 0.068, 0.066, 0.06], SHIRT, T, 12, 12); flame(g, (0, 1.22, L0 + 0.24), (0, -0.12, 1), 0.36, 0.088, HAIR, {"tail2": 1}, (0, -0.25, 0.1), 0.95)
+                Q = smooth(P, 13); [g.tube([Q[k] - (Q[k + 1] - Q[k]) * 0.16, Q[k] + (Q[k + 1] - Q[k]) * 0.16], [0.078, 0.078], GLASS, T, 12) for k in (6, 8, 10)]
+            else:  # ekor cheetah: sangat panjang, bergelang kuning, berujung kuas
+                P = [(0, 0.54, L0 + 0.04), (0, 0.82, L0 - 0.16), (0, 1.16, L0 - 0.26), (0, 1.5, L0 - 0.08), (0, 1.62, L0 + 0.28), (0, 1.5, L0 + 0.56)]; tube(g, P, [0.085, 0.076, 0.07, 0.066, 0.064, 0.058], SHIRT, T, 12, 16); flame(g, (0, 1.53, L0 + 0.48), (0, -0.45, 1), 0.4, 0.095, GOLD, {"tail2": 1}, (0, -0.35, 0.05), 0.95)
+                Q = smooth(P, 17); [g.tube([Q[k] - (Q[k + 1] - Q[k]) * 0.22, Q[k] + (Q[k + 1] - Q[k]) * 0.22], [0.08, 0.08], ACCENT if k % 4 else GLASS, T, 12) for k in (6, 8, 10, 12, 14)]
+                for s in (1, -1):  # sayap petir: tulang petir dengan bulu-bulu petir yang mengembang
+                    W = wingb(s); o = V(s * 0.15, 0.0, L0 + 0.2); wrist = o + V(s * 0.5, 0.06, 0.5); zbolt(g, o, o + V(s * 0.95, 0.12, 1.2), 0.17, W, ACCENT, GLASS, s)
+                    for k, (t, d) in enumerate(((0.92, (1.02, 0.2, 0.7)), (0.76, (1.08, 0.26, 0.3)), (0.58, (0.98, 0.3, -0.04)), (0.38, (0.78, 0.32, -0.26)), (0.18, (0.54, 0.32, -0.36)))): p = o.lerp(wrist, t) + V(0, 0.02 + 0.012 * k, 0); zbolt(g, p, p + V(s * d[0], d[1], d[2]), 0.155 - 0.012 * k, W, GOLD if k % 2 == 0 else ACCENT, GLASS, s)
+                    for t in (0.1, 0.45, 0.85): crystal(g, o.lerp(wrist, t), o.lerp(wrist, t) + V(s * -0.06, -0.12, 0.17), 0.045, GLASS, W)
             finish(g, attach, K, ((0.15, y - 0.12, z + 0.15), (0.5, -0.8, 0.5)), (0, y * 0.66, L0 + 0.19), 0.15, 34)
-        L0 = 0.86 if top else 0.76; y, z = (-0.56, 1.24) if top else (-0.46, 1.13); make(f"volt_lynx_{3 if top else 2}", K, joints((0, 0.14, L0), (0, y * 0.78, z - 0.13), (0, y - 0.18, z + 0.013), (0.14, y + 0.07, z + 0.14), (0.13, -0.14, L0 - 0.08), (0.13, 0.48, L0 - 0.06), (0, 0.56, L0 + 0.06), (0, 0.82, L0 + 0.05)), build, swing=1.25)
+        L0 = 0.86 if top else 0.76; y, z = (-0.56, 1.24) if top else (-0.46, 1.13); make(f"volt_lynx_{3 if top else 2}", K, joints((0, 0.14, L0), (0, y * 0.78, z - 0.13), (0, y - 0.18, z + 0.013), (0.14, y + 0.07, z + 0.14), (0.13, -0.14, L0 - 0.08), (0.13, 0.48, L0 - 0.06), (0, 0.56, L0 + 0.02), (0, 0.84, L0 - 0.12), *(((0.15, 0.0, L0 + 0.2),) if top else ())), build, swing=1.25)
     cat(0.98, False); cat(1.08, True)
 
     # ================================================================ TANAH: Batura (kura-kura darat) - Armadix (armadillo) - Gorilith (gorila bercangkang)
