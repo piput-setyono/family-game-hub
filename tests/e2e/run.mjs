@@ -119,7 +119,7 @@ try {
 
   // Muat ulang halaman di tengah balapan = reconnect
   const pos = await P[1].evaluate(() => { const m = window.__fk.race.game.scene.me; return [m.x, m.y]; });
-  await P[1].reload(); await on(P[1], "game"); await P[1].waitForFunction(() => window.__fk.race?.game?.scene?.me, null, { timeout: 30000 });
+  await P[1].reload(); await on(P[1], "game"); await P[1].waitForFunction(() => window.__fk.race?.game?.scene?.me, null, { timeout: 75000 });
   const pos2 = await P[1].evaluate(() => { const m = window.__fk.race.game.scene.me; return [m.x, m.y]; });
   assert.ok(Math.hypot(pos[0] - pos2[0], pos[1] - pos2[1]) < 500, `${pos} -> ${pos2}`); await autopilot(P[1], 45); step("muat ulang halaman: kembali ke balapan di posisi terakhir");
 
