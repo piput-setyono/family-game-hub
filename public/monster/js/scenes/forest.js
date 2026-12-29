@@ -71,6 +71,7 @@ export class ForestScene extends IslandScene {
     for (const q of [...Object.values(this.pals), ...this.wilds.values()]) { const c = q.f.b, o = q.f.prev, M = (k) => o[k] + (c[k] - o[k]) * alpha, qx = M("x"), qz = M("z"), near = Math.hypot(qx - x, qz - z) < 34; q.view.root.visible = near; if (!near) continue; const wet = Math.max(0, POND.level - 0.2 - M("y")); q.view.root.position.set(qx, M("y") + wet, qz); q.view.root.rotation.y = o.a + wrapAngle(c.a - o.a) * alpha; q.view.pose(c.v, true, q.f.mood === "idle" || !q.f.mood ? "idle" : q.f.mood); q.view.update(dt); if (!wet) this.blobs.add(qx, M("y"), qz, 0.36); }
     this.blobs.end(); LOOT_SPOTS.forEach(([lx, lz], i) => { const on = this.loot.some((q) => q.i === i); setInstance(this.lootMesh, i, { x: lx, y: Math.max(height(lx, lz), POND.level) + 0.5 + Math.sin(this.time * 2.2 + i) * 0.09, z: lz, s: on ? 1 : 0, a: this.time }); }); this.lootMesh.instanceMatrix.needsUpdate = true; this.sparks.update(dt);
     cameras.drag(input.takeLook()); cameras.update({ x, y, z, a, v: b.v }, dt, this.view === "belakang" ? height : null); this.clear(x, z, dt); if (this.sun.castShadow) { this.sun.position.set(x + 9, y + 22, z + 7); this.sun.target.position.set(x, y, z); }
+    this.after?.();
   }
   /** Pohon di antara kamera dan pemain mengecil, supaya pemain tidak pernah tertutup. */
   clear(x, z, dt) {

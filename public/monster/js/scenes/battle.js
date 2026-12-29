@@ -19,11 +19,11 @@ const HUE = { fire: ["#ff4d2e", "#ffc93c", "#ffffff"], nature: ["#4cc97a", "#bdf
 const WILD_COLORS = { flare_fox: { shirt: "#8d3f8f", accent: "#e23a6e", white: "#e9d8f5" }, leaf_bunny: { shirt: "#c9a6e8", leaf: "#6a4fc9", leaf2: "#a78bf0" }, aqua_turtle: { shirt: "#c7a4dd", accent: "#7a3f9c", leaf: "#c58af0", glass: "#e79bf2" }, volt_chick: { shirt: "#e0b0ea", accent: "#8a1f6b", gold: "#c23a6e" } };
 
 export class BattleScene {
-  constructor(engine, { save, supports, foe, hard, wild = false, onEvent }) { this.e = engine; this.o = { save, supports, foe, hard }; this.wild = wild; this.onEvent = onEvent; this.root = new Scene(); this.trash = []; this.time = 0; this.views = new Map(); this.held = 2.2; }
+  constructor(engine, { save, supports, foe, hard, wild = false, mood = 1, onEvent }) { this.e = engine; this.o = { save, supports, foe, hard }; this.wild = wild; this.mood = mood; this.onEvent = onEvent; this.root = new Scene(); this.trash = []; this.time = 0; this.views = new Map(); this.held = 2.2; }
   own(x) { this.trash.push(x); return x; }
   async load(progress) {
     const { save, supports, foe, hard } = this.o, team = [save.main, ...supports], files = ["environment/taman.glb", ...new Set([...team, foe].map(modelOf))], g = await this.e.assets.loadAll(files, progress), nature = g[files[0]]; this.sun = addSky(this.root, (x) => this.own(x));
-    this.b = new Battle({ main: save.main, supports, foe, hard, gentle: this.wild }); this.stage(nature);
+    this.b = new Battle({ main: save.main, supports, foe, hard, gentle: this.wild, mood: this.mood }); this.stage(nature);
     [this.b.main, ...this.b.supports, this.b.foe].forEach((u) => { const view = new MonsterView(g[modelOf(u.m)], u.m, u.side === "foe" && !this.wild ? WILD_COLORS[u.m.sp] : undefined); if (u.side === "foe") view.root.scale.setScalar(1.25); this.root.add(view.root); this.views.set(u, view); u.prev = { x: u.x, z: u.z, a: u.a }; });
     const input = this.e.input; input.enabled = true; input.root.hidden = false; input.root.className = "pad3d latih"; input.setLayout(LAYOUT); skillsOf(save.main).forEach((s, i) => { input.setButton(`s${i}`, { icon: s.icon, label: s.name }); input.root.querySelector(`[data-key="s${i}"]`).classList.toggle("shut", !s.open); });
     this.e.cameras.set("follow", { dist: 6.6, high: 3.5, look: 0.6, ahead: 1.5, turn: 1.9, move: 7, fov: 55 }); this.quality(this.e.perf.spec);

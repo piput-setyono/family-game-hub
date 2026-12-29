@@ -3,17 +3,18 @@ import { mulberry32 } from "../../../js/shared/track.js";
 import { SLOTS, SKILL_TIERS } from "../data/balance.js";
 import { PERSONALITIES } from "../data/elements.js";
 import { FOOD_MAX, FOODS } from "../data/care.js";
-import { CRYSTAL } from "../data/growth.js";
+import { cleanFeel, cleanTraits, cleanWay, dayOf } from "./mood.js";
+import { CRYSTAL, STAGE_NEED } from "../data/growth.js";
 import { cleanFuse, cleanStage } from "./growth.js";
 import { BUBBLE, FREED_MAX } from "../data/forest.js";
 import { SPECIES } from "../data/species.js";
 import { cleanCare } from "./care.js";
-import { maxLevel, newMonster, birthStats, cleanBirth } from "./monster.js";
+import { maxLevel, newMonster, birthStats, cleanBirth, levelText } from "./monster.js";
 
 export const VERSION = 1, LIMIT = 6000;
 export const emptySave = () => ({ v: VERSION, rev: 0, at: 0, main: null, forest: {}, inv: { apel: 2, beri: 2, mangga: 1, [BUBBLE.id]: BUBBLE.start, [CRYSTAL.id]: CRYSTAL.start }, freed: [], prog: { ko: 0, win: 0, lose: 0, got: 0, dex: 0, wild: { s: 0, m: 0 }, loot: { s: 0, m: 0 }, fruit: { s: 0, m: 0 } } });
 /** Awal permainan: satu Hewan Utama pilihan pemain dan seekor Leaf Bunny sebagai teman pertama. */
-export function startSave({ sp, name, gender, now, rnd = Math.random }) { return { ...emptySave(), at: now, main: newMonster(sp, { name, gender, now, rnd }), forest: { s0: newMonster("leaf_bunny", { name: "Kiko", now, rnd }) } }; }
+export function startSave({ sp, name, gender, now, rnd = Math.random }) { return { ...emptySave(), at: now, main: { ...newMonster(sp, { name, gender, now, rnd }), way: cleanWay(null), fe: { ...cleanFeel(null), gift: dayOf(now) } }, forest: { s0: newMonster("leaf_bunny", { name: "Kiko", now, rnd }) } }; }
 
 const int = (v, a, b) => (Number.isFinite(v) ? Math.max(a, Math.min(b, Math.floor(v))) : a), text = (v, d) => { const s = typeof v === "string" ? [...v.replace(/[\u0000-\u001f<>]/g, "").trim()].slice(0, 14).join("") : ""; return s || d; };
 /** Giliran kemunculan: nomor giliran dan tempat yang sudah kosong. */
@@ -23,7 +24,7 @@ const oldBirth = (id) => mulberry32([...id].reduce((n, c) => (n * 31 + c.charCod
 function cleanMonster(m, category) {
   const s = Object.hasOwn(SPECIES, m?.sp ?? "") ? SPECIES[m.sp] : null; if (s?.category !== category) return null;
   const o = { id: /^m_[A-Z0-9]{6}$/.test(m.id) ? m.id : "m_222222", sp: m.sp, name: text(m.name, s.nick ?? s.name), lv: int(m.lv, 1, maxLevel(m)), exp: int(m.exp, 0, 1e6), per: Object.hasOwn(PERSONALITIES, m.per ?? "") ? m.per : "friendly", bond: Number.isFinite(m.bond) ? Math.max(0, Math.min(100, Math.round(m.bond * 100) / 100)) : 0, sk: Object.fromEntries(s.skills.map(([k]) => [k, int(m.sk?.[k], 1, SKILL_TIERS)])), at: int(m.at, 0, 4e12) };
-  return category === "main" ? { ...o, g: m.g === "f" ? "f" : "m", stage: cleanStage(m.stage, o.lv), fu: cleanFuse(m.fu), care: cleanCare(m.care, int(m.at, 0, 4e12)), pet: int(m.pet, 0, 4e12) } : { ...o, st: ["owned", "support", "breeding", "egg"].includes(m.st) && (m.st !== "egg" || s.bred || m.b) ? m.st : "owned", ...(m.b && typeof m.b === "object" ? { b: cleanBirth(m.sp, m.b) } : s.bred ? { b: birthStats(m.sp, 10, oldBirth(o.id)) } : {}) };
+  return category === "main" ? { ...o, g: m.g === "f" ? "f" : "m", stage: cleanStage(m.stage, o.lv), ev: cleanStage(m.stage, o.lv) ? int(m.ev, STAGE_NEED[cleanStage(m.stage, o.lv)].lv - 1, o.lv - 1) : 0, tr: cleanTraits(m.tr, cleanStage(m.stage, o.lv)), way: cleanWay(m.way), fe: cleanFeel(m.fe), fu: cleanFuse(m.fu), care: cleanCare(m.care, int(m.at, 0, 4e12)), pet: int(m.pet, 0, 4e12) } : { ...o, st: ["owned", "support", "breeding", "egg"].includes(m.st) && (m.st !== "egg" || s.bred || m.b) ? m.st : "owned", ...(m.b && typeof m.b === "object" ? { b: cleanBirth(m.sp, m.b) } : s.bred ? { b: birthStats(m.sp, 10, oldBirth(o.id)) } : {}) };
 }
 /** null = bukan simpanan yang bisa dipakai. */
 export function cleanSave(raw) {
@@ -35,7 +36,7 @@ export function cleanSave(raw) {
 export const encode = (s) => JSON.stringify(s);
 export function decode(t) { try { return cleanSave(JSON.parse(t)); } catch { return null; } }
 /** Kalimat pendek untuk memilih di antara dua simpanan. */
-export const summary = (s) => `${s.main.name}, level ${s.main.lv}, ${Object.keys(s.forest).length} teman`;
+export const summary = (s) => `${s.main.name}, ${levelText(s.main)}, ${Object.keys(s.forest).length} teman`;
 
 /** Memilih simpanan saat game dibuka. Hasil: { use: "local"|"server"|"none"|"ask", push }. */
 export function choose(local, server) {

@@ -1,6 +1,6 @@
 // Monster milik pemain: bentuk data, statistik, level, dan skill. Statistik selalu dihitung; yang disimpan hanya status lahir anak breeding (kolom b).
 import { START } from "../data/care.js";
-import { FUSE_BONUS } from "../data/growth.js";
+import { FUSE_BONUS, STAGE_NAMES } from "../data/growth.js";
 import { fuseOf } from "./growth.js";
 import { BIRTH, BIRTH_LEVEL, BIRTH_LUCK, RECIPES, STAR_LEVEL } from "../data/breed.js";
 import { ELEMENT_LOSE, ELEMENT_WIN, MAX_LEVEL, SKILL_TIERS, STAGE_BONUS, STAT_GROWTH, TIER_POWER } from "../data/balance.js";
@@ -13,12 +13,16 @@ export const newId = (rnd = Math.random) => `m_${Array.from({ length: 6 }, () =>
 export const speciesOf = (m) => SPECIES[m.sp];
 export function newMonster(sp, { name, gender, now = 0, level = 1, rnd = Math.random } = {}) {
   const s = SPECIES[sp], per = Object.keys(PERSONALITIES)[Math.floor(rnd() * 6)], m = { id: newId(rnd), sp, name: name || s.nick || s.name, lv: level, exp: 0, per, bond: 0, sk: Object.fromEntries(s.skills.map(([k]) => [k, 1])), at: now };
-  return s.category === "main" ? { ...m, g: gender === "f" ? "f" : "m", stage: 0, fu: { a: 0, d: 0, s: 0 }, care: { h: START, j: START, e: START, c: START, at: now }, pet: 0 } : { ...m, st: "owned" };
+  return s.category === "main" ? { ...m, g: gender === "f" ? "f" : "m", stage: 0, ev: 0, tr: [], fu: { a: 0, d: 0, s: 0 }, care: { h: START, j: START, e: START, c: START, at: now }, pet: 0 } : { ...m, st: "owned" };
 }
 export const maxLevel = (m) => MAX_LEVEL[speciesOf(m).category];
 /** EXP dari mengalahkan lawan, dan EXP yang dibutuhkan untuk naik dari level L. */
 export const expFrom = (L) => 15 + 5 * L;
-export const expNeed = (m, L = m.lv) => Math.round(expFrom(L) * (2 + (speciesOf(m).category === "main" ? 0.06 : 0.1) * L));
+/** Lima level pertama setelah berevolusi naik dua kali lebih cepat. */
+export const expNeed = (m, L = m.lv) => Math.round(expFrom(L) * (2 + (speciesOf(m).category === "main" ? 0.06 : 0.1) * L) * (m.stage && L - (m.ev ?? 0) <= 5 ? 0.5 : 1));
+/** Level yang ditampilkan: Hewan Utama mulai lagi dari 1 di setiap tahap. Hitungan sebenarnya (lv) terus berjalan, jadi status tidak pernah turun. */
+export const shownLevel = (m, L = m.lv) => L - (m.ev ?? 0);
+export const levelText = (m) => `${m.stage ? `${STAGE_NAMES[m.stage]} ` : ""}Lv ${shownLevel(m)}`;
 /** Mengembalikan monster baru; `ups` = banyaknya kenaikan level, `opened` = skill yang baru terbuka. */
 export function addExp(m, amount) {
   const top = maxLevel(m), from = m.lv; let { lv, exp } = m; exp += Math.max(0, Math.round(amount)); while (lv < top && exp >= expNeed(m, lv)) { exp -= expNeed(m, lv); lv++; } if (lv >= top) exp = 0;

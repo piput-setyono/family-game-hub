@@ -2,12 +2,13 @@
 import { AnimationMixer, LoopOnce, LoopRepeat } from "../../../vendor/three.js";
 import { AssetManager } from "../../../js/core/asset-manager.js";
 import { disposeMaterial, paletteMaterial } from "../../../js/core/palette.js";
+import { TRAITS } from "../data/traits.js";
 import { SPECIES } from "../data/species.js";
 
 export const modelOf = (m) => { const s = SPECIES[m.sp]; return s.files[Math.min(m.stage ?? 0, s.files.length - 1)]; };
 export class MonsterView {
   constructor(gltf, monster, colors = {}) {
-    this.root = AssetManager.copy(gltf, (this.mat = paletteMaterial({ ...SPECIES[monster.sp].colors, ...SPECIES[monster.sp].stageColors?.[monster.stage ?? 0], ...colors }))); this.mixer = new AnimationMixer(this.root); this.actions = Object.fromEntries(gltf.animations.map((c) => [c.name, this.mixer.clipAction(c)])); this.root.traverse((o) => { if (o.isSkinnedMesh) o.frustumCulled = false; }); this.dress(monster); this.play("idle", 0);
+    this.root = AssetManager.copy(gltf, (this.mat = paletteMaterial({ ...SPECIES[monster.sp].colors, ...SPECIES[monster.sp].stageColors?.[monster.stage ?? 0], ...(monster.tr?.length ? { gold: TRAITS[monster.tr.at(-1)].color } : {}), ...colors }))); this.mixer = new AnimationMixer(this.root); this.actions = Object.fromEntries(gltf.animations.map((c) => [c.name, this.mixer.clipAction(c)])); this.root.traverse((o) => { if (o.isSkinnedMesh) o.frustumCulled = false; }); this.dress(monster); this.play("idle", 0);
   }
   /** Gender hanya mengganti aksesori; kalung menandai Hewan Hutan yang sudah dimiliki. */
   dress(m) { this.root.traverse((o) => { if (o.name === "gender_betina") o.visible = m.g === "f"; if (o.name === "gender_jantan") o.visible = m.g === "m"; if (o.name === "tanda_pendamping") o.visible = !!m.st; }); }

@@ -749,6 +749,20 @@ def isle():
     for y in (0.6, 3.6, 6.7):
         for x in (1.05, -1.05): g.tube([(x, y, -2.2), (x, y, 0.7)], [0.12, 0.11], WOOD, None, 8).ball((x, y, 0.74), (0.15, 0.15, 0.08), WHITE, None, 8, 5)
     g.object("dermaga")
+    # Toilet: bak pasir dengan dinding kayu, atap daun, dan sekop
+    g = Geo().box((0, 0, 0.06), (2.1, 2.0, 0.12), GOLD, None, 0.05).box((0, 0.98, 0.12), (2.3, 0.16, 0.26), WOOD, None, 0.05)
+    for x in (1.07, -1.07): g.box((x, 0, 0.12), (0.16, 2.0, 0.26), WOOD, None, 0.05); g.tube([(x, 0.98, 0), (x, 0.98, 2.0)], [0.1, 0.09], WOOD, None, 8); g.box((x, 0.55, 0.62), (0.08, 0.8, 0.9), SHIRT, None, 0.03)
+    for i in range(7): g.box((-0.9 + i * 0.3, 0.98, 0.72), (0.26, 0.08, 1.3), WHITE if i % 2 else SHIRT, None, 0.03)
+    for i in range(6): a = -1 + i * 0.4; g.ball((a, 0.8, 2.03 + 0.06 * (i % 2)), (0.36, 0.5, 0.13), LEAF if i % 2 else LEAF2, None, 10, 6)
+    g.ball((0, 0.92, 1.5), (0.26, 0.05, 0.26), GLASS, None, 14, 8); g.ball((0.08, 0.88, 1.54), (0.2, 0.05, 0.2), WHITE, None, 12, 7)
+    g.tube([(1.35, -0.75, 0), (1.35, -0.7, 0.75)], [0.035, 0.035], WOOD, None, 7).box((1.35, -0.76, 0.1), (0.2, 0.05, 0.26), METAL, None, 0.03).torus((1.35, -0.69, 0.8), 0.07, 0.025, ACCENT, None, "Y", 10, 5)
+    for x, y in ((0.4, -0.5), (-0.5, -0.2), (0.1, 0.4)): g.ball((x, y, 0.12), (0.3, 0.24, 0.05), GOLD, None, 9, 5)
+    g.object("toilet")
+    g = Geo()
+    for r, z in ((0.21, 0.1), (0.155, 0.24), (0.095, 0.36)): g.torus((0, 0, z), r * 0.62, r * 0.5, WOOD, None, "Z", 16, 8); g.ball((0, 0, z), (r * 0.7, r * 0.7, r * 0.4), WOOD, None, 10, 6)
+    g.tube([(0, 0, 0.4), (0.02, 0, 0.5), (0.06, 0, 0.55)], [0.05, 0.03, 0.005], WOOD, None, 7)
+    for s in (1, -1): g.ball((s * 0.07, -0.165, 0.2), (0.03, 0.02, 0.042), DARK, None, 8, 6); g.ball((s * 0.13, -0.15, 0.14), (0.03, 0.015, 0.02), PINK, None, 7, 5)
+    g.object("kotoran", 60)
     # Telur: warnanya mengikuti palet anak yang akan menetas
     g = Geo().tube([(0, 0, 0.0), (0, 0, 0.05), (0, 0, 0.2), (0, 0, 0.42), (0, 0, 0.64), (0, 0, 0.84), (0, 0, 0.98), (0, 0, 1.04)], [0.12, 0.25, 0.4, 0.46, 0.42, 0.29, 0.13, 0.02], SHIRT, None, 20)
     for i, (a, z, r) in enumerate(((0.3, 0.4, 0.15), (1.7, 0.6, 0.12), (2.9, 0.34, 0.16), (4.1, 0.62, 0.13), (5.3, 0.38, 0.13), (0.9, 0.78, 0.09), (3.5, 0.82, 0.08), (4.9, 0.8, 0.07))): R = (0.452 if z < 0.5 else 0.415 if z < 0.7 else 0.31); g.ball((R * 0.93 * math.cos(a), R * 0.93 * math.sin(a), z), (r * 0.62, r * 0.62, r), ACCENT if i % 2 else LEAF2, None, 9, 6)

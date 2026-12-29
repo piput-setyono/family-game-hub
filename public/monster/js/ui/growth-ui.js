@@ -2,7 +2,9 @@
 import { $, el } from "../../../js/ui/dom.js";
 import { CRYSTAL, FUSE_MAX, FUSE_TOTAL, PATHS, STAGE_NAMES } from "../data/growth.js";
 import { fuse, fuseCost, fuseOf, fuseTotal, nextStage, spent } from "../systems/growth.js";
-import { speciesOf, stageName, statsOf } from "../systems/monster.js";
+import { TRAITS } from "../data/traits.js";
+import { traitNow } from "../systems/mood.js";
+import { levelText, speciesOf, stageName, statsOf } from "../systems/monster.js";
 
 /** Dua tombol di kartu Hewan Utama. */
 export function growButtons(save, acts) {
@@ -12,8 +14,8 @@ export function growButtons(save, acts) {
 export function openEvo(save, onGo) {
   const n = nextStage(save), m = save.main, name = speciesOf(m).stages[n.stage]; $("evoTitle").textContent = `${m.name} menuju ${name}`;
   $("evoList").replaceChildren(...n.list.map((x) => el("li", { class: x.now >= x.need ? "done" : "" }, el("b", { textContent: `${x.now >= x.need ? "✅" : "⬜"} ${x.text}` }), el("span", { textContent: `${x.now}/${x.need}` }))));
-  $("evoNote").textContent = n.ready ? `${stageName(m)} akan tumbuh menjadi ${name} (${STAGE_NAMES[n.stage].toLowerCase()}). Nama, level, dan skill tetap sama.` : n.stone ? "Tiga syarat terakhir adalah misi Batu Evolusi. Bond naik saat kamu memberi makan, bermain, memandikan, dan mengelusnya." : "Level naik dari berlatih dan bertarung. Bond naik saat kamu memberi makan, bermain, memandikan, dan mengelusnya.";
-  $("evoGo").disabled = !n.ready; $("evoGo").onclick = () => { $("evo").close(); onGo(); }; if (!$("evo").open) $("evo").showModal();
+  $("evoNote").textContent = n.ready ? `${stageName(m)} akan tumbuh menjadi ${name} (${STAGE_NAMES[n.stage].toLowerCase()}). Levelnya mulai lagi dari 1, tetapi semua statusnya tetap dan malah bertambah.` : n.stone ? "Tiga syarat terakhir adalah misi Batu Evolusi. Bond naik saat kamu memberi makan, bermain, memandikan, dan mengelusnya." : "Level naik dari berlatih dan bertarung. Bond naik saat kamu memberi makan, bermain, memandikan, dan mengelusnya.";
+  const t = TRAITS[traitNow(m)]; $("evoTrait").replaceChildren(el("b", { textContent: `${t.icon} Bila berevolusi sekarang: sifat ${t.name}` }), el("small", { textContent: `Karena ${m.name} ${t.how}. ${t.gift}, dan apinya berwarna lain. Semua sifat sama kuatnya; caramu merawat yang menentukan.` })); $("evoTrait").style.borderColor = t.color; $("evoGo").disabled = !n.ready; $("evoGo").onclick = () => { $("evo").close(); onGo(); }; if (!$("evo").open) $("evo").showModal();
 }
 /** onFuse(jalur) dan onReset() mengembalikan simpanan baru, atau null. */
 export function openFusion(save, { onFuse, onReset }) {
@@ -26,5 +28,5 @@ export function openFusion(save, { onFuse, onReset }) {
 }
 /** Sambutan setelah berevolusi. */
 export function openGrown(m, before) {
-  const a = statsOf(before), b = statsOf(m); $("grownTitle").textContent = `${m.name} menjadi ${stageName(m)}!`; $("grownText").replaceChildren(...[["HP", "hp"], ["Serang", "attack"], ["Tahan", "defense"]].map(([t, k]) => el("span", { textContent: `${t} ${a[k]} → ${b[k]}` }))); $("grown").showModal(); $("grown").oncancel = (e) => e.preventDefault(); return new Promise((ok) => { $("grownGo").onclick = () => { $("grown").close(); ok(); }; });
+  const a = statsOf(before), b = statsOf(m); $("grownTitle").textContent = `${m.name} menjadi ${stageName(m)}!`; $("grownText").replaceChildren(...[["HP", "hp"], ["Serang", "attack"], ["Tahan", "defense"]].map(([t, k]) => el("span", { textContent: `${t} ${a[k]} → ${b[k]}` }))); const t = TRAITS[m.tr.at(-1)]; $("grownTrait").textContent = `${t.icon} Sifat baru: ${t.name}, karena ${t.how}. ${t.gift}!`; $("grownLevel").textContent = `${levelText(before)} → ${levelText(m)}. Statusnya tetap, dan lima level pertama naik lebih cepat.`; $("grown").showModal(); $("grown").oncancel = (e) => e.preventDefault(); return new Promise((ok) => { $("grownGo").onclick = () => { $("grown").close(); ok(); }; });
 }

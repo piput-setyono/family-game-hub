@@ -1,5 +1,7 @@
-// Evolusi dan Power Fusion (murni). Nama, level, bond, gender, dan skill tidak pernah berubah karena evolusi.
+// Evolusi dan Power Fusion (murni). Nama, status, bond, gender, dan skill tidak pernah turun karena evolusi; hanya tampilan levelnya mulai lagi dari 1.
 import { CRYSTAL, FUSE_COST, FUSE_MAX, FUSE_TOTAL, MISSION, PATHS, STAGE_NEED } from "../data/growth.js";
+
+import { cleanWay, traitNow } from "./mood.js";
 
 export const fuseOf = (m) => ({ a: 0, d: 0, s: 0, ...m.fu });
 export const fuseTotal = (m) => { const f = fuseOf(m); return f.a + f.d + f.s; };
@@ -11,10 +13,10 @@ export function mission(save) {
 /** Syarat tahap berikutnya: { stage, ready, list: [{ text, now, need }] }, atau null bila sudah tahap terakhir. */
 export function nextStage(save) {
   const m = save.main, stage = (m.stage ?? 0) + 1, need = STAGE_NEED[stage]; if (!need) return null;
-  const list = [{ text: "Level", now: Math.min(need.lv, m.lv), need: need.lv }, { text: "Bond", now: Math.min(need.bond, Math.floor(m.bond)), need: need.bond }, ...(need.stone ? mission(save) : [])];
+  const ev = m.ev ?? 0, list = [{ text: "Level", now: Math.min(need.lv, m.lv) - ev, need: need.lv - ev }, { text: "Bond", now: Math.min(need.bond, Math.floor(m.bond)), need: need.bond }, ...(need.stone ? mission(save) : [])];
   return { stage, stone: !!need.stone, list, ready: list.every((x) => x.now >= x.need) };
 }
-export function evolve(save) { const n = nextStage(save); return n?.ready ? { ...save, main: { ...save.main, stage: n.stage } } : null; }
+export function evolve(save) { const n = nextStage(save); return n?.ready ? { ...save, main: { ...save.main, stage: n.stage, ev: save.main.lv - 1, tr: [...(save.main.tr ?? []), traitNow(save.main)], way: cleanWay(null) } } : null; }
 
 /** Biaya tingkat berikutnya di sebuah jalur, atau null bila jalur atau totalnya sudah penuh. */
 export const fuseCost = (m, path) => (Object.hasOwn(PATHS, path) && fuseOf(m)[path] < FUSE_MAX && fuseTotal(m) < FUSE_TOTAL ? FUSE_COST[fuseOf(m)[path]] : null);

@@ -3,6 +3,9 @@
 import { ARENA, DODGE, FX, FX_MAX, FOE_HP, HEAL_AT, HP_SCALE, LUNGE, REACH, SUPPORT_EVERY, SUPPORT_MAX, WILD, WILD_ATTACK, WILD_ELEMENT, WILD_MID, WILD_REST } from "../data/battle.js";
 import { FUSE_BONUS } from "../data/growth.js";
 import { fuseOf } from "./growth.js";
+import { PAL_BOND } from "../data/mood.js";
+import { TRAIT_POWER } from "../data/traits.js";
+import { traitCount } from "./mood.js";
 import { TIRED } from "../data/forest.js";
 import { ENERGY_REGEN, STAT_GROWTH } from "../data/balance.js";
 import { damage, elementFactor, skillsOf, speciesOf, statsOf } from "./monster.js";
@@ -12,9 +15,9 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), dist = (a, b) => Math.
 const wildStats = (m) => { const st = statsOf(m), b = speciesOf(m).base, near = (v, mid) => (v + 2 * mid) / (3 * v); return { ...st, hp: st.hp * near(b.hp, WILD_MID.hp), defense: Math.round(st.defense * near(b.defense, WILD_MID.defense)) }; };
 function unit(m, side, x, z, hp = 1) { const st = side === "foe" ? wildStats(m) : statsOf(m), max = Math.round(st.hp * (side === "foe" ? FOE_HP * hp : HP_SCALE)); return { m, side, st, skills: skillsOf(m), elements: speciesOf(m).elements, max, hp: max, energy: st.energy, x, z, a: side === "foe" ? Math.PI : 0, v: 0, ready: {}, fx: {}, cast: null, dash: 0, safe: 0, slide: null }; }
 export class Battle {
-  constructor({ main, supports = [], foe, hard = { hp: 1, attack: 1 }, gentle = false, rnd = Math.random }) {
-    this.rnd = rnd; this.gentle = gentle; this.t = 0; this.over = null; this.main = unit(main, "main", 0, -4); this.foe = unit(foe, "foe", 0, 4, hard.hp); this.foe.st = { ...this.foe.st, attack: Math.round(WILD_ATTACK * hard.attack * (1 + STAT_GROWTH * (foe.lv - 1))) };
-    this.supports = supports.slice(0, SUPPORT_MAX).map((m, i) => { const u = unit(m, "support", i ? 1.8 : -1.8, -5); return Object.assign(u, { think: 1 + i * 0.25, st: { ...u.st, attack: Math.round(u.st.attack * (1 + FUSE_BONUS * fuseOf(main).s)) } }); }); this.rest = 1.8; this.move = null; this.dealt = 0; this.taken = 0;
+  constructor({ main, supports = [], foe, hard = { hp: 1, attack: 1 }, gentle = false, mood = 1, rnd = Math.random }) {
+    this.rnd = rnd; this.gentle = gentle; this.t = 0; this.over = null; this.main = unit(main, "main", 0, -4); const n = (id) => traitCount(main, id) * TRAIT_POWER[id], st = this.main.st; this.main.st = { ...st, attack: Math.round(st.attack * (1 + n("pemberani")) * mood), defense: Math.round(st.defense * (1 + n("anggun")) * mood), speed: st.speed * (1 + n("ceria") / 2) }; this.main.max = this.main.hp = Math.round(this.main.max * (1 + n("tangguh"))); this.pace = 1 + n("tenang"); this.dodgeCd = DODGE.cd / (1 + n("ceria")); this.foe = unit(foe, "foe", 0, 4, hard.hp); this.foe.st = { ...this.foe.st, attack: Math.round(WILD_ATTACK * hard.attack * (1 + STAT_GROWTH * (foe.lv - 1))) };
+    this.supports = supports.slice(0, SUPPORT_MAX).map((m, i) => { const u = unit(m, "support", i ? 1.8 : -1.8, -5); return Object.assign(u, { think: 1 + i * 0.25, st: { ...u.st, attack: Math.round(u.st.attack * (1 + FUSE_BONUS * fuseOf(main).s) * (1 + n("penyayang")) * (1 + (PAL_BOND * (m.bond ?? 0)) / 100)) } }); }); this.rest = 1.8; this.move = null; this.dealt = 0; this.taken = 0;
   }
   has(u, k) { return (u.fx[k]?.until ?? 0) > this.t; }
   effects(u) { return Object.keys(u.fx).filter((k) => this.has(u, k)); }
@@ -32,14 +35,14 @@ export class Battle {
     if (this.why(id, u)) return null; const s = u.skills.find((x) => x.id === id), strike = s.kind === "hit" || s.kind === "area", d = dist(u, this.foe); u.energy -= s.energy; u.ready[id] = this.t + s.cd; u.cast = { s, at: this.t + s.at, end: this.t + s.at + 0.16 }; if (strike) u.a = Math.atan2(this.foe.x - u.x, this.foe.z - u.z);
     const gap = d - (s.kind === "area" ? 2.2 : 1.5); if (strike && gap > 0) u.slide = { v: Math.min(gap, LUNGE) / s.at, until: this.t + s.at }; return s;
   }
-  dodge(x, z) { const u = this.main; if (this.over || (u.ready.dodge ?? 0) > this.t) return false; const l = Math.hypot(x, z), a = l > 0.2 ? Math.atan2(x, z) : u.a + Math.PI; u.cast = u.slide = null; u.dash = DODGE.time; u.dir = a; u.safe = DODGE.safe; u.ready.dodge = this.t + DODGE.cd; return true; }
+  dodge(x, z) { const u = this.main; if (this.over || (u.ready.dodge ?? 0) > this.t) return false; const l = Math.hypot(x, z), a = l > 0.2 ? Math.atan2(x, z) : u.a + Math.PI; u.cast = u.slide = null; u.dash = DODGE.time; u.dir = a; u.safe = DODGE.safe; u.ready.dodge = this.t + this.dodgeCd; return true; }
 
   step(dt, input = { x: 0, z: 0 }) {
     const ev = []; if (this.over) return ev; this.t += dt; for (const u of [this.main, this.foe, ...this.supports]) this.body(u, dt, ev);
     this.steer(this.main, input, dt); if (!this.over) this.wild(dt, ev); for (const u of this.supports) if (!this.over) this.support(u, dt, ev); return ev;
   }
   body(u, dt, ev) {
-    u.energy = Math.min(u.st.energy, u.energy + ENERGY_REGEN * dt); u.safe = Math.max(0, u.safe - dt);
+    u.energy = Math.min(u.st.energy, u.energy + ENERGY_REGEN * (u === this.main ? this.pace : 1) * dt); u.safe = Math.max(0, u.safe - dt);
     for (const k of ["burn", "regen"]) if (this.has(u, k) && u.fx[k].tick <= this.t) { u.fx[k].tick += 1; const n = u.fx[k].power * u.fx[k].attack; if (k === "burn") this.hurt(u, n, ev, { quiet: true }); else this.heal(u, n * 0.8, ev); if (this.over) return; }
     if (u.cast && u.cast.s && this.t >= u.cast.at && !u.cast.done) { u.cast.done = true; this.land(u, u.cast.s, ev); } if (u.cast && this.t >= u.cast.end) u.cast = null;
   }

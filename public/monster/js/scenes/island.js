@@ -14,7 +14,7 @@ import { CareActs } from "./care-acts.js";
 import { SPECIES } from "../data/species.js";
 import { FOODS, FRUIT_SPOTS } from "../data/care.js";
 import { Training } from "../systems/training.js";
-import { AREAS, DOCK, DUMMY, EDGE, PAD, PATHS, PLAZA, RINGSIDE, SEA, START, areaAt, buildIsland, height } from "../data/island.js";
+import { AREAS, DOCK, DUMMY, EDGE, PAD, PATHS, PLAZA, RINGSIDE, SEA, START, TOILET, areaAt, buildIsland, height } from "../data/island.js";
 
 const NEST = AREAS.find((s) => s.id === "sarang");
 const FILES = [CHARACTER_FILE, "environment/taman.glb", "environment/pulau.glb"];
@@ -50,7 +50,7 @@ export class IslandScene {
     const G = this.own(new CircleGeometry(PAD, 28)); G.rotateX(-Math.PI / 2); const pads = instances(G, this.own(new MeshLambertMaterial({ polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })), AREAS.map((s) => ({ x: s.x, y: 0.07, z: s.z }))); AREAS.forEach((s, i) => pads.setColorAt(i, new Color(s.color))); pads.receiveShadow = true; this.root.add(this.own(pads));
     this.root.add(new Mesh(this.own(this.paths()), this.own(new MeshLambertMaterial({ color: 0xf6dca6, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })))); this.root.children.at(-1).receiveShadow = true;
     this.houses = new Group(); for (const s of AREAS) { const m = new Mesh(AssetManager.geometry(isle, s.id), this.mat); m.position.set(s.x, 0.03, s.z); m.rotation.y = s.a; m.castShadow = true; m.name = s.id; this.houses.add(m); }
-    const d = new Mesh(AssetManager.geometry(isle, "dermaga"), this.mat); d.position.set(DOCK.x, 0, DOCK.z); d.rotation.y = Math.PI; this.houses.add(d); this.root.add(this.houses);
+    const d = new Mesh(AssetManager.geometry(isle, "dermaga"), this.mat); d.position.set(DOCK.x, 0, DOCK.z); d.rotation.y = Math.PI; this.houses.add(d); const t = new Mesh(AssetManager.geometry(isle, "toilet"), this.mat); t.position.set(TOILET.x, 0.03, TOILET.z); t.rotation.y = TOILET.a; t.castShadow = true; this.houses.add(t); this.root.add(this.houses);
   }
   paths() {
     const pos = [], idx = []; for (const p of PATHS) { const n = Math.ceil((p.to - p.from) / 1.2), o = pos.length / 3; for (let i = 0; i <= n; i++) { const r = p.from + ((p.to - p.from) * i) / n; for (const q of [-p.half, p.half]) { const x = p.x * r + p.z * q, z = p.z * r - p.x * q; pos.push(x, height(x, z) + 0.05, z); } if (i < n) { const k = o + i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } } }
@@ -73,7 +73,7 @@ export class IslandScene {
   async setMonsters(save) {
     this.save = save;
     if (save.main) { this.train ? this.train.set(save.main) : (this.train = new Training(save.main)); skillsOf(save.main).forEach((s, i) => { this.e.input.setButton(`s${i}`, { icon: s.icon, label: s.name }); this.e.input.root.querySelector(`[data-key="s${i}"]`)?.classList.toggle("shut", !s.open); }); }
-    const want = { main: save.main, ...Object.fromEntries(Object.entries(save.forest).filter(([, m]) => m.st !== "egg").sort(([i, a], [j, b]) => (b.st !== "owned" || j === this.newborn) - (a.st !== "owned" || i === this.newborn)).slice(0, 5)) }; this.setEgg(Object.values(save.forest).find((m) => m.st === "egg") ?? null);
+    const want = { main: save.main, ...Object.fromEntries(Object.entries(save.forest).filter(([, m]) => m.st !== "egg").sort(([i, a], [j, b]) => (b.st !== "owned" || j === this.newborn) - (a.st !== "owned" || i === this.newborn)).slice(0, 5)) }; this.setEgg(Object.values(save.forest).find((m) => m.st === "egg") ?? null); this.setPoop(save.main.fe?.po ?? null);
     for (const [slot, m] of Object.entries(want)) {
       const file = modelOf(m), old = this.pals[slot]; if (old?.id === m.id && old.file === file) { old.view.dress(m); continue; }
       const g = await this.e.assets.load(file), last = old && { ...old.f.b }; if (!this.root.parent && !this.me) return; this.drop(slot); const view = new MonsterView(g, m), home = AREAS.find((s) => s.id === "panggung"), at = slot === this.newborn ? { x: NEST.x + Math.sin(NEST.a) * 2.5, z: NEST.z + Math.cos(NEST.a) * 2.5, a: NEST.a } : slot === "main" && last ? last : slot === "main" ? { x: this.b.x + 1.4, z: this.b.z, a: this.b.a } : { x: home.x + Math.sin(home.a) * 2.6, z: home.z + Math.cos(home.a) * 2.6, a: home.a };
@@ -85,6 +85,12 @@ export class IslandScene {
   setEgg(m) {
     if ((this.eggSp ?? null) === (m?.sp ?? null) || !this.isle) return; this.eggSp = m?.sp ?? null; if (this.egg) { this.egg.removeFromParent(); disposeMaterial(this.egg.material); this.egg = null; } if (!m) return;
     this.egg = new Mesh(AssetManager.geometry(this.isle, "telur"), paletteMaterial(SPECIES[m.sp].colors)); this.egg.position.set(NEST.x, 0.3, NEST.z); this.egg.castShadow = this.e.perf.spec.shadows; this.root.add(this.egg);
+  }
+  setPoop(po) { if (!po || !this.isle) { this.poop?.removeFromParent(); this.poop = null; return; } this.poop ??= new Mesh(AssetManager.geometry(this.isle, "kotoran"), this.mat); this.poop.position.set(po.x, height(po.x, po.z), po.z); this.poop.rotation.y = Math.atan2(-po.x, 20 - po.z); this.poop.area ??= { id: "kotoran", name: "Ups!", icon: "💩", note: "Bersihkan supaya pulaunya wangi lagi." }; this.root.add(this.poop); }
+  /** Yang paling dekat dengan pemain didahulukan: kotoran, teman hutan, lalu tempat. */
+  nearby(b) {
+    if (this.poop && Math.hypot(this.poop.position.x - b.x, this.poop.position.z - b.z) < 1.7) return this.poop.area; const at = areaAt(b.x, b.z); if (at && at.id !== "panggung" && at.id !== "sarang") return at; let best = null, far = 2;
+    for (const [slot, p] of Object.entries(this.pals)) { const d = slot === "main" ? 9 : Math.hypot(p.f.b.x - b.x, p.f.b.z - b.z) - (this.area === p.near ? 0.7 : 0); if (d < far) { far = d; best = p; p.near ??= { id: "teman", slot, place: null }; } } if (best) best.near.place = at; return at?.id === "sarang" && this.egg ? at : best?.near ?? at;
   }
   /** Kamera mendekat ke sarang selama telur diketuk. */
   nesting(on) { this.atNest = on; this.e.input.enabled = !on; this.e.input.root.hidden = on; if (on) { this.wide = innerWidth > innerHeight; this.e.cameras.set("iso", { dist: this.wide ? 4.4 : 5.6, high: 2.2, look: 0.75, fov: 42, move: 5, yaw: NEST.a + Math.PI - 0.35 }); } else this.setView(this.view); this.me.root.visible = !on && this.view !== "mata"; }
@@ -114,7 +120,7 @@ export class IslandScene {
       if (this.e.input.take("pet") && !this.care.kind && !(this.petting > 0)) this.petting = 0.7;
       for (const ev of this.train.step(dt)) this.trained(ev, p);
     }
-    for (const [slot, q] of Object.entries(this.pals)) if (slot !== "main") { const m = this.save?.forest[slot]; if (m?.st === "breeding") { const k = Object.keys(this.save.forest).filter((s) => this.save.forest[s].st === "breeding").indexOf(slot) ? 1 : -1, t = NEST.a + k * 1.05; q.f.mood = this.time % 24 > 15 ? "sleep" : "idle"; q.f.toward(NEST.x + Math.sin(t) * 2.35, NEST.z + Math.cos(t) * 2.35, dt, { gap: 0.4, face: t + Math.PI, warp: 40, speed: 0.6 }); } else if (this.atNest) { q.f.mood = "idle"; q.f.toward(q.f.b.x, q.f.b.z, dt, { face: NEST.a }); } else q.f.wander(q.home, 3.2, dt); }
+    for (const [slot, q] of Object.entries(this.pals)) if (slot !== "main") { const m = this.save?.forest[slot]; if (m?.st === "breeding") { const k = Object.keys(this.save.forest).filter((s) => this.save.forest[s].st === "breeding").indexOf(slot) ? 1 : -1, t = NEST.a + k * 1.05; q.f.mood = this.time % 24 > 15 ? "sleep" : "idle"; q.f.toward(NEST.x + Math.sin(t) * 2.35, NEST.z + Math.cos(t) * 2.35, dt, { gap: 0.4, face: t + Math.PI, warp: 40, speed: 0.6 }); } else if (this.area?.slot === slot) { q.f.mood = "idle"; q.f.toward(q.f.b.x, q.f.b.z, dt, { face: Math.atan2(b.x - q.f.b.x, b.z - q.f.b.z) }); } else if (this.atNest) { q.f.mood = "idle"; q.f.toward(q.f.b.x, q.f.b.z, dt, { face: NEST.a }); } else q.f.wander(q.home, 3.2, dt); }
   }
   strike(s, p) { const why = p.near ? this.train.why(s.id) : "jalan"; if (why) { this.onTrain(this.train, { why, skill: s }); return; } this.train.use(s.id); p.view.once(s.clip); this.e.audio.play(s.kind === "hit" ? "whoosh" : "spring"); }
   trained(ev, p) {
@@ -133,7 +139,7 @@ export class IslandScene {
     stepRunner(b, { x: w.x, z: w.z, jump: input.take("jump"), slide: false }, this.world, dt);
     this.stepPals(dt); for (const ev of b.ev) { audio.play(ev); if (ev === "land") this.sparks.burst(b.x, b.y + 0.1, b.z, 5, ["#ffffff", "#ffe9b8"], 1.4); }
     for (const f of this.fruits) if (Math.hypot(f.x - b.x, f.z - b.z) < 1.1) { this.sparks.burst(f.x, 0.6, f.z, 10, [FOODS[f.food].color, "#ffffff"], 2.4); this.fruits = this.fruits.filter((x) => x !== f); this.onFruit(f); break; }
-    const now = areaAt(b.x, b.z); if (now !== this.area) { this.area = now; this.onArea(now); }
+    const now = this.nearby(b); if (now !== this.area) { this.area = now; this.onArea(now); }
   }
   frame(alpha, dt) {
     const p = this.prev, b = this.b, L = (k) => p[k] + (b[k] - p[k]) * alpha, a = p.a + wrapAngle(b.a - p.a) * alpha, x = L("x"), y = L("y"), z = L("z"), { cameras, input } = this.e;
@@ -142,6 +148,7 @@ export class IslandScene {
     if (this.egg) { this.rock = Math.max(0, (this.rock ?? 0) - dt); const w = this.rock ? Math.sin(this.rock * 48) * this.rock * 0.5 : this.eggReady ? Math.max(0, Math.sin(this.time * 1.7)) ** 6 * Math.sin(this.time * 38) * 0.09 : 0; this.egg.rotation.set(0, 0.6, w); }
     const f = this.pals.main?.f.b, m = (this.posing && f) || (this.atNest && { x: NEST.x + Math.sin(NEST.a) * (this.newborn && !this.egg ? 2.5 : 0), y: 0, z: NEST.z + Math.cos(NEST.a) * (this.newborn && !this.egg ? 2.5 : 0), a: 0 }) || (this.training && { x: (f.x + DUMMY.x) / 2, y: 0, z: (f.z + DUMMY.z) / 2, a: 0 }) || this.care.focus(); cameras.drag(input.takeLook()); cameras.update(m ? { x: m.x, y: m.y, z: m.z, a: m.a, v: 0 } : { x, y, z, a, v: b.v }, dt, m || this.view !== "belakang" ? null : height);
     if (this.sun.castShadow) { this.sun.position.set(x + 9, y + 22, z + 7); this.sun.target.position.set(x, y, z); }
+    this.after?.();
   }
   destroy() { this.dim(); if (this.egg) disposeMaterial(this.egg.material); this.egg = null; for (const s of Object.keys(this.pals)) this.drop(s); this.me?.destroy(); this.me = null; for (const t of this.trash) t.destroy ? t.destroy() : t.dispose?.(); this.groundGeo?.dispose(); if (this.mat) disposeMaterial(this.mat); this.e.input.root.className = "pad3d"; this.root.clear(); }
 }
