@@ -10,11 +10,11 @@ import { AREAS, TOILET } from "../data/island.js";
 const at = (id, u, w, turn = 0) => { const s = AREAS.find((x) => x.id === id), c = Math.cos(s.a), n = Math.sin(s.a); return { x: s.x + u * c + w * n, z: s.z - u * n + w * c, a: wrapAngle(s.a + turn) }; };
 export const SPOTS = { feed: at("makan", 0.75, 2.15, Math.PI), rest: at("rumah", 1.35, 2.5, 0.35), bath: at("hias", 2.4, 0.95), cure: at("rumah", 1.35, 2.5, 0.35), toilet: { x: TOILET.x, z: TOILET.z, a: TOILET.a } };
 
-/** Titik sabun: Flare Cub memakai FOAM; bentuk lain dipilih dari kulit modelnya yang menghadap kamera, berjauhan satu sama lain. */
+/** Titik sabun dipilih dari kulit model yang menghadap kamera, berjauhan satu sama lain. */
 const CUB = 1.42, EYE = [Math.sin(0.65) * 0.92, 0.38, Math.cos(0.65) * 0.92];
 function foamOn(view) {
-  const { p, n, height } = view.skin(); if (view.file === "monsters/flare_fox_1.glb") return FOAM; const seen = p.filter((q, i) => n[i][0] * EYE[0] + n[i][1] * EYE[1] + n[i][2] * EYE[2] > 0.35 && q[1] > height * 0.1 && q[1] < height * 0.86), out = [seen.reduce((a, b) => (b[1] > a[1] ? b : a))], gap = seen.map(() => Infinity);
-  while (out.length < FOAM.length) { const last = out.at(-1); let best = 0; seen.forEach((q, i) => { gap[i] = Math.min(gap[i], Math.hypot(q[0] - last[0], q[1] - last[1], q[2] - last[2])); if (gap[i] > gap[best]) best = i; }); out.push(seen[best]); } return out;
+  const { p, n, height } = view.skin(); const seen = p.filter((q, i) => n[i][0] * EYE[0] + n[i][1] * EYE[1] + n[i][2] * EYE[2] > 0.35 && q[1] > height * 0.1 && q[1] < height * 0.86), out = [seen.reduce((a, b) => (b[1] > a[1] ? b : a))], gap = seen.map(() => Infinity);
+  while (out.length < FOAM) { const last = out.at(-1); let best = 0; seen.forEach((q, i) => { gap[i] = Math.min(gap[i], Math.hypot(q[0] - last[0], q[1] - last[1], q[2] - last[2])); if (gap[i] > gap[best]) best = i; }); out.push(seen[best]); } return out;
 }
 export class CareActs {
   /** onAct(kind, data): satu bagian aktivitas selesai. onChange(kind|null): aktivitas mulai atau berhenti. */
@@ -41,7 +41,7 @@ export class CareActs {
   cover() { const v = this.s.pals.main.view, b = v.skin(); this.quilt ??= new Mesh(this.bubble, new MeshLambertMaterial({ color: 0xff8fb0 })); this.quilt.scale.set(0.46, b.height * 0.27, 0.62); this.quilt.position.set(0, b.height * 0.16, -0.22); v.root.add(this.quilt); }
   // ---- Mandi: busa menempel di bagian badan yang digosok, lalu hilang saat dibilas ----
   lather() {
-    const view = this.s.pals.main.view; this.spots = foamOn(view); this.bath = new Bath(FOAM.length); this.suds = new InstancedMesh(this.bubble, this.white, FOAM.length * 3); this.suds.frustumCulled = false; view.root.add(this.suds); this.drawFoam();
+    const view = this.s.pals.main.view; this.spots = foamOn(view); this.bath = new Bath(FOAM); this.suds = new InstancedMesh(this.bubble, this.white, FOAM * 3); this.suds.frustumCulled = false; view.root.add(this.suds); this.drawFoam();
   }
   rinseOff() { this.suds?.removeFromParent(); this.suds?.dispose(); this.suds = this.bath = null; }
   drawFoam() { this.spots.forEach(([x, y, z], i) => { const v = this.bath.foam[i], k = v ? 0.35 + v * 0.65 : 0; for (let n = 0; n < 3; n++) { const a = i * 1.9 + n * 2.1; setInstance(this.suds, i * 3 + n, { x: x + Math.sin(a) * 0.075 * n * k, y: y + Math.cos(a) * 0.06 * n * k, z: z + Math.cos(a * 1.3) * 0.06 * n * k, s: [0.125, 0.09, 0.075][n] * k }); } }); this.suds.instanceMatrix.needsUpdate = true; }

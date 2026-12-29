@@ -77,6 +77,7 @@ Game berlanjut tentang memelihara dan menangkap monster, di `public/monster/`. H
 | 7a+. Perasaan hewan, hati (Jengkel −15% sampai Sangat disayang +10% Serang dan Tahan; turun satu tingkat tiap tiga kali terlambat), sifat evolusi menurut cara merawat, level per tahap, merawat teman hutan, dan "Mimpi" (latihan terpandu tiap fitur, `js/dream.js`; memakai salinan simpanan sehingga tidak mengubah apa pun) | Selesai |
 | 7b. Aqua Drake dan Leaf Guardian, masing-masing tiga tahap; bisa dicoba dari Buku Panduan | Selesai |
 | 7c. Volt Lynx, Terra Golem, Zephyr Wolf, dan satu kali memilih ulang | Selesai |
+| 7d. Rancang ulang 18 bentuk Hewan Utama (`scripts/blender/main_pets.py`): siluet, sayap, dan gerak khas tiap spesies | Selesai |
 | 8-9. Multiplayer, rilis | Belum |
 
 Progres ditulis ke HP lebih dulu, lalu ke `saves/{pid}/monster` bila pemain memakai Kartu Petualang. Dua perangkat yang bentrok tidak saling menimpa: pemain memilih progres yang diteruskan.

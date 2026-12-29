@@ -5,8 +5,8 @@ export const NEEDS = { h: { name: "Kenyang", icon: "🍎", drop: 7 }, j: { name:
 export const ACTS = {
   feed: { need: "h", add: 24, bond: 1 }, play: { need: "j", add: 22, bond: 2, cost: { e: 5, c: 4 } }, rest: { need: "e", add: 6, bond: 0.25 }, bath: { need: "c", add: 100, bond: 2 }, pet: { need: "j", add: 4, bond: 1 },
 };
-/** Bagian badan yang disabuni, dalam ukuran model: ke samping, tinggi, ke depan. Semuanya menghadap kamera saat mandi. */
-export const FOAM = [[0, 1.2, 0.3], [0.22, 1.12, 0.36], [-0.2, 1.1, 0.42], [0.33, 0.86, 0.32], [0.24, 0.7, 0.5], [-0.12, 0.68, 0.58], [0.1, 0.46, 0.25], [0.2, 0.52, 0.06], [0.05, 0.63, -0.08], [0.24, 0.42, -0.16], [0.16, 0.6, -0.28], [0.21, 0.36, -0.38], [0.21, 0.2, 0.12], [-0.1, 0.2, 0.17], [0.21, 0.2, -0.32], [0.13, 0.62, -0.6], [0.17, 0.85, -0.78], [0.12, 1.06, -0.72]];
+/** Banyaknya bagian badan yang harus disabuni. */
+export const FOAM = 18;
 export const CARE_EXP = 1.4, USEFUL = 95, FAVORITE = { add: 8, bond: 1 }, PET_EVERY = 300000, KO_COST = { e: 1.5, h: 1, c: 1 };
 /** Bonus EXP latihan menurut kesehatan (rata-rata kebutuhan). Tidak ada pengurangan, jadi monster lapar tetap bisa bermain. */
 export const HEALTH_BONUS = [[75, 1.25], [50, 1.1], [0, 1]];
