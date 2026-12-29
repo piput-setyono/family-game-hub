@@ -1,5 +1,5 @@
 // Perasaan, kebiasaan merawat, dan sifat evolusi (murni). Waktu bermain (detik) dihitung pemanggil dan tidak disimpan.
-import { ACCIDENT, HEART, HEARTS, LOVE_TIME, MOOD_BOND, MOOD_GAP, MOODS, POOPS, TRIGGER, WISH } from "../data/mood.js";
+import { ACCIDENT, HEART, HEARTS, LOVE_TIME, MISSES, MOOD_BOND, MOOD_GAP, MOODS, POOPS, TRIGGER, WISH } from "../data/mood.js";
 import { FOODS } from "../data/care.js";
 import { TRAITS, WAY_USUAL } from "../data/traits.js";
 import { careNow, isFavorite } from "./care.js";
@@ -9,7 +9,7 @@ const num = (v, max) => Math.max(0, Math.min(max, Math.round((Number(v) || 0) * 
 export const dayOf = (now) => Math.floor((now + 7 * 3600000) / 86400000);
 /** Kotoran di pulau, paling banyak tiga. w = 1 berarti sembarangan (bukan di toilet). Bentuk lama hanya satu titik. */
 const cleanPoop = (po) => { const list = (Array.isArray(po) ? po : po ? [po] : []).filter((p) => Number.isFinite(p?.x) && Number.isFinite(p?.z) && Math.hypot(p.x, p.z) < 31).slice(-POOPS).map((p) => ({ x: Math.round(p.x * 10) / 10, z: Math.round(p.z * 10) / 10, ...(p.w ? { w: 1 } : {}) })); return list.length ? list : null; };
-export const cleanFeel = (f) => ({ mo: Number.isFinite(f?.mo) ? Math.max(HEART.floor, num(f.mo, 100)) : HEART.start, st: Math.floor(num(f?.st, 99)), k: Object.hasOwn(MOODS, f?.k ?? "") ? f.k : null, since: num(f?.since, 4e12), eat: num(f?.eat, 99), act: num(f?.act, 999), next: num(f?.next, 4e12), love: num(f?.love, 4e12), gift: num(f?.gift, 1e6), po: cleanPoop(f?.po) });
+export const cleanFeel = (f) => ({ mo: Number.isFinite(f?.mo) ? Math.max(HEART.floor, num(f.mo, 100)) : HEART.start, st: Math.floor(num(f?.st, 99)), ms: Math.floor(num(f?.ms, MISSES - 1)), k: Object.hasOwn(MOODS, f?.k ?? "") ? f.k : null, since: num(f?.since, 4e12), eat: num(f?.eat, 99), act: num(f?.act, 999), next: num(f?.next, 4e12), love: num(f?.love, 4e12), gift: num(f?.gift, 1e6), po: cleanPoop(f?.po) });
 export const cleanWay = (w) => Object.fromEntries(WAYS.map((k) => [k, num(w?.[k], 9999)]));
 export const feelOf = (m) => m.fe ?? cleanFeel(null);
 export const did = (m, way, n = 1) => { const w = cleanWay(m.way); return { ...m, way: { ...w, [way]: num(w[way] + n, 9999) } }; };
@@ -23,12 +23,14 @@ export const levelOf = (mo, st = 0) => HEARTS.find((h) => mo >= h.min && st >= (
 export const heartLevel = (m) => levelOf(heartOf(m), feelOf(m).st ?? 0);
 /** Seberapa jengkel: 0 baik-baik saja, 1 murung, 2 kesal, 3 jengkel. */
 export const sulk = (m) => Math.max(0, HEARTS.indexOf(heartLevel(m)) - 2);
-/** Hati bertambah atau berkurang. Turun sampai kesal menghapus hitungan "selalu ditolong". */
-export function touchHeart(m, n) { const mo = Math.max(HEART.floor, num(heartOf(m) + n, 100)); return put(m, { mo, st: mo < 40 ? 0 : feelOf(m).st ?? 0 }); }
-/** Perubahan hati per menit bermain. Yang diabaikan menurunkan; tanpa perhatian, hati yang tinggi perlahan kembali ke biasa. */
-export function heartDrift(m, now) {
-  const f = feelOf(m), c = careNow(m, now), bad = (f.k && MOODS[f.k].bad && now - f.since > HEART.wait ? HEART.ignored : 0) + (f.po?.some((p) => p.w) ? HEART.dirty : 0) + (c.h < TRIGGER.need || c.c < TRIGGER.need ? HEART.need : 0); return bad ? -bad : heartOf(m) > HEART.rest ? -HEART.fade : 0;
+export function touchHeart(m, n) { return put(m, { mo: Math.max(HEART.floor, num(heartOf(m) + n, 100)) }); }
+/** Satu kali terlambat dilayani. Catatan ketiga menurunkan hati tepat satu tingkat, lalu hitungannya mulai lagi. */
+export function miss(m) {
+  const n = (feelOf(m).ms ?? 0) + 1; if (n < MISSES) return put(m, { ms: n }); const i = HEARTS.indexOf(heartLevel(m)), next = HEARTS[Math.min(HEARTS.length - 1, i + 1)], top = HEARTS[i].min;
+  return put(m, { ms: 0, st: 0, mo: next.min === top ? heartOf(m) : Math.max(HEART.floor, Math.round((next.min + top) / 2)) });
 }
+/** Adakah yang sedang dibiarkan: permintaan, kotoran sembarangan, lapar, atau kotor. Mulas dihitung sendiri saat ia tidak tahan lagi. */
+export function waiting(m, now) { const f = feelOf(m), c = careNow(m, now); return !!((f.k && f.k !== "mules" && MOODS[f.k].bad) || f.po?.some((p) => p.w) || c.h < TRIGGER.need || c.c < TRIGGER.need); }
 /** Hati dari satu perawatan. Saat sedang murung, perhatian tetap berarti walau kebutuhannya sudah penuh. */
 export const cheered = (m, kind, useful, part = 1) => touchHeart(m, { feed: HEART.feed, play: HEART.play, bath: HEART.bath, rest: HEART.sleep, pet: HEART.pet }[kind] * part * (useful ? 1 : heartOf(m) >= 60 ? 0 : kind === "pet" ? 0.2 : 0.5));
 export const feeling = (m, now) => { const f = feelOf(m), h = heartLevel(m); return f.k ? { id: f.k, ...MOODS[f.k] } : sulk(m) ? h : f.love > now ? { id: "sayang", icon: "💖", name: "merasa disayang" } : null; };
@@ -36,7 +38,7 @@ export const feeling = (m, now) => { const f = feelOf(m), h = heartLevel(m); ret
 export const moodFactor = (m) => heartLevel(m).f;
 /** Diperiksa saat bermain. play = { up, low } detik bermain sejak tidur terakhir, dan detik dalam keadaan kotor atau lelah. Hasil: { m, event: "mulai" | "kecelakaan" | null }. */
 export function checkMood(m, now, play) {
-  const f = feelOf(m); if (f.k === "mules" && now - f.since > ACCIDENT) { const c = careNow(m, now); return { m: { ...put(touchHeart(m, -HEART.accident), { k: null, eat: 0, next: now + MOOD_GAP, st: 0, love: 0 }), care: { ...c, c: Math.max(Math.min(c.c, 20), c.c - 15) } }, event: "kecelakaan" }; }
+  const f = feelOf(m); if (f.k === "mules" && now - f.since > ACCIDENT) { const c = careNow(m, now); return { m: { ...put(miss(m), { k: null, eat: 0, next: now + MOOD_GAP, love: 0 }), care: { ...c, c: Math.max(Math.min(c.c, 20), c.c - 15) } }, event: "kecelakaan" }; }
   if (f.k || now < f.next) return { m, event: null }; const k = f.eat >= TRIGGER.eat ? "mules" : play.low >= TRIGGER.low ? "sakit" : play.up >= TRIGGER.up ? "kantuk" : f.act >= TRIGGER.act ? "bosan" : null; return k ? { m: put(m, { k, since: now }), event: "mulai" } : { m, event: null };
 }
 export const isLow = (m, now) => { const c = careNow(m, now); return c.c < TRIGGER.need || c.e < TRIGGER.need; };
@@ -46,7 +48,7 @@ export const missed = (m, last, now) => (last && now - last >= TRIGGER.away && !
 export const relieve = (m, k) => put(m, { mules: { eat: 0 }, bosan: { act: 0 } }[k] ?? {});
 /** Menolong: bond naik, dan hatinya membaik. null = bukan perasaan itu. */
 export function soothe(m, k, now) {
-  if (feelOf(m).k !== k) return null; const c = careNow(m, now), care = k === "sakit" ? { ...c, c: Math.max(c.c, 60), e: Math.max(c.e, 60) } : c; return { ...did(put(relieve(m, k), { k: null, next: now + MOOD_GAP, love: now + LOVE_TIME, mo: num(heartOf(m) + HEART.help, 100), st: Math.min(99, (feelOf(m).st ?? 0) + 1) }), "sayang"), care, bond: Math.min(100, m.bond + MOOD_BOND) };
+  if (feelOf(m).k !== k) return null; const c = careNow(m, now), care = k === "sakit" ? { ...c, c: Math.max(c.c, 60), e: Math.max(c.e, 60) } : c; return { ...did(put(relieve(m, k), { k: null, next: now + MOOD_GAP, love: now + LOVE_TIME, mo: num(heartOf(m) + HEART.help, 100), st: Math.min(99, (feelOf(m).st ?? 0) + 1), ms: Math.max(0, (feelOf(m).ms ?? 0) - 1) }), "sayang"), care, bond: Math.min(100, m.bond + MOOD_BOND) };
 }
 export const addPoop = (m, p) => put(m, { po: cleanPoop([...(feelOf(m).po ?? []), p]) });
 /** Membersihkan satu kotoran. Yang sembarangan mengembalikan sebagian hatinya. */

@@ -15,7 +15,7 @@ const NEST = AREAS.find((a) => a.id === "sarang"), by = (a, r, side = 0) => ({ x
     g = { s: simpanan mimpi, scene, battle, api, t: detik sejak langkah dimulai }. */
 export const DREAMS = {
   rasa: { bit: 1, icon: "💩", name: "Menolong saat mulas", ask: "Mau lihat dulu cara menolongnya?", start: by(TOILET, 9), data: (s) => { s.main.fe = { ...feelOf(s.main), k: "mules", since: serverNow() + 9e5, po: null, mo: 70 }; },
-    end: "Kalau sering ditolong, {n} makin kuat. Kalau diabaikan, dia jengkel dan melemah.", steps: [
+    end: "Kalau sering ditolong, {n} makin kuat. Kalau tiga kali terlambat, hatinya turun.", steps: [
       { say: "Lihat balon pikiran {n}. Perutnya mulas!", until: (g) => g.t > 4 }, { say: "Geser joystick ke Toilet. Ikuti panahnya.", mark: TOILET, until: (g) => g.scene.area?.id === "toilet" }, { say: "Tekan Antar ke toilet.", at: '[data-act="toilet"]', until: (g) => g.scene.care.kind === "toilet" || !feelOf(g.s.main).k },
       { say: "Tunggu sebentar, ya.", until: (g) => !feelOf(g.s.main).k && g.t > 1 }, { say: "Lega! Sekarang bersihkan kotorannya.", at: '[data-act="clean"]', mark: (g) => feelOf(g.s.main).po?.[0], until: (g) => !feelOf(g.s.main).po && g.t > 1 }] },
   tarung: { bit: 2, icon: "⚔️", name: "Bertarung", ask: "Mau latihan bertarung dulu dalam mimpi?", arena: "mudah", data: () => {}, weak: 0.4, end: "Hebat! Begitulah cara bertarung.", steps: [

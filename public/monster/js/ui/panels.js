@@ -14,7 +14,7 @@ import { SUPPORT_MAX } from "../data/battle.js";
 import { eggLeft, eggOf, pals } from "../systems/breed.js";
 import { growButtons } from "./growth-ui.js";
 import { feelOf, heartLevel, heartOf } from "../systems/mood.js";
-import { CURE, HEARTS } from "../data/mood.js";
+import { CURE, HEARTS, MISSES } from "../data/mood.js";
 import { TRAITS } from "../data/traits.js";
 import { STAGE_NAMES } from "../data/growth.js";
 import { summary } from "../systems/save.js";
@@ -57,8 +57,8 @@ let shown = "main";
 /** Kartu monster: semua milik pemain, dengan statistik dan skill. onRename(slot, nama). */
 /** Hati hewan utama di kartunya: tingkat, pengaruhnya, dan cara memperbaikinya. */
 function heartBox(m) {
-  const h = heartLevel(m), pct = Math.round((h.f - 1) * 100), left = Math.max(0, HEARTS[0].streak - (feelOf(m).st ?? 0)), tip = h.id === "sayang" ? "Karena kamu selalu menolong tepat waktu." : h.id === "bahagia" ? `Tolong ${left} kali lagi tanpa terlambat untuk bonus terbesar.` : h.f === 1 ? "Sering dirawat akan membuatnya lebih kuat." : "Tolong permintaannya, bersihkan kotorannya, beri makan, ajak main, mandikan, dan elus.";
-  return el("div", { class: `heartbox ${h.f < 1 ? "turun" : h.f > 1 ? "naik" : ""}`, "data-heart": h.id }, bar(`${h.icon} Hati: ${h.name}`, Math.round(heartOf(m)), 100, "bond"), el("small", { textContent: `Serang dan Tahan ${pct ? `${pct > 0 ? "+" : ""}${pct}%` : "normal"}. ${tip}` }));
+  const h = heartLevel(m), pct = Math.round((h.f - 1) * 100), left = Math.max(0, HEARTS[0].streak - (feelOf(m).st ?? 0)), tip = h.id === "sayang" ? "Karena kamu selalu menolongnya." : h.id === "bahagia" ? `Tolong ${left} kali lagi untuk bonus terbesar.` : h.f === 1 ? "Sering dirawat akan membuatnya lebih kuat." : "Tolong permintaannya, bersihkan kotorannya, beri makan, ajak main, mandikan, dan elus.";
+  return el("div", { class: `heartbox ${h.f < 1 ? "turun" : h.f > 1 ? "naik" : ""}`, "data-heart": h.id }, bar(`${h.icon} Hati: ${h.name}`, Math.round(heartOf(m)), 100, "bond"), el("small", { textContent: `Serang dan Tahan ${pct ? `${pct > 0 ? "+" : ""}${pct}%` : "normal"}. ${tip}` }), el("small", { class: "telat", textContent: `Terlambat ${"●".repeat(feelOf(m).ms ?? 0)}${"○".repeat(MISSES - (feelOf(m).ms ?? 0))} Tiga kali, hatinya turun satu tingkat. Menolongnya menghapus satu.` }));
 }
 export function openCard(save, onRename, slot = shown, needs = null, onUpgrade = null, acts = {}) {
   const all = { main: save.main, ...pals(save) }; shown = all[slot] ? slot : "main"; const m = all[shown], s = speciesOf(m), st = statsOf(m), top = m.lv >= maxLevel(m), row = (k, v) => el("div", {}, el("small", { textContent: k }), el("b", { textContent: v }));

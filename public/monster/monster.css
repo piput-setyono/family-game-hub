@@ -48,3 +48,4 @@
 @media (orientation:portrait){#coach{top:calc(var(--st) + 6px);max-width:94vw}}
 #mon #monHeart{font-size:1.05rem;margin-left:4px;display:inline-block;vertical-align:top}#monHeart.low{animation:hati 1s infinite alternate}@keyframes hati{to{transform:scale(1.25)}}
 .heartbox{border:2px solid #d9d5ea;border-radius:14px;padding:7px 10px;display:grid;gap:3px}.heartbox.turun{border-color:#ff8f7e;background:#fff0ec}.heartbox.naik{border-color:#ff9fb6;background:#fff1f6}.stats .turun b{color:#c8361f}.stats .naik b{color:#148a4a}#duelMain.lesu{color:#c8361f}
+.heartbox .telat{opacity:.85}

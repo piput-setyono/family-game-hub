@@ -2,9 +2,9 @@
 import { $, el, toast } from "../../js/ui/dom.js";
 import { serverNow } from "../../js/firebase/client.js";
 import { FOODS } from "./data/care.js";
-import { HEARTS, MOODS, NAP, WISH } from "./data/mood.js";
+import { HEART, HEARTS, MISSES, MOODS, NAP, WISH } from "./data/mood.js";
 import { SPECIES } from "./data/species.js";
-import { addPoop, befriend, checkMood, cleanUp, feeling, feelOf, gift, heartDrift, heartLevel, isLow, missed, relieve, soothe, touchHeart } from "./systems/mood.js";
+import { addPoop, befriend, checkMood, cleanUp, feeling, feelOf, gift, heartLevel, isLow, miss, missed, relieve, soothe, waiting } from "./systems/mood.js";
 
 export class Feelings {
   /** ctx: { scene(), saves(), battle(), change(simpanan, segera), area(), pop(titik, teks, gaya), play(suara) } */
@@ -15,16 +15,16 @@ export class Feelings {
     const s = this.c.saves()?.data, scene = this.c.scene(); if (!s || document.hidden || !(scene || this.c.battle()) || scene?.posing || scene?.atNest) return; const now = serverNow(); this.play.up += dt; this.play.low = isLow(s.main, now) ? this.play.low + dt : 0; if (this.c.battle()) return; if (this.beat(s, now, dt)) return;
     const r = checkMood(s.main, now, this.play); if (r.event === "mulai" && feelOf(r.m).k === "mules" && this.c.first) { this.c.change({ ...s, main: r.m }); this.c.first(() => toast(`${MOODS.mules.say.replace("{n}", s.main.name)}.`)); return; }
     if (r.event === "mulai") { this.c.change({ ...s, main: r.m }); toast(`${MOODS[feelOf(r.m).k].say.replace("{n}", s.main.name)}.`); this.c.play("gem"); this.c.area(); }
-    if (r.event === "kecelakaan") { const b = scene.pals.main?.f.b, here = b && !scene.wild; this.c.change({ ...s, main: here ? addPoop(r.m, { x: b.x - Math.sin(b.a) * 0.9, z: b.z - Math.cos(b.a) * 0.9, w: 1 }) : r.m }); toast(here ? `Ups, ${s.main.name} buang air sembarangan! Hatinya turun.` : `${s.main.name} buang air di semak-semak. Hatinya turun.`); this.c.play("land"); }
+    if (r.event === "kecelakaan") { const b = scene.pals.main?.f.b, here = b && !scene.wild; this.c.change({ ...s, main: here ? addPoop(r.m, { x: b.x - Math.sin(b.a) * 0.9, z: b.z - Math.cos(b.a) * 0.9, w: 1 }) : r.m }); this.late(s.main, r.m, here ? `Ups, ${s.main.name} buang air sembarangan` : `${s.main.name} buang air di semak-semak`); }
     if (!scene.wild) this.wishes(dt, s);
   }
-  /** Hati berubah pelan selama bermain. Disimpan tiap tiga angka, atau saat tingkatnya berganti. Hasil true bila tingkatnya baru saja turun. */
-  beat(s, now, dt) {
-    const rate = heartDrift(s.main, now); if (!rate) { this.drift = 0; return false; } this.drift += (rate * dt) / 60; const m = touchHeart(s.main, this.drift), a = heartLevel(s.main), b = heartLevel(m); if (a === b && this.drift > -3) return false; this.drift = 0; this.c.change({ ...s, main: m }); if (a === b) return false; this.mood(m, a, b); return HEARTS.indexOf(b) > 2;
-  }
+  /** Yang dibiarkan terlalu lama dicatat sebagai satu kali terlambat. Hasil true bila baru saja dicatat. */
+  beat(s, now, dt) { if (!waiting(s.main, now)) { this.drift = 0; return false; } if ((this.drift += dt) < HEART.late) return false; this.drift = 0; const m = miss(s.main); this.c.change({ ...s, main: m }); this.late(s.main, m, `${s.main.name} menunggu terlalu lama`); return true; }
+  /** Sesudah terlambat: tingkat hatinya turun, atau baru peringatan. */
+  late(a, b, text) { const x = heartLevel(a), y = heartLevel(b); if (x !== y) return this.mood(b, x, y); toast(`${text}. ${feelOf(b).ms ? `Terlambat ${feelOf(b).ms} dari ${MISSES}.` : "Ayo rawat dia!"}`); this.c.play("land"); }
   /** Memberi tahu saat tingkat hati berganti. */
   mood(m, a, b) {
-    const i = HEARTS.indexOf(b), up = i < HEARTS.indexOf(a), pct = Math.round((b.f - 1) * 100); if (!up && i < 3) return; toast(up ? `${b.icon} ${m.name} sekarang ${b.name.toLowerCase()}!${pct > 0 ? ` Serang dan Tahan +${pct}%.` : pct ? "" : " Statusnya pulih."}` : `${b.icon} ${m.name} ${b.name.toLowerCase()} karena kurang diperhatikan. Serang dan Tahan ${pct}%.`); this.c.play(up ? "gem" : "land");
+    const i = HEARTS.indexOf(b), up = i < HEARTS.indexOf(a), pct = Math.round((b.f - 1) * 100); toast(up ? `${b.icon} ${m.name} sekarang ${b.name.toLowerCase()}!${pct > 0 ? ` Serang dan Tahan +${pct}%.` : pct ? "" : " Statusnya pulih."}` : `${b.icon} ${m.name} ${b.name.toLowerCase()} karena ${MISSES} kali terlambat dirawat. Serang dan Tahan ${pct ? `${pct > 0 ? "+" : ""}${pct}%` : "normal"}.`); this.c.play(up ? "gem" : "land");
   }
   wishes(dt, s) {
     if (this.wish) { if ((this.wish.left -= dt) <= 0 || !s.forest[this.wish.slot]) { this.wish = null; this.c.area(); } return; } if ((this.next -= dt) > 0) return; this.next = WISH.every; const scene = this.c.scene(), list = Object.keys(scene.pals).filter((k) => k !== "main" && s.forest[k]); if (!list.length) return;
