@@ -191,7 +191,7 @@ async function open() {
   const turn = ++opening; battle = null; endFight(); saves?.close(); $("hatchTap").hidden = $("pick").hidden = $("mon").hidden = $("trainBox").hidden = true;
   engine?.destroy(); engine = scene = null; $("w3Load").hidden = false; $("w3Error").hidden = true; $("w3Bar").style.transform = "scaleX(0)";
   try {
-    engine = new Engine3D($("w3View"), { onNotice: toast }); engine.onQuality = () => { log.reset(); paint(); };
+    engine = new Engine3D($("w3View"), { onNotice: toast, quality: "medium" }); engine.onQuality = () => { log.reset(); paint(); };
     scene = await engine.start(IslandScene, EVENTS, bar); scene.after = () => feel.draw(); scene.setView(store.get("kamera")); log.reset(); paint();
     saves = new SaveStore({ onState: (s) => paintStatus(s, saves?.account), ask: askSave, onReplace: (s) => show(s) }); const data = await saves.open(); if (turn !== opening || !scene) return; paintStatus(saves.status, saves.account); if (saves.notice) toast(saves.notice);
     if (data) { await show(data); clock(); greet(); } else await welcome(); $("w3Load").hidden = true;

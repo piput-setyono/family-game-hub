@@ -9,9 +9,9 @@ import { PerformanceManager, savedQuality, saveQuality } from "./performance-man
 
 export const DT = 1 / 60;
 export class Engine3D {
-  constructor(host, { onNotice = () => {} } = {}) {
+  constructor(host, { onNotice = () => {}, quality = undefined } = {}) {
     this.host = host; this.notice = onNotice; this.alive = true; this.paused = false; this.acc = 0;
-    this.perf = new PerformanceManager({ quality: savedQuality(), onScale: () => this.renderer.fit(), onSlow: () => { if (this.perf.quality === "low") return; this.setQuality("low"); onNotice("Grafis diturunkan ke Rendah supaya lancar."); } });
+    this.perf = new PerformanceManager({ quality: savedQuality(quality), onScale: () => this.renderer.fit(), onSlow: () => { if (this.perf.quality === "low") return; this.setQuality("low"); onNotice("Grafis diturunkan ke Rendah supaya lancar."); } });
     this.renderer = new Renderer(host, this.perf, { onLost: () => { this.paused = true; onNotice("Grafis terhenti sebentar. Memulihkan…"); }, onRestored: () => { this.paused = false; this.perf.reset(); this.last = 0; } });
     this.cameras = new CameraManager(); this.input = new InputManager(host); this.assets = new AssetManager(); this.audio = new AudioManager();
     this.renderer.onFit = (w, h) => this.cameras.resize(w, h, this.perf.spec.far); this.renderer.fit();

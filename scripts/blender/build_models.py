@@ -20,11 +20,11 @@ rad = math.radians
 
 class Geo:
     """Kumpulan titik + sisi + indeks palet + bobot tulang."""
-    def __init__(self): self.v, self.f, self.c, self.w, self.flat = [], [], [], [], set()  # flat: nomor sisi yang bersudut tegas
+    def __init__(self): self.v, self.f, self.c, self.w, self.flat, self.t, self.meat, self.fuse = [], [], [], [], set(), [], set(), False  # t: (ujung, lambaian) tiap titik; meat: sisi kulit yang dilebur menjadi satu;  flat: nomor sisi yang bersudut tegas
 
     def add(self, verts, faces, color, weight=None):
         o = len(self.v)
-        self.v += [tuple(p) for p in verts]
+        self.v += [tuple(p) for p in verts]; self.t += [(0.0, 0.0)] * len(verts)
         self.w += [weight(Vector(p)) if callable(weight) else weight for p in verts]
         for f in faces: self.f.append(tuple(i + o for i in f)); self.c.append(color)
         return self
@@ -104,6 +104,49 @@ class Geo:
         return ob
 
 
+MIX = (SKIN, HAIR, ACCENT, WHITE)  # campuran warna kulit yang dilebur; sisanya SHIRT
+def pet_object(g, name, sharp=60):
+    """Badan hewan. Bila g.fuse, bagian kulit (bola dan tabung) dilebur menjadi satu permukaan halus dengan peralihan warna yang lembut.
+    Tiap titik juga membawa tone = (gelap di lekukan, dekat ujung helai, lambaian) dan _mix untuk shader di pet-material.js."""
+    import numpy as np
+    from mathutils.bvhtree import BVHTree
+    from mathutils.kdtree import KDTree
+    mix = [(0.0, 0.0, 0.0, 1.0)] * len(g.v)
+    if g.fuse and g.meat:
+        F = sorted(g.meat); used = sorted({i for f in F for i in g.f[f]}); at = {v: k for k, v in enumerate(used)}; src = [Vector(g.v[i]) for i in used]; faces = [tuple(at[i] for i in g.f[f]) for f in F]; cols = [g.c[f] for f in F]
+        me = bpy.data.meshes.new("lebur"); me.from_pydata(src, [], faces); me.update()
+        import bmesh
+        bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free(); ob = bpy.data.objects.new("lebur", me); bpy.context.collection.objects.link(ob)
+        r = ob.modifiers.new("r", "REMESH"); r.mode = "VOXEL"; r.voxel_size = 0.0145; s = ob.modifiers.new("s", "SMOOTH"); s.factor = 0.5; s.iterations = 7
+        count = lambda: (lambda o: (len(o.data.polygons), o))(ob.evaluated_get(bpy.context.evaluated_depsgraph_get())); n0 = count()[0]; d = ob.modifiers.new("d", "DECIMATE"); d.use_collapse_triangulate = True; d.ratio = min(1.0, g.fuse / (n0 * 2)); ev = count()[1].data
+        P = np.array([v.co[:] for v in ev.vertices]); N = np.array([v.normal[:] for v in ev.vertices]); P = P + N * 0.005; T = [tuple(p.vertices) for p in ev.polygons]; m = len(P)
+        E = np.array([e.vertices[:] for e in ev.edges]); deg = np.zeros(m); np.add.at(deg, E[:, 0], 1); np.add.at(deg, E[:, 1], 1)
+        def blur(X, k):
+            for _ in range(k): S = np.zeros_like(X); np.add.at(S, E[:, 0], X[E[:, 1]]); np.add.at(S, E[:, 1], X[E[:, 0]]); X = X * 0.5 + 0.5 * S / np.maximum(deg, 1)[:, None]
+            return X
+        tree = BVHTree.FromPolygons(src, faces); C = np.zeros((m, 4)); kd = KDTree(len(src)); [kd.insert(p, i) for i, p in enumerate(src)]; kd.balance(); names = sorted({b for i in used for b in (g.w[i] or {})}); W = np.zeros((m, len(names)))
+        for i in range(m):
+            f = tree.find_nearest(Vector(P[i]))[2]
+            if cols[f] in MIX: C[i, MIX.index(cols[f])] = 1
+            for _, j, dist in kd.find_n(Vector(P[i]), 6):
+                k = 1 / (dist + 0.004) ** 2
+                for b, x in (g.w[used[j]] or {}).items(): W[i, names.index(b)] += k * x
+        C = blur(C, 1); W = blur(W / np.maximum(W.sum(1), 1e-9)[:, None], 4); W[W < 0.03] = 0; W /= W.sum(1)[:, None]
+        bpy.data.objects.remove(ob); keep = [k for k in range(len(g.f)) if k not in g.meat]; live = sorted({i for k in keep for i in g.f[k]}); to = {v: k + m for k, v in enumerate(live)}
+        g.flat = {len(T) + q for q, k in enumerate(keep) if k in g.flat}; f2 = [tuple(to[i] for i in g.f[k]) for k in keep]; c2 = [g.c[k] for k in keep]
+        g.v = [tuple(p) for p in P] + [g.v[i] for i in live]; g.w = [{names[b]: float(x) for b, x in enumerate(row) if x > 0} for row in W] + [g.w[i] for i in live]; g.t = [(0.0, 0.0)] * m + [g.t[i] for i in live]; g.f = T + f2; g.c = [SHIRT] * len(T) + c2
+        mix = [(a, b, c, 1 - d) for a, b, c, d in C.tolist()] + [(0.0, 0.0, 0.0, 1.0)] * len(live)
+    ob = g.object(name, sharp); me = ob.data; tree = BVHTree.FromPolygons([Vector(v) for v in g.v], g.f); rnd = np.random.default_rng(3); tone = np.zeros((len(g.v), 4)); tone[:, 3] = 1; D = rnd.normal(size=(18, 3)); D /= np.linalg.norm(D, axis=1)[:, None]; D = [Vector(d) for d in D]
+    for i, v in enumerate(me.vertices):  # bayangan di lekukan: berapa banyak arah yang tertutup bagian lain
+        n = v.normal; o = v.co + n * 0.014; hit = 0.0
+        for d in D:
+            q = (d + n * 1.05); q.normalize(); x = tree.ray_cast(o, q, 0.42)[3]
+            if x is not None: hit += 1 - x / 0.42
+        tone[i, 0] = min(1.0, hit / len(D) * 1.9); tone[i, 1], tone[i, 2] = g.t[i]
+    a = me.color_attributes.new("tone", "FLOAT_COLOR", "POINT"); a.data.foreach_set("color", tone.astype("f").ravel()); me.color_attributes.active_color = a
+    if g.fuse: q = me.attributes.new("_mix", "FLOAT_COLOR", "POINT"); q.data.foreach_set("color", np.array(mix, "f").ravel())
+    return ob
+
 def material():
     m = bpy.data.materials.get("palet") or bpy.data.materials.new("palet")
     return m
@@ -114,7 +157,7 @@ def reset():
 def export(path, anim=False):
     full = os.path.join(OUT, path); os.makedirs(os.path.dirname(full), exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=full, export_format="GLB", export_yup=True, export_apply=not anim, export_materials="EXPORT", export_animations=anim,
-                              export_animation_mode="ACTIONS", export_force_sampling=True, export_frame_step=2, export_skins=anim, export_optimize_animation_size=True, export_extras=False)
+                              export_animation_mode="ACTIONS", export_force_sampling=True, export_frame_step=2, export_skins=anim, export_optimize_animation_size=True, export_extras=False, export_attributes=anim, export_vertex_color="ACTIVE" if anim else "MATERIAL", export_all_vertex_colors=False)
     tris = sum(len(o.data.loop_triangles) if (o.data.calc_loop_triangles() or True) else 0 for o in bpy.data.objects if o.type == "MESH")
     print(f"MODEL {path}: {os.path.getsize(full) / 1024:.0f} KB, {tris} segitiga")
 
@@ -771,7 +814,7 @@ def isle():
 
 
 # ---------------------------------------------------------------- monster (Monster Pals)
-def creature(path, joints, build, hop=False, swing=1.0, look=7, flap=1.0):
+def creature(path, joints, build, hop=False, swing=1.0, look=7, flap=1.0, fuse=False):
     """Satu kerangka 11 tulang dan 11 animasi untuk semua monster berkaki empat; hanya letak sendi dan bentuknya yang berbeda.
     swing = lebar langkah, look = seberapa jauh menoleh, flap = besar kepakan bila ada sayap. build(g, attach, extras) mengisi badan; extras = bagian yang bisa ditampilkan atau disembunyikan (gender)."""
     reset()
@@ -789,7 +832,7 @@ def creature(path, joints, build, hop=False, swing=1.0, look=7, flap=1.0):
         ob.matrix_parent_inverse = (arm.matrix_world @ b.matrix_local @ Matrix.Translation((0, b.length, 0))).inverted()
     class Lean(Geo):  # bola dengan segitiga lebih sedikit: banyak monster tampil sekaligus di HP
         def ball(self, c, r, color, weight=None, seg=12, rings=8, rot=None): return Geo.ball(self, c, r, color, weight, max(6, round(seg * 0.78)), max(4, round(rings * 0.74)), rot)
-    g = Lean(); build(g, attach); body = g.object("badan", 60); body.parent = arm
+    g = Lean(); g.fuse = fuse; build(g, attach); body = pet_object(g, "badan"); body.parent = arm
     mod = body.modifiers.new("rangka", "ARMATURE"); mod.object = arm
 
     sc = bpy.context.scene; sc.render.fps = 30; arm.animation_data_create()

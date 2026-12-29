@@ -6,7 +6,7 @@ export const QUALITY = {
 };
 export const DEFAULT_QUALITY = "low";
 const KEY = "fk.quality";
-export function savedQuality() { try { const q = localStorage.getItem(KEY); return Object.hasOwn(QUALITY, q ?? "") ? q : DEFAULT_QUALITY; } catch { return DEFAULT_QUALITY; } }
+export function savedQuality(first = DEFAULT_QUALITY) { try { const q = localStorage.getItem(KEY); return Object.hasOwn(QUALITY, q ?? "") ? q : first; } catch { return first; } }
 export function saveQuality(q) { try { localStorage.setItem(KEY, q); } catch { /* penyimpanan diblokir */ } }
 
 export class PerformanceManager {

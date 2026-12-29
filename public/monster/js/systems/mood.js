@@ -68,3 +68,5 @@ export function befriend(save, slot, kind, wish, small = true) {
 export function traitNow(m) { const w = cleanWay(m.way); return Object.keys(TRAITS).reduce((a, b) => (w[TRAITS[b].way] / WAY_USUAL[TRAITS[b].way] > w[TRAITS[a].way] / WAY_USUAL[TRAITS[a].way] ? b : a), "penyayang"); }
 export const cleanTraits = (tr, stage) => Array.from({ length: stage }, (_, i) => (Object.hasOwn(TRAITS, tr?.[i] ?? "") ? tr[i] : "penyayang"));
 export const traitCount = (m, id) => (m.tr ?? []).filter((t) => t === id).length;
+/** Sifat terkuat: yang paling sering didapat; bila seri, yang terakhir. */
+export const strongest = (tr) => (tr?.length ? tr.reduce((a, b) => (tr.filter((t) => t === b).length >= tr.filter((t) => t === a).length ? b : a)) : null);
