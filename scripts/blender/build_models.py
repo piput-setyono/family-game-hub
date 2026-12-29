@@ -20,7 +20,7 @@ rad = math.radians
 
 class Geo:
     """Kumpulan titik + sisi + indeks palet + bobot tulang."""
-    def __init__(self): self.v, self.f, self.c, self.w, self.flat, self.t, self.meat, self.fuse = [], [], [], [], set(), [], set(), False  # t: (ujung, lambaian) tiap titik; meat: sisi kulit yang dilebur menjadi satu;  flat: nomor sisi yang bersudut tegas
+    def __init__(self): self.v, self.f, self.c, self.w, self.flat, self.t, self.meat, self.fuse, self.paint = [], [], [], [], set(), [], set(), False, []  # t: (ujung, lambaian) tiap titik; meat: sisi kulit yang dilebur menjadi satu;  flat: nomor sisi yang bersudut tegas
 
     def add(self, verts, faces, color, weight=None):
         o = len(self.v)
@@ -94,7 +94,7 @@ class Geo:
             f.smooth = k not in self.flat
             for l in f.loops: l[uv].uv = ((col + 0.5) / PAL, 0.5)
         bm.to_mesh(me); bm.free()
-        me.set_sharp_from_angle(angle=rad(sharp)); me.materials.append(material())
+        me.set_sharp_from_angle(angle=rad(sharp)); [setattr(me.polygons[k], "use_smooth", False) for k in self.flat]; me.materials.append(material())
         ob = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(ob)
         names = sorted({b for w in self.w if w for b in w})
         for b in names:
@@ -131,6 +131,9 @@ def pet_object(g, name, sharp=60):
             for _, j, dist in kd.find_n(Vector(P[i]), 6):
                 k = 1 / (dist + 0.004) ** 2
                 for b, x in (g.w[used[j]] or {}).items(): W[i, names.index(b)] += k * x
+        for c, q, col in g.paint:  # bercak warna yang dilukis tanpa mengubah bentuk
+            hit = ((P - np.array(c)) / np.array(q)); hit = (hit ** 2).sum(1) < 1; C[hit] = 0
+            if col in MIX: C[hit, MIX.index(col)] = 1
         C = blur(C, 1); W = blur(W / np.maximum(W.sum(1), 1e-9)[:, None], 4); W[W < 0.03] = 0; W /= W.sum(1)[:, None]
         bpy.data.objects.remove(ob); keep = [k for k in range(len(g.f)) if k not in g.meat]; live = sorted({i for k in keep for i in g.f[k]}); to = {v: k + m for k, v in enumerate(live)}
         g.flat = {len(T) + q for q, k in enumerate(keep) if k in g.flat}; f2 = [tuple(to[i] for i in g.f[k]) for k in keep]; c2 = [g.c[k] for k in keep]

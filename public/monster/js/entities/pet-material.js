@@ -16,7 +16,7 @@ const NOISE = `
 float hash3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float noise3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(hash3(i), hash3(i + vec3(1,0,0)), f.x), mix(hash3(i + vec3(0,1,0)), hash3(i + vec3(1,1,0)), f.x), f.y), mix(mix(hash3(i + vec3(0,0,1)), hash3(i + vec3(1,0,1)), f.x), mix(hash3(i + vec3(0,1,1)), hash3(i + vec3(1,1,1)), f.x), f.y), f.z); }`;
 const HEAD = `
-uniform float uTime, uGrain, uTall; uniform vec3 uTip; varying vec3 vPet, vPetN, vTone; varying vec4 vMix;
+uniform float uTime, uGrain, uTall, uTipOn; uniform vec3 uTip; varying vec3 vPet, vPetN, vTone; varying vec4 vMix;
 #ifdef PET_FX
 uniform float uFx, uSign, uElement, uTrait; uniform vec3 uFxColor, uSignColor;
 #endif
@@ -52,7 +52,7 @@ if (eye < .5) {
   float hair = noise3(vPet * vec3(58., 17., 40.)), soft = noise3(vPet * 6.);
   if (uGrain < .5) coat *= .9 + .2 * hair + .08 * soft; else if (uGrain < 1.5) { float s = mix(scaleRow(vPet.xy), scaleRow(vPet.zy), smoothstep(.35, .75, abs(vPetN.x))); coat *= .86 + .13 * s + .1 * soft; }
   else if (uGrain < 2.5) coat *= .8 + .26 * noise3(vPet * 13.) + .14 * soft - .2 * pow(1. - abs(2. * noise3(vPet * 5.5) - 1.), 14.); else coat *= .95 + .07 * hair + .05 * soft;
-  float hot = (slot == 5. || slot == 15.) ? step(.6, vTone.z) : 0.; coat = mix(coat, uTip, hot * smoothstep(.3, 1., vTone.y) * .72); coat *= mix(1., .82 + .34 * vTone.y, step(.001, vTone.z));
+  float hot = (slot == 5. || slot == 15. || slot == 10.) ? step(.25, vTone.z) : (slot == 12. || slot == 13.) ? .8 * step(.45, uTipOn) * step(uTipOn, .7) : 0.; coat = mix(coat, uTip, hot * smoothstep(uTipOn > .7 ? .3 : .55, 1., vTone.y) * uTipOn); coat *= mix(1., .82 + .34 * vTone.y, step(.001, vTone.z));
   coat *= .88 + .16 * smoothstep(0., uTall * .75, vPet.y); coat *= mix(vec3(1.), vec3(.5, .4, .52), vTone.x * .85);
 }
 diffuseColor.rgb = coat;`;
@@ -65,8 +65,8 @@ if (eye < .5) { float e = uFx * clamp(element(vPet), 0., 1.5), s = uSign * signs
 #endif
 `;
 /** pet = null untuk monster hutan: tekstur dan kilau yang sama tanpa corak. */
-export function petMaterial(colors, { element = "nature", tall = 1.4, ultimate = false, trait = null, traitColor = "#ffffff" } = {}) {
-  const m = paletteMaterial(colors), c = COAT[element], u = (m.pet = { uTime: { value: 0 }, uGrain: { value: c.grain }, uTall: { value: tall }, uTip: { value: new Color(c.tip) }, uFx: { value: 0 }, uSign: { value: 0 }, uElement: { value: ELEMENT_FX[element].id }, uTrait: { value: TRAIT_FX[trait] ?? 0 }, uFxColor: { value: new Color(ELEMENT_FX[element].color) }, uSignColor: { value: new Color(traitColor) } });
+export function petMaterial(colors, { element = "nature", tall = 1.4, ultimate = false, trait = null, traitColor = null, tint = false } = {}) {
+  const m = paletteMaterial(colors), c = COAT[element], u = (m.pet = { uTime: { value: 0 }, uGrain: { value: c.grain }, uTall: { value: tall }, uTip: { value: new Color((tint && traitColor) || c.tip) }, uTipOn: { value: tint && traitColor ? 0.62 : 0.72 }, uFx: { value: 0 }, uSign: { value: 0 }, uElement: { value: ELEMENT_FX[element].id }, uTrait: { value: TRAIT_FX[trait] ?? 0 }, uFxColor: { value: new Color(ELEMENT_FX[element].color) }, uSignColor: { value: new Color(traitColor ?? "#ffffff") } });
   m.defines = { ...m.defines, ...(ultimate ? { PET_FX: 1 } : {}) }; m.customProgramCacheKey = () => `pet${ultimate ? 1 : 0}`;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
