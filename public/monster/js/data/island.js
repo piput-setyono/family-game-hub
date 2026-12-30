@@ -33,6 +33,8 @@ export const TOILET = { id: "toilet", name: "Toilet", icon: "🚽", note: "Antar
 /** Area di dekat pemain, atau null. */
 export const areaAt = (x, z) => (Math.abs(x) < 1.7 && z > 26.6 ? DOCK_AREA : null) ?? (Math.hypot(TOILET.x - x, TOILET.z - z) < 2.9 ? TOILET : null) ?? AREAS.find((s) => Math.hypot(s.x - x, s.z - z) < PAD + 0.6) ?? null;
 
+/** Tempat teman hutan boleh berhenti: di luar area yang punya tombol sendiri, supaya selalu bisa dielus dan diberi makan. */
+export const openSpot = (x, z) => [[0, 2], [1.9, 0], [-1.9, 0], [0, -2], [0, 0]].every(([u, w]) => { const a = areaAt(x + u, z + w); return !a || a.id === "panggung"; });
 export function buildIsland() {
   const rnd = mulberry32(20261228), plants = [], free = (x, z, gap) => Math.hypot(x, z) > PLAZA + 1.2 && pathDistance(x, z) > 1.7 && AREAS.every((s) => Math.hypot(s.x - x, s.z - z) > PAD + 0.9) && !(z > 20 && Math.abs(x) < 6) && Math.hypot(TOILET.x - x, TOILET.z - z) > 3.2 && plants.every((p) => Math.hypot(p.x - x, p.z - z) > gap);
   const scatter = (kind, n, r0, r1, gap, s0, s1) => { for (let i = 0, tries = 0; i < n && tries < n * 80; tries++) { const a = rnd() * 6.283, r = Math.sqrt(r0 * r0 + rnd() * (r1 * r1 - r0 * r0)), x = Math.sin(a) * r, z = Math.cos(a) * r; if (!free(x, z, gap)) continue; plants.push({ kind, x, z, y: height(x, z), a: rnd() * 6.283, s: s0 + rnd() * (s1 - s0) }); i++; } };

@@ -12,11 +12,11 @@ export class Follower {
     const k = d < gap ? 0 : Math.min(speed, 0.18 + (d - gap) * 0.42), stuck = k > 0.3 && b.v < 0.5 && b.onGround ? (this.jam = (this.jam ?? 0) + dt) : (this.jam = 0); if (stuck > 0.7) this.jam = 0;
     stepRunner(b, { x: d ? (dx / d) * k : 0, z: d ? (dz / d) * k : 0, jump: stuck > 0.7, slide: false }, this.w, dt); if (!k && face !== null) b.a = wrapAngle(b.a + wrapAngle(face - b.a) * (1 - Math.exp(-9 * dt))); return !k;
   }
-  /** Berkeliaran ke seluruh pulau: jalan santai, kadang berlari kecil, lalu berhenti sebentar. */
-  roam(far, dt, rnd = Math.random, naps = true) {
+  /** Berkeliaran ke seluruh pulau: jalan santai, kadang berlari kecil, lalu berhenti sebentar. ok(x, z) = boleh berhenti di sana. */
+  roam(far, dt, rnd = Math.random, naps = true, ok = () => true) {
     if (this.goal && this.toward(this.goal.x, this.goal.z, dt, { gap: 0.35, speed: this.goal.pace, warp: 90 })) { this.goal = null; this.idle = 1.2 + rnd() * 3.6; const k = rnd(); this.mood = k < 0.3 ? "eat" : naps && k < 0.38 ? "sleep" : "idle"; if (this.mood === "sleep") this.idle += 6; }
     if (this.goal) { this.trip += dt; if (this.trip > 12) this.goal = null; return; } this.toward(this.b.x, this.b.z, dt); if ((this.idle -= dt) > 0) return; this.mood = "idle";
-    for (let i = 0; i < 14; i++) { const a = rnd() * 6.283, q = 3 + rnd() * 8, x = this.b.x + Math.sin(a) * q, z = this.b.z + Math.cos(a) * q; if (Math.hypot(x, z) > far || !clearPath(this.w.posts, this.b.x, this.b.z, x, z)) continue; this.goal = { x, z, pace: rnd() < 0.25 ? 0.62 : 0.34 }; this.trip = 0; return; }
+    for (let i = 0; i < 14; i++) { const a = rnd() * 6.283, q = 3 + rnd() * 8, x = this.b.x + Math.sin(a) * q, z = this.b.z + Math.cos(a) * q; if (Math.hypot(x, z) > far || !ok(x, z) || !clearPath(this.w.posts, this.b.x, this.b.z, x, z)) continue; this.goal = { x, z, pace: rnd() < 0.25 ? 0.62 : 0.34 }; this.trip = 0; return; }
     const r = Math.hypot(this.b.x, this.b.z) || 1; this.goal = { x: this.b.x - (this.b.x / r) * 3, z: this.b.z - (this.b.z / r) * 3, pace: 0.34 }; this.trip = 8; // terjepit: mundur ke arah alun-alun
   }
   /** Berjalan-jalan pelan: pindah tempat, diam, makan rumput, atau tidur. */

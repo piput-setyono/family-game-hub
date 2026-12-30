@@ -16,7 +16,7 @@ import { SkillFx } from "../entities/skill-fx.js";
 import { SPECIES } from "../data/species.js";
 import { FOODS, FRUIT_SPOTS } from "../data/care.js";
 import { Training } from "../systems/training.js";
-import { AREAS, DOCK, DUMMY, EDGE, PAD, PATHS, PLAZA, RINGSIDE, SEA, START, TOILET, areaAt, buildIsland, height } from "../data/island.js";
+import { AREAS, DOCK, DUMMY, EDGE, PAD, PATHS, PLAZA, RINGSIDE, SEA, START, TOILET, areaAt, buildIsland, height, openSpot } from "../data/island.js";
 
 const NEST = AREAS.find((s) => s.id === "sarang");
 const FILES = [CHARACTER_FILE, "environment/taman.glb", "environment/pulau.glb"];
@@ -138,7 +138,7 @@ export class IslandScene {
       if (this.e.input.take("pet") && !this.care.kind && !(this.petting > 0)) { if (this.gapTo(p) > FAR) this.call(); else { this.petting = 0.7; this.follow = Math.max(this.follow, 12); this.calling = 0; } }
       for (const ev of this.train.step(dt)) this.trained(ev, p);
     }
-    for (const [slot, q] of Object.entries(this.pals)) if (slot !== "main") { const m = this.save?.forest[slot]; if (m?.st === "breeding") { const k = Object.keys(this.save.forest).filter((s) => this.save.forest[s].st === "breeding").indexOf(slot) ? 1 : -1, t = NEST.a + k * 1.05; q.f.mood = this.time % 24 > 15 ? "sleep" : "idle"; q.f.toward(NEST.x + Math.sin(t) * 2.35, NEST.z + Math.cos(t) * 2.35, dt, { gap: 0.4, face: t + Math.PI, warp: 40, speed: 0.6 }); } else if (this.area?.slot === slot) { q.f.mood = "idle"; q.f.toward(q.f.b.x, q.f.b.z, dt, { face: Math.atan2(b.x - q.f.b.x, b.z - q.f.b.z) }); } else if (this.atNest) { q.f.mood = "idle"; q.f.toward(q.f.b.x, q.f.b.z, dt, { face: NEST.a }); } else if (this.gather > 0) { const i = Object.keys(this.pals).indexOf(slot), t = b.a + ([0, -1.5, 1.5, -0.8, 0.8, 0][i] ?? 0); q.f.mood = "idle"; q.f.toward(b.x + Math.sin(t) * 2.8, b.z + Math.cos(t) * 2.8, dt, { gap: 0.6, warp: 90, face: Math.atan2(b.x - q.f.b.x, b.z - q.f.b.z) }); } else q.f.roam(ROAM, dt); }
+    for (const [slot, q] of Object.entries(this.pals)) if (slot !== "main") { const m = this.save?.forest[slot]; if (m?.st === "breeding") { const k = Object.keys(this.save.forest).filter((s) => this.save.forest[s].st === "breeding").indexOf(slot) ? 1 : -1, t = NEST.a + k * 1.05; q.f.mood = this.time % 24 > 15 ? "sleep" : "idle"; q.f.toward(NEST.x + Math.sin(t) * 2.35, NEST.z + Math.cos(t) * 2.35, dt, { gap: 0.4, face: t + Math.PI, warp: 40, speed: 0.6 }); } else if (this.area?.slot === slot) { q.f.mood = "idle"; q.f.toward(q.f.b.x, q.f.b.z, dt, { face: Math.atan2(b.x - q.f.b.x, b.z - q.f.b.z) }); } else if (this.atNest) { q.f.mood = "idle"; q.f.toward(q.f.b.x, q.f.b.z, dt, { face: NEST.a }); } else if (this.gather > 0) { const i = Object.keys(this.pals).indexOf(slot), t = b.a + ([0, -1.5, 1.5, -0.8, 0.8, 0][i] ?? 0); q.f.mood = "idle"; q.f.toward(b.x + Math.sin(t) * 2.8, b.z + Math.cos(t) * 2.8, dt, { gap: 0.6, warp: 90, face: Math.atan2(b.x - q.f.b.x, b.z - q.f.b.z) }); } else q.f.roam(ROAM, dt, Math.random, true, openSpot); }
   }
   /** Bebas berkeliaran hanya di pulau sendiri, selama tidak baru dipanggil. */
   get free() { return !this.visit && !(this.follow > 0) && !(this.calling > 0); }

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { SPECIES } from "../../public/monster/js/data/species.js";
 import { SKILLS } from "../../public/monster/js/data/skills.js";
 import { SKILL_FX, wildMove } from "../../public/monster/js/data/skill-fx.js";
-import { AREAS, buildIsland, height } from "../../public/monster/js/data/island.js";
+import { AREAS, buildIsland, height, openSpot } from "../../public/monster/js/data/island.js";
 import { Follower } from "../../public/monster/js/entities/follower.js";
 import { ArcadeWorld } from "../../public/js/core/arcade-physics.js";
 import { Battle } from "../../public/monster/js/systems/battle.js";
@@ -19,7 +19,7 @@ test("darah: terbawa dari pertarungan, pulih dengan tidur, makan, dan waktu; sim
 });
 test("berkeliaran: hewan menjelajahi pulau, tidak tersangkut, dan tidak masuk laut", () => {
   const land = buildIsland(), world = new ArcadeWorld({ height, boxes: land.boxes, posts: land.posts, radius: 34 }), home = AREAS.find((s) => s.id === "panggung");
-  for (let k = 0; k < 6; k++) { const rnd = mulberry32(90 + k), f = new Follower(home.x + Math.sin(home.a) * 2.6, home.z + Math.cos(home.a) * 2.6, 0, world), cells = new Set(); let still = 0, worst = 0; for (let i = 0; i < 60 * 300; i++) { f.roam(26, 1 / 60, rnd); const { x, z, v } = f.b; assert.ok(Math.hypot(x, z) < 28, `keluar ${x},${z}`); cells.add(`${Math.round(x / 6)},${Math.round(z / 6)}`); still = v < 0.1 ? still + 1 / 60 : 0; worst = Math.max(worst, still); } assert.ok(cells.size >= 12, `hanya ${cells.size} petak`); assert.ok(worst < 16, `diam ${worst}`); }
+  for (let k = 0; k < 6; k++) { const rnd = mulberry32(90 + k), f = new Follower(home.x + Math.sin(home.a) * 2.6, home.z + Math.cos(home.a) * 2.6, 0, world), cells = new Set(); let still = 0, worst = 0; for (let i = 0; i < 60 * 300; i++) { f.roam(26, 1 / 60, rnd, true, openSpot); if (f.goal) assert.ok(openSpot(f.goal.x, f.goal.z) || f.trip >= 8); const { x, z, v } = f.b; assert.ok(Math.hypot(x, z) < 28, `keluar ${x},${z}`); cells.add(`${Math.round(x / 6)},${Math.round(z / 6)}`); still = v < 0.1 ? still + 1 / 60 : 0; worst = Math.max(worst, still); } assert.ok(cells.size >= 12, `hanya ${cells.size} petak`); assert.ok(worst < 16, `diam ${worst}`); }
 });
 test("jurus: setiap jurus punya gambar sendiri, dan tidak ada dua yang sama", () => {
   const A = { x: 0, y: 0, z: 0 }, B = { x: 0, y: 0, z: 2 }, seen = new Map(), used = new Set(Object.values(SPECIES).flatMap((s) => s.skills.map(([k]) => k)));
