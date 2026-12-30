@@ -7,7 +7,7 @@ export const AREAS = [
   { id: "hias", name: "Taman Hias", icon: "🌷", note: "Gosok badannya di kolam sampai bersih.", at: 1, color: "#ffd9ea", solid: [] },
   { id: "latihan", name: "Area Latihan", icon: "🎯", note: "Tempat hewan utamamu berlatih.", at: 2, color: "#ffe2b8", solid: [[0, 0, 0.45], [2.1, 0, 0.6]] },
   { id: "makan", name: "Area Makan", icon: "🍎", note: "Pilih makanannya. Buah tumbuh di sekitar pulau.", at: 3, color: "#ffeaa6", solid: [[-0.9, 0, 0.55], [0, 0, 0.55], [0.9, 0, 0.55], [0.75, 1.25, 0.55], [-0.75, 1.25, 0.55]] },
-  { id: "rumah", name: "Rumah Monster", icon: "🏠", note: "Biarkan tidur sampai segar lagi.", at: 4, color: "#ffd2c4", solid: [[0, 0, 1.85]] },
+  { id: "rumah", name: "Rumah Monster", icon: "🏠", note: "Tidur memulihkan darah sampai penuh.", at: 4, color: "#ffd2c4", solid: [[0, 0, 1.85]] },
   { id: "bermain", name: "Area Bermain", icon: "⚽", note: "Lempar bola, nanti dibawa kembali.", at: 5, color: "#cdeffc", solid: [[1.5, 0, 0.3], [-1.5, 0, 0.3], [0, 0, 0.45], [2.5, 1.3, 0.45]] },
   { id: "sarang", name: "Sarang Telur", icon: "🥚", note: "Tempat telur menunggu menetas.", at: 6, color: "#dff3c4", solid: [[0, 0, 1.75]] },
   { id: "panggung", name: "Panggung Koleksi", icon: "⭐", note: "Tempat memajang monster temuanmu.", at: 7, color: "#e6dcff", solid: [[0, -0.5, 0.65], [1.35, -0.1, 0.65], [-1.35, -0.1, 0.65], [2.5, 0.7, 0.65], [-2.5, 0.7, 0.65]] },

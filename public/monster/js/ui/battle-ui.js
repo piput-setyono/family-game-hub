@@ -3,14 +3,14 @@ import { $, el } from "../../../js/ui/dom.js";
 import { FX, LEVELS, SUPPORT_MAX } from "../data/battle.js";
 import { ELEMENTS } from "../data/elements.js";
 import { BUBBLE, CATCH } from "../data/forest.js";
-import { FOODS } from "../data/care.js";
+import { BLOOD, FOODS } from "../data/care.js";
 import { heartLevel } from "../systems/mood.js";
 import { levelText, shownLevel, speciesOf } from "../systems/monster.js";
 import { supportsOf } from "../systems/reward.js";
 
 /** Panel sebelum bertarung. */
-export function openDuel(save, { onToggle, onStart }) {
-  const mood = heartLevel(save.main), pct = Math.round((mood.f - 1) * 100); $("duelMain").textContent = `${speciesOf(save.main).icon} ${save.main.name}, ${levelText(save.main)}. ${mood.icon} ${mood.name}${pct ? ` (${pct > 0 ? "+" : ""}${pct}%)` : ""}`; $("duelMain").classList.toggle("lesu", pct < 0); const n = supportsOf(save).length;
+export function openDuel(save, { onToggle, onStart, blood = 100 }) {
+  const mood = heartLevel(save.main), pct = Math.round((mood.f - 1) * 100); $("duelMain").textContent = `${speciesOf(save.main).icon} ${save.main.name}, ${levelText(save.main)}. ${mood.icon} ${mood.name}${pct ? ` (${pct > 0 ? "+" : ""}${pct}%)` : ""}`; $("duelMain").textContent += ` 🩸 Darah ${Math.floor(blood)}%.${blood < BLOOD.low ? " Lebih baik tidur dulu di Rumah Monster." : ""}`; $("duelMain").classList.toggle("lesu", pct < 0); const n = supportsOf(save).length;
   $("duelTeam").replaceChildren(...Object.entries(save.forest).filter(([, m]) => ["owned", "support"].includes(m.st)).map(([slot, m]) => el("button", { type: "button", "data-slot": slot, "aria-pressed": String(m.st === "support"), disabled: m.st !== "support" && n >= SUPPORT_MAX, textContent: `${speciesOf(m).icon} ${m.name} Lv ${m.lv}`, onclick: () => onToggle(slot) }))); $("duelNote").textContent = n ? "Pendamping membantu sendiri. Kamu mengendalikan hewan utama." : "Tanpa pendamping, tidak ada yang menyembuhkan.";
   $("duelLevels").replaceChildren(...Object.entries(LEVELS).map(([id, l]) => el("button", { type: "button", class: `btn ${id === "setara" ? "go" : "alt"}`, "data-level": id, onclick: () => { $("duel").close(); onStart(id); } }, el("b", { textContent: l.name }), el("small", { textContent: `${l.note}, hadiah ${l.shards} ✨` })))); if (!$("duel").open) $("duel").showModal();
 }
@@ -29,6 +29,6 @@ export function endFight() { $("fight").hidden = true; $("catchBox").hidden = tr
 /** r = hasil dari systems/reward.js. Pilihan: "lagi" atau "pulang". */
 export function openResult(won, name, r, { title, again = "Bertarung lagi", extra = [] } = {}) {
   $("resAgain").textContent = again; $("resTitle").textContent = title ?? (won ? "Menang!" : `${name} perlu istirahat`); const row = (t) => el("li", { textContent: t });
-  $("resList").replaceChildren(...extra.map(row), row(`${name}: +${r.exp} EXP${r.ups ? `, naik ke level ${shownLevel(r.save.main)}!` : ""}`), ...r.helpers.map((h) => row(`${h.name}: +${h.exp} EXP${h.ups ? `, naik ke level ${h.lv}!` : ""}`)), ...r.items.map(([i, n]) => row(`${i.icon} ${i.name} ×${n}`)), ...(won ? [] : [row("Tidak ada yang hilang. Coba hindari lingkaran merah.")])); $("result").showModal(); $("result").oncancel = (e) => e.preventDefault();
+  $("resList").replaceChildren(...extra.map(row), row(`${name}: +${r.exp} EXP${r.ups ? `, naik ke level ${shownLevel(r.save.main)}!` : ""}`), ...r.helpers.map((h) => row(`${h.name}: +${h.exp} EXP${h.ups ? `, naik ke level ${h.lv}!` : ""}`)), ...r.items.map(([i, n]) => row(`${i.icon} ${i.name} ×${n}`)), ...(won ? [] : [row("Hadiah dan level tidak berkurang. Coba hindari lingkaran merah.")])); $("result").showModal(); $("result").oncancel = (e) => e.preventDefault();
   return new Promise((ok) => { for (const [id, v] of [["resAgain", "lagi"], ["resHome", "pulang"]]) $(id).onclick = () => { $("result").close(); ok(v); }; });
 }

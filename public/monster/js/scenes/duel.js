@@ -12,5 +12,5 @@ export class DuelScene extends BattleScene {
     const at = this.startAt(), now = this.now(); this.held = at ? (at - now) / 1000 + dt : 99; this.b.place(this.track.sample(now, dt)); super.step(dt);
     if ((this.gap -= dt) <= 0 || this.b.seq !== this.told) { this.gap = 0.11; this.told = this.b.seq; this.send(this.b.pack(now)); }
   }
-  show(ev) { if (ev.type === "swing") { this.views.get(ev.by).once(ev.s.clip); this.e.audio.play(ev.s.kind === "hit" ? "whoosh" : "spring"); if (ev.s.kind === "area") this.sparks.burst(ev.by.x, 0.2, ev.by.z, 10, ["#ffffff", "#ffd23f"], 2); return this.onEvent(ev); } if (ev.type === "over" && ev.result === "seri") { for (const v of this.views.values()) v.once("happy", 2); this.e.audio.play("gem"); return this.onEvent(ev); } super.show(ev); }
+  show(ev) { if (ev.type === "swing") { this.cast(ev.by, ev.s); this.views.get(ev.by).once(ev.s.clip); this.e.audio.play(ev.s.kind === "hit" ? "whoosh" : "spring"); if (ev.s.kind === "area") this.sparks.burst(ev.by.x, 0.2, ev.by.z, 10, ["#ffffff", "#ffd23f"], 2); return this.onEvent(ev); } if (ev.type === "over" && ev.result === "seri") { for (const v of this.views.values()) v.once("happy", 2); this.e.audio.play("gem"); return this.onEvent(ev); } super.show(ev); }
 }

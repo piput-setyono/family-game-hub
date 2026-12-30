@@ -18,7 +18,7 @@ test("rawat: tiap aktivitas mengisi kebutuhannya; saat penuh tidak menambah bond
   for (let i = 0; i < 400; i++) m = care({ ...m, care: { h: 20, j: 20, e: 20, c: 20, at: T } }, "play", T).m; assert.equal(m.bond, 100);
 });
 test("rawat: simpanan lama tanpa data perawatan tetap terbaca; nilai rusak dibatasi", () => {
-  const s = startSave({ sp: "flare_fox", name: "Api", now: T }); assert.deepEqual(decode(encode(s)), s); const old = structuredClone(s); delete old.main.care; delete old.main.pet; delete old.prog.fruit; const d = decode(encode(old)); assert.equal(d.main.care.h, 85); assert.deepEqual(cleanCare({ h: 900, j: -4, e: "x", at: 5 }), { h: 100, j: 0, e: 85, c: 85, at: 5 }); assert.equal(decode(encode({ ...s, inv: { apel: 500 } })).inv.apel, 20);
+  const s = startSave({ sp: "flare_fox", name: "Api", now: T }); assert.deepEqual(decode(encode(s)), s); const old = structuredClone(s); delete old.main.care; delete old.main.pet; delete old.prog.fruit; const d = decode(encode(old)); assert.equal(d.main.care.h, 85); assert.deepEqual(cleanCare({ h: 900, j: -4, e: "x", at: 5 }), { h: 100, j: 0, e: 85, c: 85, p: 100, at: 5 }); assert.equal(decode(encode({ ...s, inv: { apel: 500 } })).inv.apel, 20);
 });
 test("buah: bisa dicapai, tidak bisa dipetik dua kali, dan tumbuh lagi", () => {
   const land = buildIsland(); for (const [x, z] of FRUIT_SPOTS) { assert.ok(Math.hypot(x, z) < EDGE - 4); assert.ok(AREAS.every((s) => Math.hypot(s.x - x, s.z - z) > PAD)); assert.ok(land.posts.every((p) => Math.hypot(p.x - x, p.z - z) > p.r + 0.2), `${x},${z}`); }

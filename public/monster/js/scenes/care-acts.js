@@ -19,19 +19,21 @@ function foamOn(view) {
 export class CareActs {
   /** onAct(kind, data): satu bagian aktivitas selesai. onChange(kind|null): aktivitas mulai atau berhenti. */
   constructor(scene, { onAct, onChange }) { this.s = scene; this.onAct = onAct; this.onChange = onChange; this.kind = null; this.ball = new Mesh(new SphereGeometry(0.17, 14, 10), new MeshLambertMaterial({ color: 0xff5a4d })); this.bubble = new SphereGeometry(1, 9, 7); this.white = new MeshLambertMaterial({ color: 0xffffff, emissive: 0x8fa9b8 }); this.ball.visible = false; this.ball.castShadow = true; scene.root.add(this.ball); }
-  get still() { return this.kind && this.kind !== "play"; }
+  get still() { return this.kind && this.kind !== "play" && !this.away; }
+  /** Hewan tidur sendiri di rumahnya sementara pemain berjalan-jalan. */
+  leave() { this.away = true; this.s.setView(this.s.view); this.onChange(this.kind); }
   start(kind, data = {}) {
-    if (this.kind) this.stop(); this.kind = kind; this.data = data; this.t = 0; this.there = false; this.trip = 0;
+    if (this.kind) this.stop(); this.away = false; this.kind = kind; this.data = data; this.t = 0; this.there = false; this.trip = 0;
     if (kind === "play") { const b = this.s.b, a = Math.atan2(-b.x, -b.z) + (Math.random() - 0.5) * 1.1, d = 6 + Math.random() * 2; this.from = { x: b.x + Math.sin(a) * 0.4, y: b.y + 1, z: b.z + Math.cos(a) * 0.4 }; this.to = { x: b.x + Math.sin(a) * d, z: b.z + Math.cos(a) * d }; this.phase = "fly"; this.ball.visible = true; b.a = a; this.s.e.audio.play("whoosh"); }
     else { const p = SPOTS[kind], big = Math.max(1, this.s.pals.main.view.skin().height / CUB); this.s.e.cameras.set("iso", { ...(kind === "bath" ? { dist: 2.75 * big, high: 1.25 * big, look: 0.5 * big } : { dist: 4.7 * big, high: 2.1, look: 0.3 * big }), fov: 46, move: 6, yaw: p.a + (kind === "feed" ? 1.75 : 0.65) + Math.PI }); this.s.me.root.visible = true; }
     this.onChange(kind);
   }
-  stop() { if (!this.kind) return; this.pushed = null; this.s.pals.main?.view.root.scale.setScalar(1); this.quilt?.removeFromParent(); const still = this.still, washed = this.bath?.total ?? 0; this.kind = null; this.rinseOff(); this.ball.visible = false; this.s.pals.main?.view.play("idle"); if (still) this.s.setView(this.s.view); this.onChange(null); if (washed > 0.05) this.onAct("bath", { part: washed }); }
+  stop() { if (!this.kind) return; this.pushed = null; this.s.pals.main?.view.root.scale.setScalar(1); this.quilt?.removeFromParent(); const still = this.still, washed = this.bath?.total ?? 0; this.kind = null; this.away = false; this.rinseOff(); this.ball.visible = false; this.s.pals.main?.view.play("idle"); if (still) this.s.setView(this.s.view); this.onChange(null); if (washed > 0.05) this.onAct("bath", { part: washed }); }
   /** Titik tengah kamera selama aktivitas di tempat. */
   focus() { const f = this.still && this.s.pals.main?.f.b; return f ? { x: f.x, y: f.y, z: f.z, a: 0 } : null; }
   mood() { return !this.kind || !this.there ? null : { feed: "eat", rest: "sleep", cure: "sleep" }[this.kind] ?? null; }
   step(dt, p, push) {
-    this.trip += dt; if (this.kind === "play") return this.fetch(dt, p); if (push) return this.stop();
+    this.trip += dt; if (this.kind === "play") return this.fetch(dt, p); if (push && this.kind === "rest") { if (!this.away) this.leave(); } else if (push) return this.stop();
     const q = SPOTS[this.kind]; this.there = p.f.toward(q.x, q.z, dt, { gap: this.there ? 0.6 : 0.3, face: q.a, warp: 30 }); if (!this.there && this.trip > 7 && !this.t) { Object.assign(p.f.b, { x: q.x, z: q.z }); this.there = true; } if (!this.there) return; this.t += dt; if (this.kind === "bath") { if (!this.bath) { this.lather(); this.onChange("bath"); } this.wiggle = Math.max(0, (this.wiggle ?? 0) - dt); p.view.root.rotation.z = Math.sin(this.t * 34) * this.wiggle * 0.22; }
     if (this.kind === "feed" && this.t > 2.4) { const d = this.data; this.stop(); this.onAct("feed", d); }
     if (this.kind === "toilet") { const k = Math.min(1, this.t / 0.4) * (this.t > 2.6 ? Math.max(0, 1 - (this.t - 2.6) * 4) : 1); p.view.root.scale.set(1 + k * 0.05, 1 - k * 0.13 + Math.sin(this.t * 30) * 0.012 * k, 1 + k * 0.05); if (this.t > 1.2 && !this.pushed) { this.pushed = true; this.s.e.audio.play("tap"); } if (this.t > 2.6 && this.pushed !== 2) { this.pushed = 2; this.s.e.audio.play("land"); this.s.sparks.burst(q.x, 0.4, q.z, 10, ["#c79a63", "#ffffff"], 1.6); } if (this.t > 3.3) { this.stop(); this.onAct("toilet"); } }

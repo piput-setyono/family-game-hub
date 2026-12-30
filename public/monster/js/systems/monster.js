@@ -13,7 +13,7 @@ export const newId = (rnd = Math.random) => `m_${Array.from({ length: 6 }, () =>
 export const speciesOf = (m) => SPECIES[m.sp];
 export function newMonster(sp, { name, gender, now = 0, level = 1, rnd = Math.random } = {}) {
   const s = SPECIES[sp], per = Object.keys(PERSONALITIES)[Math.floor(rnd() * 6)], m = { id: newId(rnd), sp, name: name || s.name, lv: level, exp: 0, per, bond: 0, sk: Object.fromEntries(s.skills.map(([k]) => [k, 1])), at: now };
-  return s.category === "main" ? { ...m, g: gender === "f" ? "f" : "m", stage: 0, ev: 0, tr: [], fu: { a: 0, d: 0, s: 0 }, care: { h: START, j: START, e: START, c: START, at: now }, pet: 0 } : { ...m, st: "owned" };
+  return s.category === "main" ? { ...m, g: gender === "f" ? "f" : "m", stage: 0, ev: 0, tr: [], fu: { a: 0, d: 0, s: 0 }, care: { h: START, j: START, e: START, c: START, p: 100, at: now }, pet: 0 } : { ...m, st: "owned" };
 }
 export const maxLevel = (m) => MAX_LEVEL[speciesOf(m).category];
 /** EXP dari mengalahkan lawan, dan EXP yang dibutuhkan untuk naik dari level L. */

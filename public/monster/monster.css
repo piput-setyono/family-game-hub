@@ -14,7 +14,7 @@
 #pickGo{position:sticky;bottom:0}@media (orientation:landscape) and (max-height:480px){#pick{gap:5px;padding:8px 14px 12px}#pick label{display:none}#pick h2{font-size:1.2rem}#pick p{font-size:.88rem;line-height:1.25}#pick .btn{min-height:44px}#pickName{height:42px}}
 #area{align-items:flex-start;max-width:min(400px,52vw)}#areaActs{display:flex;gap:6px;margin-top:5px;pointer-events:auto}#areaActs:empty{display:none}#areaActs .btn{min-height:40px;padding:4px 14px;font-size:1rem;white-space:nowrap}#areaActs .btn:disabled{opacity:.5}
 #needs{display:flex;gap:5px;margin-left:2px}#needs>span{display:grid;justify-items:center;gap:1px}#needs i{font-size:.8rem!important;line-height:1}#needs u{height:16px!important;width:9px;min-width:9px!important;border-radius:4px;position:relative;background:#dbe6f5}#needs u u{position:absolute;left:0;right:0;bottom:0;width:auto;border-radius:0}#needs .low{animation:needy 1.1s infinite alternate}@keyframes needy{to{transform:scale(1.18)}}
-#scrub{position:absolute;inset:60px 0 0;z-index:1;touch-action:none;cursor:grab}#area{z-index:2}.sibuk .key3d{display:none!important}.latih [data-key=pet]{display:none}
+#scrub{position:absolute;inset:60px 0 0;z-index:1;touch-action:none;cursor:grab}#area{z-index:2}.sibuk .key3d{display:none!important}.latih [data-key=pet],.latih [data-key=call]{display:none}.bar.blood i{background:#ff7a7a}
 .carebox{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:5px}.carebox small{grid-column:1/-1;font-weight:800;color:#33548d}.bar.bond i{background:#ff9fb6}
 @media (prefers-reduced-motion:reduce){#needs .low{animation:none}}
 #area{width:max-content}@media (orientation:portrait){#area{max-width:92vw}}

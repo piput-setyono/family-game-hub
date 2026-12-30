@@ -52,7 +52,7 @@ export class Feelings {
   }
   /** Balon pikiran mengikuti kepala hewannya; dipanggil setiap gambar. */
   draw() {
-    const scene = this.c.scene(), s = this.c.saves()?.data, list = []; if (scene && s && !scene.posing && !scene.atNest && !scene.care?.kind && !scene.training) { const f = feeling(s.main, serverNow()); if (f) list.push(["main", f.icon]); if (this.wish && !scene.wild) list.push([this.wish.slot, this.wish.kind === "elus" ? "❤️" : FOODS[this.wish.kind].icon]); }
+    const scene = this.c.scene(), s = this.c.saves()?.data, list = []; if (scene && s && !scene.posing && !scene.atNest && !(scene.care?.kind && !scene.care.away) && !scene.training) { const f = scene.care?.away ? { icon: "💤" } : feeling(s.main, serverNow()); if (f) list.push(["main", f.icon]); if (this.wish && !scene.wild) list.push([this.wish.slot, this.wish.kind === "elus" ? "❤️" : FOODS[this.wish.kind].icon]); }
     for (let i = 0; i < 2; i++) { const n = (this.bubbles[i] ??= $("world3d").insertBefore(el("b", { class: "think" }), $("area"))), q = list[i], p = q && scene.pals[q[0]], at = p && scene.screen(p.view.root.position.x, p.view.root.position.y + p.view.skin().height + 0.32, p.view.root.position.z); n.hidden = !at; if (at) { if (n.textContent !== q[1]) n.textContent = q[1]; n.style.transform = `translate(${Math.round(at.x)}px,${Math.round(at.y)}px) translate(-50%,-100%)`; } }
   }
 }

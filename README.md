@@ -85,6 +85,7 @@ Game berlanjut tentang memelihara dan menangkap monster, di `public/monster/`. H
 | 8b. Hutan Bersama: sampai 6 pemain per tempat, sapaan bergambar, Bintang Jatuh yang dikumpulkan bersama | Selesai |
 | 8c. Tanding Persahabatan: semua disamakan ke level 50, riwayat, hadiah makanan tiga kali sehari, pita dan topi | Selesai |
 | 9. Rilis: Peta jelajah (Gua Kristal, Danau Air Terjun, Lembah Api, Pulau Langit) dengan Penjaga dan bahan, bisa dijelajahi bersama; tujuh lagu latar; panduan main bersama dan peta di Buku Panduan | Selesai; FPS di beberapa HP masih perlu dicoba |
+| Pulau hidup: hewan utama dan hutan berkeliaran bebas; tombol Panggil (hewan utama ikut 45 detik); darah terbawa dari pertarungan dan pulih penuh dengan tidur walau ditinggal; 39 jurus dengan gambar berbeda (`data/skill-fx.js`) | Selesai |
 
 Bermain bersama memakai room Hub yang sudah ada (`rooms/{kode}/live`), jadi aturan database lama sudah cukup. Hanya kunjungan saat pemiliknya tidak bermain yang perlu node baru `islands/{pid}`. Dalam tanding, tiap HP menghitung hewannya sendiri dan saling percaya: ini cukup untuk keluarga, tetapi bukan perlindungan dari kecurangan.
 
