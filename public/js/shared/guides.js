@@ -100,10 +100,10 @@ const GUIDES = {
     { i: ["🎯", "🛸"], t: "Drone", d: "Tahan Tembak ke arah drone. Bidikannya dibantu." },
     { i: ["⛈️", "❤️"], t: "Hati-hati", d: "Di mode Bertahan, hindari awan badai. Nyawamu tiga." }],
   rakit: [
-    { i: ["🔧", "🚗"], t: "Rakit", d: "Pilih bodi, mesin, ban, sayap, dan turbo. Tiap bagian punya kelebihan sendiri." },
+    { i: ["🔧", "🚗"], t: "Rakit", d: "Pilih mobil Speed, Agility, atau Balance, lalu tukar suku cadangnya sesukamu." },
     { i: ["◀", "▶", "🔥"], t: "Mengemudi", d: "Tahan Gas. Tekan Kiri atau Kanan untuk belok." },
     { i: ["🔋", "🚀"], t: "Turbo", d: "Ambil tabung biru untuk mengisi turbo, lalu tekan tombol Turbo." },
-    { i: ["🟨", "🏁"], t: "Jalan pintas", d: "Garis kuning di peta adalah jalan tanah yang lebih dekat. Awas kerucut!" }],
+    { i: ["🟨", "🏁"], t: "Jalan pintas", d: "Garis kuning di peta adalah jalan tanah yang lebih dekat. Awas kerucut dan genangan licin!" }],
   superkart: [
     { i: ["◀", "▶"], t: "Belok", d: "Tekan Kiri atau Kanan. Tahan Gas untuk melaju." },
     { i: ["💨"], t: "Drift", d: "Tahan Drift sambil belok, lalu lepas supaya terdorong kencang." },

@@ -21,7 +21,7 @@ import { bestOf, ghostOf, myKit, saveBest, saveGhost } from "./store.js";
 const FILES = [CHARACTER_FILE, KIT_FILE, ...TRACK_FILES], LAYOUT = { tilt: "steer", look: true, buttons: [
   { id: "left", label: "Kiri", icon: "◀", keys: ["ArrowLeft", "KeyA"], side: "left", big: true }, { id: "right", label: "Kanan", icon: "▶", keys: ["ArrowRight", "KeyD"], side: "left", big: true },
   { id: "reset", label: "Ulang", icon: "↩", keys: ["KeyR"] }, { id: "brake", label: "Rem", icon: "✋", keys: ["ArrowDown", "KeyS"] }, { id: "turbo", label: "Turbo", icon: "🚀", keys: ["Space", "ShiftLeft"] }, { id: "gas", label: "Gas", icon: "🔥", keys: ["ArrowUp", "KeyW"], big: true }] };
-const SAY = { cell: "🔋 Turbo terisi!", cone: "🚧 Kena kerucut!", pad: "🚀 Melaju!" };
+const SAY = { cell: "🔋 Turbo terisi!", cone: "🚧 Kena kerucut!", pad: "🚀 Melaju!", splash: "💦 Licin!" };
 
 export class RakitScene extends RaceScene {
   static files() { return FILES; }
@@ -30,7 +30,7 @@ export class RakitScene extends RaceScene {
     const g = (this.gltf = await this.e.assets.loadAll(FILES, progress)), { slot, track, theme } = this.p, geo = (n) => AssetManager.geometry(g[KIT_FILE], n); this.track = track; this.kits = new Map(); this.own({ destroy: () => clearKits(this.kits) }); this.kit = kitOptions(g[KIT_FILE], g[CHARACTER_FILE], this.kits);
     this.world = new ArcadeWorld({ height: (x, z) => track.height(x, z), boxes: track.ramps }); this.view = new TrackWorld(this.root, track, theme, g, RAKIT.GATES, this.e.perf.spec); this.me = new Rider(this.kit, { ...this.p, part: this.p.kit, tag: false }); this.root.add(this.me.root); this.setupFx();
     this.blobs.begin(); for (const u of this.view.used) if (this.blobs.n < 90 && u.s > 1) this.blobs.add(u.x, u.y, u.z, 1.1 * u.s); this.fixed = this.blobs.n;
-    this.propMat = paletteMaterial({ pink: "#ff7a2f", glass: "#2fd3ff" }); this.own({ destroy: () => { this.propMat.map.dispose(); this.propMat.dispose(); } }); this.cells = this.add(instances(geo("sel"), this.propMat, track.cells, { dynamic: true })); this.cones = this.add(instances(geo("kerucut"), this.propMat, track.cones, { dynamic: true })); this.cells.frustumCulled = this.cones.frustumCulled = false;
+    this.propMat = paletteMaterial({ pink: "#ff7a2f", glass: "#2fd3ff" }); this.own({ destroy: () => { this.propMat.map.dispose(); this.propMat.dispose(); } }); this.cells = this.add(instances(geo("sel"), this.propMat, track.cells, { dynamic: true })); this.cones = this.add(instances(geo("kerucut"), this.propMat, track.cones, { dynamic: true })); this.pools = this.discs(12, 0x3fa9e8, 0.62); track.pools.forEach((o, i) => setInstance(this.pools, i, { x: o.x, y: o.y + 0.05, z: o.z, s: o.r, sy: 1, a: o.a })); this.pools.count = track.pools.length; this.cells.frustumCulled = this.cones.frustumCulled = false;
     this.car = newCar(track, slot, this.p.kit); this.b = this.car.b; this.prev = { ...this.b }; this.pr = this.car.pr; this.q = this.car.q; this.quality(this.e.perf.spec); this.e.input.setLayout(LAYOUT); this.e.cameras.set("orbit", { dist: 5.2, high: 1.9, look: 0.8 }); this.intro = true;
   }
   restore(pos, live) { const n = this.track.near(pos.x, pos.z); placeCar(this.car, this.track, n.s, n.d); this.car.pr.n = live.n ?? 0; this.prev = { ...this.b }; this.q = this.car.q; }
@@ -46,7 +46,7 @@ export class RakitScene extends RaceScene {
     const { ev, gate } = stepCar(c, { ...inp, turbo: this.running && fire }, t, this.world, dt, this.live().map((o) => o.s), this.p.clock()); this.q = c.q; this.boost = c.boost;
     for (const e of ev) {
       if (e === "reset") this.afterReset(); else audio.play({ turbo: "boost", pad: "boost", cell: "gem", cone: "bounce", bump: "bounce" }[e] ?? e, { gap: 180 });
-      if (SAY[e]) this.p.onEvent?.(SAY[e]); if (e === "turbo" || e === "pad") this.sparks.burst(b.x, b.y + 0.4, b.z, 12, ["#2fd3e6", "#ffffff"]); if (e === "cell") this.sparks.burst(b.x, b.y + 0.9, b.z, 12, ["#2fd3ff", "#ffffff"]); if (e === "cone") this.sparks.burst(b.x, b.y + 0.6, b.z, 10, ["#ff7a2f", "#ffffff"]);
+      if (SAY[e] && !(e === "splash" && c.k.wet > 0.6)) this.p.onEvent?.(SAY[e]); if (e === "splash") this.sparks.burst(b.x, b.y + 0.2, b.z, 14, ["#8fdcff", "#ffffff"], 3); if (e === "turbo" || e === "pad") this.sparks.burst(b.x, b.y + 0.4, b.z, 12, ["#2fd3e6", "#ffffff"]); if (e === "cell") this.sparks.burst(b.x, b.y + 0.9, b.z, 12, ["#2fd3ff", "#ffffff"]); if (e === "cone") this.sparks.burst(b.x, b.y + 0.6, b.z, 10, ["#ff7a2f", "#ffffff"]);
       if (e === "hit" || e === "cone") cameras.shake(0.2); if (e === "land") { cameras.shake(0.12); this.sparks.burst(b.x, b.y + 0.1, b.z, 7, ["#ffffff", "#ffe9b8"], 2); } this.p.onCar?.(e);
     }
     const lit = c.fuel >= TURBO.use - 0.001 && !c.boost; if (lit !== this.lit) { this.lit = lit; input.setButton("turbo", { lit }); } if (!this.running || this.finished) return;

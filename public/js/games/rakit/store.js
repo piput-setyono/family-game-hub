@@ -1,7 +1,7 @@
 // Simpanan di HP ini: rakitan, waktu terbaik, dan rekaman bayangan.
 import { cleanKit } from "../../shared/rakit.js";
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(`fk.rakit.${k}`)) ?? d; } catch { return d; } }, write = (k, v) => { try { localStorage.setItem(`fk.rakit.${k}`, JSON.stringify(v)); return true; } catch { return false; } };
-export const myKit = () => cleanKit(read("kit", "000000")), saveKit = (code) => write("kit", cleanKit(code));
+export const myKit = () => cleanKit(read("kit", "")), saveKit = (code) => write("kit", cleanKit(code));
 export const lastPlan = () => read("pilihan", {}), savePlan = (p) => write("pilihan", p);
 export const bestOf = (key) => read("terbaik", {})[key] ?? null;
 /** Menyimpan bila lebih cepat. Mengembalikan { record, old }. */

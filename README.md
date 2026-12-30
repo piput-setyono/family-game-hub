@@ -134,7 +134,7 @@ Dua tab biasa dianggap pemain yang sama; pakai jendela penyamaran untuk pemain k
 **Pertama kali.** Pemain mengisi nama panggilan, memilih hewan (untuk Kart dan game 2D), dan mengatur karakter 3D. Ini hanya ditanyakan sekali di tiap HP; tautan atau QR undangan langsung masuk ke room sesudahnya. Mengubahnya lagi: ketuk nama di beranda (Profil). Di lobby pemain hanya memilih yang berkaitan dengan game itu, misalnya tipe motor atau peran.
 **Panduan.** Empat gambar singkat yang juga dibacakan muncul sebelum pertama kali memainkan tiap game, dan bisa dibuka lagi lewat tombol *Cara main* di lobby.
 
-**Balap Mobil Rakitan.** Bengkel menyimpan rakitan di HP (bodi, mesin, ban, sayap, turbo, cat; 324 gabungan suku cadang yang selisih waktunya di bawah 9%). Mode dan format terpisah:
+**Balap Mobil Rakitan.** Tiga jenis mobil: Speed, Agility, dan Balance. Tiap mobil terdiri dari rangka, bodi, mesin, ban, suspensi, sayap, turbo, dan cat; suku cadangnya boleh dicampur. Ban punya dua jenis tambahan: off-road untuk jalan tanah dan hujan untuk genangan. Rakitan tersimpan di HP. Bila dikemudikan sama baiknya, selisih waktu antar rakitan paling besar sekitar 11%. Model dibuat oleh `scripts/blender/build_models.py rakit`, foto kartunya oleh `part_photos.py`. Mode dan format terpisah:
 
 - *Sendiri*: Latihan, Kejar Waktu (medali dan waktu terbaik), Jalan-jalan, Lawan Bayangan. *Lawan Komputer*: 2 sampai 6 mobil, empat tingkat. Kedua mode berjalan di HP itu saja; setelah bengkel terbuka, tidak perlu internet.
 - *Main Bareng*: room biasa, sampai enam mobil, slot kosong bisa diisi komputer.

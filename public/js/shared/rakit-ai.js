@@ -16,10 +16,10 @@ export const aiLevel = (id) => AI_LEVEL[id] ?? AI_LEVEL.mudah;
 export const STATES = ["finis", "pulih", "rem", "turbo", "hindar", "salip", "pintas", "belok", "gas", "ikut"];
 
 // ---- Pilihan mobil ---------------------------------------------------------------
-const BUILDS = { lurus: ["120200", "312020", "012220"], tikung: ["212000", "121020", "202110"], tanah: ["122100", "012100", "312110", "222100"], campur: ["001110", "302120", "311000", "210210"] };
+const BUILDS = { lurus: ["0000000", "0000012", "0020020"], tikung: ["1111111", "1110121", "0111112"], tanah: ["2223222", "0203202", "2223001"], campur: ["2222222", "1112211", "0220012", "2014120"] };
 const typeOf = (T) => { const bend = T.p.reduce((a, p) => a + Math.abs(p.k), 0) / T.n; return T.cuts.length ? "tanah" : bend > 0.021 ? "tikung" : "lurus"; };
 /** Tingkat tinggi memilih mobil yang cocok dengan lintasannya; tingkat mudah memilih sesukanya. */
-export function botKit(T, level, seed, slot) { const L = aiLevel(level), n = (seed * 31 + slot * 7) >>> 0, fit = L.line >= 0.8 && slot % 3 !== 2, list = fit ? BUILDS[typeOf(T)] : Object.values(BUILDS).flat(); return `${list[n % list.length].slice(0, 5)}${slot % 8}`; }
+export function botKit(T, level, seed, slot) { const L = aiLevel(level), n = (seed * 31 + slot * 7) >>> 0, fit = L.line >= 0.8 && slot % 3 !== 2, list = fit ? BUILDS[typeOf(T)] : Object.values(BUILDS).flat(); return `${list[n % list.length].slice(0, 7)}${(slot * 3 + 1) % 10}`; }
 
 // ---- Mengemudi -------------------------------------------------------------------
 const gapTo = (T, from, to) => (to - from + T.length) % T.length;
@@ -38,6 +38,7 @@ function decide(c, m, T, others, t) {
     // Menyalip: pindah ke sisi yang lebih kosong.
     const slow = others.map((o) => { const n = T.nearMain(o.x, o.z); return { d: n.d, g: gapTo(T, q.s, n.s), v: o.v ?? 0 }; }).filter((o) => o.g > 0.5 && o.g < 5 + v * 0.45 && Math.abs(o.d - q.d) < 1.9 && o.v < b.v + 1.5).sort((x, y) => x.g - y.g)[0]; if (slow && L.dodge > 0.6) { lane = slow.d + (slow.d > 0 ? -2.7 : 2.7); state = "salip"; }
     for (const o of ahead(T.cones, reach)) { const see = (m.seen[o.i] ??= { t, ok: m.rnd() < L.dodge }); if (t - see.t > 8) delete m.seen[o.i]; if (see.ok && Math.abs(lane - o.p.d) < 1.9) { lane = o.p.d > 0 ? o.p.d - 2.3 : o.p.d + 2.3; state = "hindar"; } }
+    if (k.wet < 0.6 && L.line > 0.3) for (const o of ahead(T.pools, reach)) if (Math.abs(lane - o.p.d) < o.p.r + 0.4) { lane = o.p.d > 0 ? o.p.d - o.p.r - 0.7 : o.p.d + o.p.r + 0.7; state = "hindar"; }
     // Jalan pintas diputuskan sekali, menjelang mulutnya.
     for (const x of T.cuts) { const g = gapTo(T, q.s, x.s1); if (g < 34 && m.plan?.x !== x) { const quick = x.len / 0.86 < (x.s2 - x.s1) * 0.98; m.plan = { x, go: quick && m.rnd() < L.cut }; } if (m.plan?.x === x && g > 34 && g < T.length - 12) m.plan = null; }
   }
