@@ -13,7 +13,7 @@ export const AI_LEVEL = {
 };
 export const aiLevel = (id) => AI_LEVEL[id] ?? AI_LEVEL.mudah;
 /** Keadaan yang mungkin, dari yang paling mendesak. */
-export const STATES = ["finis", "pulih", "rem", "turbo", "hindar", "salip", "pintas", "belok", "gas", "ikut"];
+export const STATES = ["finis", "putar", "lompat", "pulih", "rem", "turbo", "hindar", "salip", "pintas", "belok", "gas", "ikut"];
 
 // ---- Pilihan mobil ---------------------------------------------------------------
 const BUILDS = { lurus: ["0000000", "0000012", "0020020"], tikung: ["1111111", "1110121", "0111112"], tanah: ["2223222", "0203202", "2223001"], campur: ["2222222", "1112211", "0220012", "2014120"] };
@@ -42,11 +42,14 @@ function decide(c, m, T, others, t) {
     // Jalan pintas diputuskan sekali, menjelang mulutnya.
     for (const x of T.cuts) { const g = gapTo(T, q.s, x.s1); if (g < 34 && m.plan?.x !== x) { const quick = x.len / 0.86 < (x.s2 - x.s1) * 0.98; m.plan = { x, go: quick && m.rnd() < L.cut }; } if (m.plan?.x === x && g > 34 && g < T.length - 12) m.plan = null; }
   }
+  // Atraksi: masuk lajur putaran, dan lurus serta cepat menuju jurang.
+  for (const l of T.loops) if (gapTo(T, q.s, l.s) < 34) lane = 2.6; for (const g of T.gaps) { const far = gapTo(T, q.s, g.s1); if (far < 34) { lane = clamp(q.d, -3, 3); m.top = 99; bend = 0; state = "lompat"; } }
   if (m.plan?.go || q.cut) state = "pintas"; m.lane = clamp(lane, -(T.half - 1.3), T.half - 1.3);
   const straight = Math.abs(bend) < 0.026, room = c.fuel >= 1 / 3 && !c.boost; m.fire = room && { asal: m.rnd() < 0.035, lurus: straight && m.rnd() < 0.3, taktis: straight && b.v > c.top * 0.55, hemat: (straight && b.v > c.top * 0.4) || (c.fuel > 0.95 && Math.abs(bend) < 0.03) }[L.turbo]; if (m.fire) state = "turbo"; m.state = state;
 }
 /** Mengembalikan { steer, gas, brake, turbo } untuk stepCar. others: [{ x, y, z, v }]. */
 export function think(c, m, T, others, dt, t) {
+  if (c.loop) { m.state = "putar"; m.log.putar = (m.log.putar ?? 0) + 1; return { steer: 0, gas: true, brake: false, turbo: false }; }
   const { b, q } = c, { L } = m; m.wait -= dt; if (m.wait <= 0) { m.wait = L.think * (0.8 + 0.4 * m.rnd()); decide(c, m, T, others, t); } else m.fire = false;
   const look = 4.5 + Math.max(0, b.v) * 0.46, plan = m.plan?.go && !q.cut ? m.plan.x : null; let aim = T.ahead(q, look, m.lane), top = m.top ?? 99;
   if (plan) { const g = gapTo(T, q.s, plan.s1); if (g < look + 3) { const i = clamp(Math.round(((look - g + 3) / plan.len) * (plan.pts.length - 1)), 2, plan.pts.length - 1); aim = plan.pts[i]; top = Math.min(top, 13.5); } else if (g > T.length - 14) { aim = plan.pts[Math.min(plan.pts.length - 1, 6)]; top = Math.min(top, 11); if (g < T.length - 11) m.plan = null; } } else if (q.cut) top = c.top;

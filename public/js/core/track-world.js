@@ -15,6 +15,8 @@ export const THEMES = {
 };
 // Lintasan tanah Motocross: tema yang sama dengan warna jalan tanah.
 for (const [id, from, road, curb] of [["tanah_hijau", "hijau", "#e0935a", "#ffd9a8"], ["tanah_gurun", "gurun", "#c96f45", "#ffe0b0"], ["tanah_pantai", "pantai", "#d98a55", "#2fb9e6"], ["tanah_salju", "salju", "#b98a78", "#8fc3f2"]]) THEMES[id] = { ...THEMES[from], road, curb: ["#ffffff", curb] };
+// Trek aksi: jalan jingga seperti lintasan mainan plastik, pinggirannya biru dan kuning.
+for (const [id, from, ramp] of [["mainan", "hijau", "#2f7df6"], ["mainan_gurun", "gurun", "#2f7df6"], ["mainan_permen", "permen", "#2fb9e6"]]) THEMES[id] = { ...THEMES[from], road: "#ff7f24", curb: ["#ffd23f", "#2f7df6"], ramp };
 export const TRACK_FILES = ["environment/taman.glb", "environment/lintasan.glb", "environment/kart.glb"];
 
 export class TrackWorld {
@@ -26,17 +28,31 @@ export class TrackWorld {
     this.land = new Mesh(new BufferGeometry(), this.flat); this.road = new Mesh(new BufferGeometry(), this.flat); this.road.receiveShadow = this.land.receiveShadow = true; this.group.add(this.land, this.road);
     // Pagar mengikuti tepi; tiap potong 4 m.
     const fences = [], inCut = (p, m = 0.6) => { const c = track.nearCut(p.x, p.z); return !!c && !c.past && Math.abs(c.d) < c.limit + m; }, rail = (p, q) => { const len = Math.hypot(q.x - p.x, q.z - p.z); if (len < 1.2) return; fences.push({ x: p.x, y: track.height(p.x, p.z), z: p.z, a: Math.atan2(q.x - p.x, q.z - p.z) + Math.PI, tilt: Math.atan2(track.height(q.x, q.z) - track.height(p.x, p.z), len) }); };
-    for (const side of [1, -1]) for (let s = 0; s < track.length; s += 4) { const p = track.at(s, side * track.limit), q = track.at(s + 4, side * track.limit); if (!inCut(p) && !inCut(q)) rail(p, q); }
+    for (const side of [1, -1]) for (let s = 0; s < track.length; s += 4) { if (track.gapAt(s) || track.gapAt(s + 4) || track.gapAt(s + 2)) continue; const p = track.at(s, side * track.limit), q = track.at(s + 4, side * track.limit); if (!inCut(p) && !inCut(q)) rail(p, q); }
     for (const c of track.cuts) for (const side of [1, -1]) { const at = (i) => { const o = c.pts[Math.min(c.pts.length - 1, i)]; return { x: o.x + Math.cos(o.a) * side * c.limit, z: o.z - Math.sin(o.a) * side * c.limit }; }, every = Math.max(1, Math.round(4 / (c.len / c.pts.length))); for (let i = 0; i < c.pts.length - every; i += every) { const p = at(i), q = at(i + every); if (Math.abs(track.nearMain(p.x, p.z).d) > track.limit && Math.abs(track.nearMain(q.x, q.z).d) > track.limit) rail(p, q); } }
+    // Corong menuju putaran 360 derajat.
+    for (const l of track.loops ?? []) for (const [from, to] of [[-track.limit, 0.7], [track.limit, 4.5]]) for (let i = 0; i < 4; i++) { const at = (k) => track.at(l.s - 18 + k * 4.4, from + (to - from) * (k / 4)); rail(at(i), at(i + 1)); }
     this.fence = put(instances(geo("pagar"), this.markMat, fences)); 
     const gap = track.length / gates; this.gates = Array.from({ length: gates }, (_, i) => track.at(i * gap)); this.mid = track.format === "sprint" ? this.gates.slice(1, gates - 1) : this.gates.slice(1); this.arch = put(instances(geo("gapura"), this.markMat, this.mid, { dynamic: true })); this.start = put(instances(geo("gapura_mulai"), this.markMat, [this.gates[0], ...this.gates.slice(1 + this.mid.length)]));
     // Papan panah di luar tikungan tajam.
     const signs = []; for (let s = 0, last = -99; s < track.length; s += 3) { const k = track.at(s).k; if (Math.abs(k) > 0.038 && s - last > 16) { last = s; const side = k > 0 ? -1 : 1, p = track.at(s + 5, side * (track.half + 2.4)); signs.push({ x: p.x, y: track.height(p.x, p.z), z: p.z, a: p.a, turn: k > 0 ? 1 : -1 }); } }
     this.signs = put(instances(geo("panah"), this.markMat, signs)); signs.forEach((q, i) => setInstance(this.signs, i, { ...q, a: q.a + (q.turn > 0 ? Math.PI : 0) })); this.signs.material = own(this.markMat.clone()); this.signs.material.side = DoubleSide;
     for (const r of track.ramps) { const G = own(new BoxGeometry(r.hx * 2, r.hy * 2, r.hz * 2)), p = G.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0 && p.getZ(i) > 0) p.setY(i, p.getY(i) + r.rise); G.computeVertexNormals(); const m = new Mesh(G, (this.rampMat ??= own(new MeshLambertMaterial({ color: new Color(T.ramp) })))); m.position.set(r.x, r.y, r.z); m.rotation.y = r.a; m.receiveShadow = true; this.group.add(m); }
-    this.pads(own); this.plant(geo, put);
+    this.pads(own); this.plant(geo, put); this.stunts(own);
     this.clouds = put(instances(geo("awan"), this.mat, Array.from({ length: 12 }, (_, i) => ({ x: (track.box.x0 + track.box.x1) / 2 + Math.cos(i * 0.9) * (70 + (i % 3) * 26), y: 30 + (i % 4) * 5, z: (track.box.z0 + track.box.z1) / 2 + Math.sin(i * 0.9) * (70 + (i % 3) * 26), s: 2 + (i % 3) * 0.8, a: i }))));
     this.quality(spec);
+  }
+  /** Putaran 360 derajat dan sungai di dasar jurang. */
+  stunts(own) {
+    const { track, group } = this; if (!track.loops?.length && !track.gaps?.length) return; const c = new Color();
+    for (const g of track.gaps) { const p = track.at((g.s0 + g.s1) / 2), G = own(new PlaneGeometry((track.limit + 15) * 2, g.s1 - g.s0 + 5)); G.rotateX(-Math.PI / 2); const m = new Mesh(G, (this.water ??= own(new MeshBasicMaterial({ color: 0x37a6ee })))); m.position.set(p.x, p.y - g.deep + 1.6, p.z); m.rotation.y = p.a; group.add(m); }
+    if (!track.loops.length) return; const N = 44, W = 2.05, pos = [], col = [], quad = (a, b, d, e, hex) => { c.set(hex); for (const v of [a, b, d, a, d, e]) { pos.push(v.x, v.y, v.z); c.toArray(col, col.length); } };
+    for (const l of track.loops) {
+      const at = (i, u, up = 0.03) => { const th = (i / N) * Math.PI * 2, q = track.loopPoint(l, th, u); return { x: q.x - Math.sin(l.a) * Math.sin(th) * up, y: q.y + Math.cos(th) * up, z: q.z - Math.cos(l.a) * Math.sin(th) * up }; };
+      for (let i = 0; i < N; i++) { for (const [u0, u1, hex, h] of [[-W, -W + 0.3, "#ffd23f"], [-W + 0.3, -0.12, "#ff7f24"], [-0.12, 0.12, i % 4 < 2 ? "#ffffff" : "#ff7f24"], [0.12, W - 0.3, "#ff7f24"], [W - 0.3, W, "#ffd23f"]]) quad(at(i, u0, h), at(i, u1, h), at(i + 1, u1, h), at(i + 1, u0, h), hex); for (const s of [-W, W]) quad(at(i, s, -0.12), at(i, s, 0.42), at(i + 1, s, 0.42), at(i + 1, s, -0.12), (i >> 1) % 2 ? "#2f7df6" : "#4f97ff"); quad(at(i, -W, -0.12), at(i, W, -0.12), at(i + 1, W, -0.12), at(i + 1, -W, -0.12), "#e0631a"); }
+      const T = 9.5, S = Math.sin(l.a), C = Math.cos(l.a), box = (f, d, y, w, h, z) => { const m = new Mesh(own(new BoxGeometry(w, h, z)), (this.frameMat ??= own(new MeshLambertMaterial({ color: 0x2f7df6 })))); m.position.set(l.x + S * f + C * d, l.y + y, l.z + C * f - S * d); m.rotation.y = l.a; group.add(m); }; for (const d of [6.1, -6.1]) box(0, d, T / 2 - 0.3, 0.42, T, 0.42); box(0, 0, T - 0.1, 12.6, 0.46, 0.5);
+    }
+    const G = own(new BufferGeometry()); G.setAttribute("position", new Float32BufferAttribute(pos, 3)); G.setAttribute("color", new Float32BufferAttribute(col, 3)); G.computeVertexNormals(); const m = new Mesh(G, own(new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }))); group.add(m);
   }
   /** Pemacu: papan panah yang bergerak di atas jalan. */
   pads(own) {
@@ -53,9 +69,9 @@ export class TrackWorld {
   quality(q) {
     const { track, theme: T } = this, L = track.limit, h = track.half, c = new Color(), step = q.density < 0.6 ? 2 : 1, N = Math.floor(track.n / step), off = [-(L + 7), -(L + 6), -L, -(h + 0.7), -h, -0.13, 0.13, h, h + 0.7, L, L + 6, L + 7];
     const normal = (x, z) => { const e = 0.6, nx = track.height(x - e, z) - track.height(x + e, z), nz = track.height(x, z - e) - track.height(x, z + e), l = Math.hypot(nx, 2 * e, nz); return [nx / l, (2 * e) / l, nz / l]; };
-    const rows = Array.from({ length: N }, (_, i) => off.map((d, k) => { const p = track.at(i * step * track.step, d), road = k > 2 && k < 9, y = (road ? p.y : track.height(p.x, p.z)) + (k === 0 || k === 11 ? -1.8 : 0.02); return { p: [p.x, y, p.z], n: normal(p.x, p.z) }; }));
+    const rows = Array.from({ length: N }, (_, i) => off.map((d, k) => { const p = track.at(i * step * track.step, d), road = k > 2 && k < 9 && !track.gapAt(i * step * track.step), y = (road ? p.y : track.height(p.x, p.z)) + (k === 0 || k === 11 ? -1.8 : 0.02); return { p: [p.x, y, p.z], n: normal(p.x, p.z) }; }));
     const pos = [], nor = [], col = [], put = (v) => { pos.push(...v.p); nor.push(...v.n); c.toArray(col, col.length); };
-    const paint = (k, i) => (k < 3 || k > 7 ? T.ground[(i >> 2) % 2] : k === 3 || k === 7 ? T.curb[(i * step >> 1) % 2] : k === 5 ? ((i * step >> 2) % 2 ? T.road : "#ffffff") : T.road);
+    const cliff = track.gaps?.length ? (i) => track.gapAt(i * step * track.step) || track.gapAt((i + 1) * step * track.step) : () => false, paint = (k, i) => (cliff(i) ? ((k + i) % 2 ? "#a8704d" : "#955f40") : k < 3 || k > 7 ? T.ground[(i >> 2) % 2] : k === 3 || k === 7 ? T.curb[(i * step >> 1) % 2] : k === 5 ? ((i * step >> 2) % 2 ? T.road : "#ffffff") : T.road);
     for (let i = 0; i < N; i++) for (let k = 0; k < off.length - 1; k++) { const a = rows[i], b = rows[(i + 1) % N]; c.set(paint(k, i)); put(a[k]); put(b[k]); put(b[k + 1]); put(a[k]); put(b[k + 1]); put(a[k + 1]); }
     // Jalan pintas: jalur tanah di antara dua ruas jalan.
     for (const q2 of track.cuts) { const H = q2.half, off2 = [-(H + 5), -(H + 0.5), -H, H, H + 0.5, H + 5], R2 = q2.pts.map((o) => off2.map((d) => { const x = o.x + Math.cos(o.a) * d, z = o.z - Math.sin(o.a) * d; return { p: [x, track.height(x, z) + (Math.abs(d) > H + 1 ? 0.015 : 0.05), z], n: normal(x, z), m: Math.abs(track.nearMain(x, z).d) }; })); for (let i = 0; i < R2.length - 1; i++) for (let k = 0; k < 5; k++) { const a = R2[i], b = R2[i + 1]; if (Math.min(a[k].m, a[k + 1].m, b[k].m, b[k + 1].m) < h + 0.75) continue; c.set(k === 2 ? T.dirt ?? "#d9a978" : k === 1 || k === 3 ? "#ffffff" : T.ground[(i >> 3) % 2]); put(a[k]); put(b[k]); put(b[k + 1]); put(a[k]); put(b[k + 1]); put(a[k + 1]); } }

@@ -138,8 +138,8 @@ export const OPTIONS = {
   },
   rakit: {
     format: pick("Jenis balapan", "sirkuit", { sirkuit: "Sirkuit, berputar", sprint: "Sprint, sekali jalan" }),
-    track: pick("Sirkuit", "taman", Object.fromEntries(CIRCUITS.map((t) => [t, `${TRACKS[t].name} (${TRACKS[t].len})`]))),
-    jalur: pick("Jalur", "desa", Object.fromEntries(SPRINTS.map((t) => [t, `${TRACKS[t].name} (${TRACKS[t].len})`]))),
+    track: pick("Sirkuit", "langit", Object.fromEntries(CIRCUITS.map((t) => [t, `${TRACKS[t].name} (${TRACKS[t].len})`]))),
+    jalur: pick("Jalur", "aksi", Object.fromEntries(SPRINTS.map((t) => [t, `${TRACKS[t].name} (${TRACKS[t].len})`]))),
     laps: num("Putaran", 2, [1, "1 putaran"], [2, "2 putaran"], [3, "3 putaran"], [5, "5 putaran"]),
   },
 };

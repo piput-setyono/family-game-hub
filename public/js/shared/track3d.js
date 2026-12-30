@@ -58,8 +58,10 @@ export class Track3D {
     const p = this.p[best], f = (x - p.x) * Math.sin(p.a) + (z - p.z) * Math.cos(p.a), s = (p.s + clamp(f, -this.step, this.step) + this.length) % this.length, c = this.at(s);
     return { s, d: (x - c.x) * Math.cos(c.a) - (z - c.z) * Math.sin(c.a), y: c.y, a: c.a, k: c.k, half: this.half, limit: this.limit };
   }
+  /** Jurang yang memotong jalan pada jarak s, atau undefined. gaps: [{ s0, s1, deep }]. */
+  gapAt(s) { return this.gaps?.find((g) => s > g.s0 && s < g.s1); }
   wild(x, z) { return this.hills * (1.6 + 1.5 * Math.sin(x * 0.047 + 1.3) * Math.cos(z * 0.041) + 0.8 * Math.sin(x * 0.11 - z * 0.09)); }
-  height(x, z) { const q = this.nearMain(x, z), e = smooth((Math.abs(q.d) - this.limit) / 16); let h = q.y * (1 - e) + (this.wild(x, z) + q.y * 0.35) * e;
+  height(x, z) { const q = this.nearMain(x, z), e = smooth((Math.abs(q.d) - this.limit) / 16); let h = q.y * (1 - e) + (this.wild(x, z) + q.y * 0.35) * e; const gap = this.gaps && this.gapAt(q.s); if (gap) h -= gap.deep * (1 - smooth((Math.abs(q.d) - this.limit - 7) / 9));
     const c = this.cuts?.length ? this.nearCut(x, z) : null; if (c) { const w = (1 - smooth((Math.abs(c.d) - c.limit) / 8)) * smooth((Math.abs(q.d) - this.half - 0.5) / 4); h += (c.y - h) * w; } return h; }
   /** Tempat lurus yang saling berjauhan untuk papan lompat dan pemacu. */
   spots(count, run, _k, avoid = []) {

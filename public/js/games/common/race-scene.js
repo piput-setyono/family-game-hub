@@ -49,6 +49,6 @@ export class RaceScene extends MatchScene {
     this.me.cheer(this.finished && b.v < 12); this.me.place({ ...me, a: me.a + (this.twist ?? 0) }, dt); audio.setEngine(Math.abs(b.v) * 14 + (this.boost ? 60 : 0), input.held("gas")); this.p.onFrame?.(dt);
     this.blobs.begin(this.fixed); const r = this.p.shade ?? 0.62; this.shadeAt(me, r); this.drawOthers(dt, (s) => this.shadeAt(s, r)); this.extraFrame?.(dt, me); this.blobs.end();
     if (this.boost && Math.random() < dt * 30) this.sparks.burst(me.x - Math.sin(me.a) * 0.9, me.y + 0.45, me.z - Math.cos(me.a) * 0.9, 1, ["#ffd23f", "#ff6f5e"], 1.2);
-    this.sparks.update(dt); this.view.frame(this.time, dt, (this.pr.n + 1) % MOTO.GATES, me); cameras.drag(input.takeLook()); cameras.update(me, dt, (x, z) => this.track.height(x, z));
+    this.sparks.update(dt); this.view.frame(this.time, dt, (this.pr.n + 1) % MOTO.GATES, me); cameras.drag(input.takeLook()); cameras.update(this.aim?.(me) ?? me, dt, (x, z) => this.track.height(x, z));
   }
 }

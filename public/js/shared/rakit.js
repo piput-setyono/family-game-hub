@@ -53,16 +53,35 @@ export const TRACKS = {
   bukit:  { name: "Lintas Bukit Permen", len: "800 m", format: "sprint", theme: "permen", hills: 1.4, ramps: 2, boosts: 4, cells: 4, cones: 5, pools: 3, pts: loop(108, 6, 0.21, 36, 1.12, 11, 0.6), cuts: [{ from: 0.443, to: 0.611 }] },
   rimba:  { name: "Ekspres Rimba Jamur", len: "1,1 km", format: "sprint", theme: "jamur", hills: 1.4, ramps: 3, boosts: 5, cells: 6, cones: 6, pools: 5, pts: loop(146, 8, 0.17, 48, 1.1, 12, 0.4), cuts: [{ from: 0.16, to: 0.259 }, { from: 0.659, to: 0.757 }] },
 };
-export const TRACK_IDS = Object.keys(TRACKS), CIRCUITS = TRACK_IDS.filter((t) => TRACKS[t].format === "sirkuit"), SPRINTS = TRACK_IDS.filter((t) => TRACKS[t].format === "sprint");
+Object.assign(TRACKS, {
+  langit: { name: "Putar Langit", len: "aksi, pendek", format: "sirkuit", theme: "mainan", stunt: true, hills: 1, ramps: 0, boosts: 2, cells: 3, cones: 2, pools: 0, act: ["putar", "jurang"], pts: [[0, 0, 0], [60, 0, 0], [104, 4, 0], [124, 34, 0], [104, 62, 0], [56, 66, 0], [4, 66, 0], [-34, 80, 0], [-72, 72, 0], [-86, 36, 0], [-60, 4, 0]], cuts: [] },
+  jurang: { name: "Lompat Jurang", len: "aksi, sedang", format: "sirkuit", theme: "mainan_gurun", stunt: true, hills: 1.5, ramps: 0, boosts: 3, cells: 4, cones: 3, pools: 0, act: ["jurang", "putar", "jurang"], pts: [[0, 0, 0], [64, 0, 0], [120, 0, 0], [148, 26, 0], [140, 62, 0], [104, 78, 0], [60, 74, 0], [36, 100, 0], [40, 142, 0], [10, 168, 0], [-34, 158, 0], [-44, 116, 0], [-44, 62, 0], [-56, 16, 0], [-32, 0, 0]], cuts: [] },
+  aksi:   { name: "Jalur Aksi", len: "700 m, aksi", format: "sprint", theme: "mainan_permen", stunt: true, hills: 1.2, ramps: 0, boosts: 4, cells: 5, cones: 3, pools: 0, act: ["jurang", "putar", "jurang", "putar"], pts: [[0, 0, 0], [66, 0, 0], [130, 0, 0], [160, 30, 0], [150, 74, 0], [104, 92, 0], [88, 132, 0], [112, 176, 0], [92, 212, 0], [40, 214, 0], [-20, 214, 0], [-66, 196, 0], [-76, 152, 0], [-76, 96, 0], [-84, 46, 0], [-50, 6, 0]], cuts: [] },
+});
+export const TRACK_IDS = Object.keys(TRACKS).sort((a, b) => Number(!!TRACKS[b].stunt) - Number(!!TRACKS[a].stunt)), CIRCUITS = TRACK_IDS.filter((t) => TRACKS[t].format === "sirkuit"), SPRINTS = TRACK_IDS.filter((t) => TRACKS[t].format === "sprint");
 const cache = {};
 export function rakitTrack(id) {
   const key = Object.hasOwn(TRACKS, id) ? id : "taman"; if (cache[key]) return cache[key]; const spec = { ...base, ...TRACKS[key] }, plain = new Track3D({ ...spec, cuts: [] }), frac = ([x, z]) => plain.nearMain(x, z).s / plain.length;
-  const t = new Track3D({ ...spec, cuts: spec.cuts.map((c) => c.from ? { ...c, via: [] } : ({ from: frac(c.at[0]), to: frac(c.at[1]), via: c.via })) }), used = [...t.ramps.map((r) => r.s), ...t.boosts.map((b) => b.s)]; t.id = key; t.format = spec.format;
+  const t = new Track3D({ ...spec, cuts: spec.cuts.map((c) => c.from ? { ...c, via: [] } : ({ from: frac(c.at[0]), to: frac(c.at[1]), via: c.via })) }), used = []; t.id = key; t.format = spec.format;
+  stunts(t, spec); t.loopPoint = loopPoint; used.push(...t.loops.map((l) => l.s), ...t.gaps.map((g) => (g.s0 + g.s1) / 2)); used.push(...t.ramps.map((r) => r.s), ...t.boosts.map((b) => b.s));
   const cells = t.spots(spec.cells, 5, 0, used); t.cells = cells.flatMap((s, i) => [-2.6, 2.6].map((d) => ({ ...t.at(s, d * (i % 2 ? -1 : 1)), s, d: d * (i % 2 ? -1 : 1) })));
   t.cones = t.spots(spec.cones, 3, 0, [...used, ...cells, ...t.cuts.flatMap((c) => [c.s1, c.s2, c.s2 + 18])]).flatMap((s, i) => (i % 2 ? [[0, 3.4], [2, 2.1]] : [[0, -3.4], [2, -2.1]]).map(([o, d]) => ({ ...t.at(s + o, d), s: s + o, d })));
   // Genangan: hanya ban hujan dan segala cuaca yang melewatinya dengan mantap.
   t.pools = t.spots(spec.pools, 4, 0, [...used, ...cells, ...t.cones.map((c) => c.s), ...t.cuts.flatMap((c) => [c.s1, c.s2])]).map((s, i) => { const d = [1.6, -1.8, 0.4][i % 3]; return { ...t.at(s, d), s, d, r: 2.5 }; }); return (cache[key] = t);
 }
+/** Atraksi pada bagian terlurus: putaran 360 derajat dan jurang yang dilompati. Semua dihitung sekali, jadi sama di semua HP. */
+export const LOOP = { R: 4.3, IN: 2.6, OUT: -2.6, HALF: 1.15, LEAD: 18 };
+function stunts(t, spec) {
+  t.loops = []; t.gaps = []; const act = spec.act ?? [], gate = t.length / MOTO.GATES, far = (a, b) => { const d = Math.abs(a - b) % t.length; return Math.min(d, t.length - d); }, bend = (s, a, b) => { let m = 0; for (let o = a; o <= b; o += 1.5) m = Math.max(m, Math.abs(t.at(s + o).k)); return m; }, picked = [];
+  for (const kind of act) { let best = null; for (let s = 58; s < t.length - 44; s += 2) { if (picked.some((o) => far(o, s) < 62)) continue; const near = Math.min(...Array.from({ length: MOTO.GATES }, (_, i) => far(i * gate, s))); if (near < 13) continue; const want = 40 + (t.length * 0.86 * (picked.length + 0.5)) / act.length, score = bend(s, -24, 20) * 900 + far(want, s) * 0.12; if (!best || score < best[0]) best = [score, s]; } if (best) { picked.push(best[1]); const s = best[1], p = t.at(s); if (kind === "putar") t.loops.push({ s, x: p.x, y: p.y, z: p.z, a: p.a }); else { const grid = t.step * 2, s0 = Math.round((s - 5) / grid) * grid; t.gaps.push({ s0, s1: s0 + grid * Math.round(10 / grid), deep: 9 }); } } }
+  t.boosts = t.boosts.filter((b) => picked.every((s) => far(s, b.s) > 26));
+  for (const g of t.gaps) { const s = g.s0 - 3.1, p = t.at(s); t.ramps.push({ x: p.x, y: p.y - 0.5, z: p.z, hx: t.half + 0.2, hy: 0.5, hz: 3.1, a: p.a, rise: 1.75, s }); for (const d of [-3.5, 0, 3.5]) t.boosts.push({ ...t.at(g.s0 - 15, d), s: g.s0 - 15, d }); }
+  for (const l of t.loops) t.boosts.push({ ...t.at(l.s - 9, LOOP.IN), s: l.s - 9, d: LOOP.IN });
+}
+/** Titik di putaran: th 0..2 pi, u = geser ke samping. */
+export function loopPoint(l, th, u = 0) { const f = LOOP.R * Math.sin(th), h = LOOP.R * (1 - Math.cos(th)), k = th / (2 * Math.PI), d = LOOP.IN + (LOOP.OUT - LOOP.IN) * k * k * (3 - 2 * k) + u, S = Math.sin(l.a), C = Math.cos(l.a); return { x: l.x + S * f + C * d, y: l.y + h, z: l.z + C * f - S * d }; }
+/** Kemiringan mobil yang sedang berada di putaran, dihitung dari posisinya; null bila tidak di sana. Dipakai untuk mobil pemain lain dan bayangan. */
+export function loopPitch(T, p) { for (const l of T.loops) { const dx = p.x - l.x, dz = p.z - l.z, h = p.y - l.y, S = Math.sin(l.a), C = Math.cos(l.a), f = dx * S + dz * C, d = dx * C - dz * S; if (h < 0.4 || h > LOOP.R * 2 + 0.6 || Math.abs(d) > 5 || Math.abs(Math.hypot(f, h - LOOP.R) - LOOP.R) > 1.1) continue; const th = Math.atan2(f, LOOP.R - h); return -(th < 0 ? th + 2 * Math.PI : th); } return null; }
 export const trackId = (o) => (o.format === "sprint" ? o.jalur : o.track);
 /** Banyaknya gerbang sampai finis. Sprint berakhir di gapura ketujuh, sebelum kembali ke garis mulai. */
 export const goalOf = (o) => (o.format === "sprint" ? RAKIT.SPRINT : RAKIT.GATES * o.laps);
@@ -74,10 +93,12 @@ export function newCar(T, slot, kit) { const s = gridSpot(T, slot); return { b: 
 export function placeCar(c, T, s, d = 0) { const p = T.at(s, Math.max(-3, Math.min(3, d))); Object.assign(c.b, newVehicle(p.x, p.z, p.a, p.y)); c.b.still = 0; c.q = T.near(p.x, p.z); c.pr.s = c.q.s; c.boost = 0; }
 /** Satu langkah untuk siapa pun. inp: { steer, gas, brake, turbo }. Mengembalikan kejadian untuk suara dan gambar. */
 export function stepCar(c, inp, T, world, dt, others = [], t = 0) {
+  if (c.loop) return inLoop(c, T, dt, t); if (c.wait > 0) { c.wait -= dt; inp = { steer: 0, gas: false, brake: false }; }
   const { b, k } = c, ev = [], racing = !c.fin; const wet = b.onGround && !c.q.cut && T.pools.some((p) => (c.q.s - p.s) ** 2 + (c.q.d - p.d) ** 2 < p.r * p.r), base = c.base ?? (c.base = { grip: k.grip, turn: k.turn }), slip = wet ? 1 - k.wet : 0; if (wet && !c.wet && b.v > 5) ev.push("splash"); c.wet = wet; k.grip = base.grip * (1 - 0.75 * slip); k.turn = base.turn * (1 - 0.35 * slip); c.slow = Math.max(0, c.slow - dt); c.boost = Math.max(0, c.boost - dt); if (racing && b.v > 6) c.fuel = Math.min(1, c.fuel + k.fill * dt);
   if (inp.turbo && racing && !c.boost && c.fuel >= TURBO.use - 0.001) { c.fuel = Math.max(0, c.fuel - TURBO.use); c.boost = k.len; c.used = (c.used ?? 0) + 1; ev.push("turbo"); }
   const cut = Math.min(1, 0.76 + 0.2 * (k.rough - 0.8)); k.top = c.top * (c.q.cut ? cut : onRoadFactor(T, c.q, Math.min(1.6, k.rough))) * (c.slow ? 0.6 : 1) * (1 - 0.3 * slip);
-  stepVehicle(b, { ...inp, boost: c.boost > 0 }, world, dt, k); for (const e of b.ev) ev.push(e); const f = fence(T, b); c.q = f.q; if (f.hit) ev.push("hit");
+  const was = c.q; stepVehicle(b, { ...inp, boost: c.boost > 0 }, world, dt, k); for (const e of b.ev) ev.push(e); const f = fence(T, b); c.q = f.q; if (f.hit) ev.push("hit");
+  const act = T.loops.length + T.gaps.length ? stunt(c, T, was, ev) : null; if (act) return act;
   for (const o of others) { const dx = b.x - o.x, dz = b.z - o.z, d = Math.hypot(dx, dz), R = k.radius * 2; if (d < R && d > 0.01 && Math.abs(b.y - o.y) < 1.2) { const m = (R - d) * 0.5; b.x += (dx / d) * m; b.z += (dz / d) * m; b.vx += (dx / d) * m * 5 * (1 - 0.6 * k.tough); b.vz += (dz / d) * m * 5 * (1 - 0.6 * k.tough); c.bumps = (c.bumps ?? 0) + 1; if (t - (c.bumpAt ?? -9) > 0.6) ev.push("bump"); c.bumpAt = t; } }
   if (b.onGround && !c.q.cut && racing) {
     for (const p of T.boosts) if (c.boost < 0.6 && Math.abs(c.q.d - p.d) < 2 && Math.abs(c.q.s - p.s) < 2.8) { c.boost = 1; ev.push("pad"); }
@@ -86,6 +107,24 @@ export function stepCar(c, inp, T, world, dt, others = [], t = 0) {
   }
   if (racing && unstick(T, b, inp.gas && !inp.brake, c.q, dt)) { placeCar(c, T, c.pr.s, c.q.d); ev.push("reset"); return { ev, gate: null }; }
   return { ev, gate: racing ? advance(T, c.pr, c.q.s) : null };
+}
+
+/** Corong sebelum putaran, masuk putaran, terbang di atas jurang, dan jatuh ke jurang. */
+function stunt(c, T, was, ev) {
+  const { b } = c, L = T.length, ahead = (s) => (s - c.q.s + L) % L;
+  for (const [i, l] of T.loops.entries()) {
+    const g = ahead(l.s); if (g < LOOP.LEAD) { const k = 1 - g / LOOP.LEAD, lo = -T.limit + (LOOP.IN - LOOP.HALF + T.limit) * k, hi = T.limit + (LOOP.IN + LOOP.HALF - T.limit) * k, d = Math.max(lo, Math.min(hi, c.q.d)), m = d - c.q.d; if (m) { b.x += Math.cos(l.a) * m; b.z -= Math.sin(l.a) * m; c.q = T.near(b.x, b.z); } }
+    if ((was.s - l.s + L) % L > L / 2 && (c.q.s - l.s + L) % L < 3 && b.v > 1) { c.loop = { i, th: ((c.q.s - l.s + L) % L) / LOOP.R, u: Math.max(-LOOP.HALF, Math.min(LOOP.HALF, c.q.d - LOOP.IN)), v: Math.max(16.5, b.v) }; ev.push("loop"); return { ev, gate: null }; }
+  }
+  const gap = T.gapAt(c.q.s); if (gap && !c.over) { c.over = true; c.flew = false; } if (c.over && !gap) { c.over = false; if (!c.fell) { ev.push("fly"); c.fuel = Math.min(1, c.fuel + 0.12); c.jumps = (c.jumps ?? 0) + 1; } c.fell = false; }
+  if (gap && b.y < T.at(c.q.s).y - 1.7) { placeCar(c, T, gap.s1 + 3, c.q.d); c.wait = 1.3; c.over = false; c.falls = (c.falls ?? 0) + 1; ev.push("fall"); return { ev, gate: null }; }
+  return null;
+}
+/** Di dalam putaran mobil menempel pada lintasan: melambat saat naik, kencang lagi saat turun, dan selalu sampai. */
+function inLoop(c, T, dt, t) {
+  const { b, loop: o } = c, l = T.loops[o.i], ev = [], v = Math.max(10, Math.sqrt(Math.max(0, o.v * o.v - 11 * LOOP.R * (1 - Math.cos(o.th))))); o.th += (v / LOOP.R) * dt; c.boost = Math.max(0, c.boost - dt); c.q = { ...T.nearMain(l.x, l.z), d: LOOP.IN };
+  if (o.th < Math.PI * 2) { Object.assign(b, loopPoint(l, o.th, o.u), { a: l.a, v, vx: 0, vz: 0, vy: 0, pitch: -o.th, lean: 0, steer: 0, onGround: true, climb: 0 }); return { ev, gate: null }; }
+  const p = T.at(l.s + 1.2, LOOP.OUT + o.u); Object.assign(b, newVehicle(p.x, p.z, p.a, p.y), { v: o.v, vx: Math.sin(p.a) * o.v, vz: Math.cos(p.a) * o.v, still: 0 }); c.loop = null; c.loops = (c.loops ?? 0) + 1; c.fuel = Math.min(1, c.fuel + 0.12); c.q = T.near(b.x, b.z); ev.push("looped"); return { ev, gate: c.fin ? null : advance(T, c.pr, c.q.s) };
 }
 
 // ---- Aturan balapan --------------------------------------------------------------

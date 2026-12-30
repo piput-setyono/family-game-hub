@@ -138,7 +138,7 @@ Dua tab biasa dianggap pemain yang sama; pakai jendela penyamaran untuk pemain k
 
 - *Sendiri*: Latihan, Kejar Waktu (medali dan waktu terbaik), Jalan-jalan, Lawan Bayangan. *Lawan Komputer*: 2 sampai 6 mobil, empat tingkat. Kedua mode berjalan di HP itu saja; setelah bengkel terbuka, tidak perlu internet.
 - *Main Bareng*: room biasa, sampai enam mobil, slot kosong bisa diisi komputer.
-- Format *Sirkuit* (4 lintasan) atau *Sprint* (3 jalur).
+- Format *Sirkuit* (6 lintasan) atau *Sprint* (4 jalur). Tiga di antaranya trek aksi (🎢): putaran 360 derajat dan lompatan melewati jurang. Yang jatuh diangkat ke seberang dan berhenti sebentar.
 
 Komputer memakai `stepCar()` yang sama dengan pemain; tingkat kepintaran hanya mengubah keputusan (setir, gas, rem, turbo, jalan pintas), bukan angka mobil. Kode: `shared/rakit.js` (suku cadang, lintasan, pengendali, hasil), `shared/rakit-ai.js`, `shared/rakit-mode.js` (slot dan mode), `games/rakit/`, `ui/garage.js`. Waktu terbaik dan bayangan hanya tersimpan di HP itu.
 

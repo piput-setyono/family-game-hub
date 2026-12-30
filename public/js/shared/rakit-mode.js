@@ -28,7 +28,7 @@ export function planRace({ mode = "solo", sub = "latihan", total = 4, ...raw } =
   const free = mode === "solo" && !SOLO[sub].ranked; return { mode, sub: mode === "solo" ? sub : null, slots, options, free, ghost: mode === "solo" && !!SOLO[sub].ghost, key: raceKey(options) };
 }
 /** Batas medali (detik) untuk satu putaran atau satu jalur: emas, perak, perunggu. Diukur dari pembalap komputer tingkat sulit, sedang, dan mudah. */
-const PAR = { taman: [22.5, 25.5, 31.5], teluk: [25.5, 28.5, 36], ngarai: [29.5, 33.5, 41], puncak: [44.5, 50, 63], desa: [26.5, 29.5, 36.5], bukit: [38.5, 44, 55], rimba: [54, 61, 76] };
+const PAR = { langit: [24.5, 27.5, 34], jurang: [31.5, 34.5, 43], aksi: [35, 38.5, 48], taman: [22.5, 25.5, 31.5], teluk: [25.5, 28.5, 36], ngarai: [29.5, 33.5, 41], puncak: [44.5, 50, 63], desa: [26.5, 29.5, 36.5], bukit: [38.5, 44, 55], rimba: [54, 61, 76] };
 export const MEDALS = [["emas", "🥇"], ["perak", "🥈"], ["perunggu", "🥉"]];
 export function medalOf(options, ms) { const par = PAR[trackId(options)], laps = options.format === "sprint" ? 1 : options.laps, i = par.findIndex((s) => ms <= s * 1000 * laps - (laps - 1) * 1200); return i < 0 ? null : MEDALS[i]; }
 export const trackName = (o) => TRACKS[trackId(o)].name;

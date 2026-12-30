@@ -34,7 +34,7 @@ export function closeGarage() { view?.close(); view = null; if ($("planDialog").
 // ---- Pilihan balapan
 function openPlan(mode) {
   if (mode === "bareng") return io.onRoom({ ...lastPlan() });
-  const p = { sub: "latihan", format: "sirkuit", track: "taman", jalur: "desa", laps: 2, total: 4, aiLevel: "mudah", ...lastPlan(), mode }, d = $("planDialog"), set = (k, v) => { p[k] = v; audio.play("tap"); draw(); };
+  const p = { sub: "latihan", format: "sirkuit", track: "langit", jalur: "aksi", laps: 2, total: 4, aiLevel: "mudah", ...lastPlan(), mode }, d = $("planDialog"), set = (k, v) => { p[k] = v; audio.play("tap"); draw(); };
   const chips = (label, key, list) => el("fieldset", {}, el("legend", { textContent: label }), el("div", { class: "chips" }, ...list.map(([v, t, sub]) => el("button", { type: "button", "data-pick": `${key}:${v}`, "aria-pressed": String(String(p[key]) === String(v)), onclick: () => set(key, v) }, el("b", { textContent: t }), sub && el("small", { textContent: sub })))));
   function draw() {
     const plan = planRace(p), sprint = p.format === "sprint", best = plan.free ? null : bestOf(plan.key), medal = best && medalOf(plan.options, best.ms); $("planTitle").textContent = `${MODES[mode].icon} ${MODES[mode].name}`;
@@ -43,7 +43,7 @@ function openPlan(mode) {
       mode === "ai" && chips("Jumlah mobil, termasuk kamu", "total", Array.from({ length: RAKIT.MAX - 1 }, (_, i) => [i + 2, String(i + 2)])),
       mode === "ai" && chips("Kepintaran komputer", "aiLevel", Object.entries(AI_LEVEL).map(([id, l]) => [id, l.name])),
       chips("Jenis balapan", "format", [["sirkuit", "🔁 Sirkuit", "Berputar beberapa kali"], ["sprint", "➡️ Sprint", "Sekali jalan sampai finis"]]),
-      chips(sprint ? "Jalur" : "Lintasan", sprint ? "jalur" : "track", (sprint ? SPRINTS : CIRCUITS).map((t) => [t, TRACKS[t].name, TRACKS[t].len])),
+      chips(sprint ? "Jalur" : "Lintasan", sprint ? "jalur" : "track", (sprint ? SPRINTS : CIRCUITS).map((t) => [t, `${TRACKS[t].stunt ? "🎢 " : ""}${TRACKS[t].name}`, TRACKS[t].len])),
       !sprint && !plan.free && chips("Putaran", "laps", [1, 2, 3, 5].map((n) => [n, String(n)])),
     ].filter(Boolean)); $("planBest").textContent = best ? `Waktu terbaikmu ${clockText(best.ms, true)} ${medal?.[1] ?? ""} dengan ${kitName(best.kit)}` : plan.free ? "Tanpa hasil dan peringkat." : "Belum ada waktu terbaik di balapan ini.";
   }

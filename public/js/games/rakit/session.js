@@ -10,7 +10,7 @@ import { instances, setInstance } from "../../core/scenery.js";
 import { TRACK_FILES, TrackWorld } from "../../core/track-world.js";
 import { assistInput } from "../../shared/moto.js";
 import { isBot } from "../../shared/bots.js";
-import { RAKIT, TRACKS, TURBO, cleanKit, goalOf, kitName, newCar, placeCar, rakitTrack, stepCar, trackId } from "../../shared/rakit.js";
+import { RAKIT, TRACKS, TURBO, cleanKit, goalOf, kitName, loopPitch, newCar, placeCar, rakitTrack, stepCar, trackId } from "../../shared/rakit.js";
 import { clockText } from "../../shared/naga.js";
 import { RaceScene } from "../common/race-scene.js";
 import { RaceSession } from "../common/race-session.js";
@@ -21,7 +21,7 @@ import { bestOf, ghostOf, myKit, saveBest, saveGhost } from "./store.js";
 const FILES = [CHARACTER_FILE, KIT_FILE, ...TRACK_FILES], LAYOUT = { tilt: "steer", look: true, buttons: [
   { id: "left", label: "Kiri", icon: "◀", keys: ["ArrowLeft", "KeyA"], side: "left", big: true }, { id: "right", label: "Kanan", icon: "▶", keys: ["ArrowRight", "KeyD"], side: "left", big: true },
   { id: "reset", label: "Ulang", icon: "↩", keys: ["KeyR"] }, { id: "brake", label: "Rem", icon: "✋", keys: ["ArrowDown", "KeyS"] }, { id: "turbo", label: "Turbo", icon: "🚀", keys: ["Space", "ShiftLeft"] }, { id: "gas", label: "Gas", icon: "🔥", keys: ["ArrowUp", "KeyW"], big: true }] };
-const SAY = { cell: "🔋 Turbo terisi!", cone: "🚧 Kena kerucut!", pad: "🚀 Melaju!", splash: "💦 Licin!" };
+const SAY = { cell: "🔋 Turbo terisi!", cone: "🚧 Kena kerucut!", pad: "🚀 Melaju!", splash: "💦 Licin!", loop: "🎢 Putar 360°!", fly: "🦅 Lompat jurang!", fall: "🕳️ Jatuh! Naik lagi…" };
 
 export class RakitScene extends RaceScene {
   static files() { return FILES; }
@@ -45,13 +45,16 @@ export class RakitScene extends RaceScene {
     if (!this.running) inp = { steer: 0, gas: false, brake: false }; else if (this.finished) { inp = assistInput(t, b, { steer: 0, gas: false, brake: false }, "penuh"); if (b.v > 9) inp.gas = false; } else { this.p.onDrive?.(inp, dt); inp = assistInput(t, b, inp, this.assist); if (input.take("reset")) this.reset(); }
     const { ev, gate } = stepCar(c, { ...inp, turbo: this.running && fire }, t, this.world, dt, this.live().map((o) => o.s), this.p.clock()); this.q = c.q; this.boost = c.boost;
     for (const e of ev) {
-      if (e === "reset") this.afterReset(); else audio.play({ turbo: "boost", pad: "boost", cell: "gem", cone: "bounce", bump: "bounce" }[e] ?? e, { gap: 180 });
+      if (e === "reset" || e === "fall") this.afterReset(); if (e !== "reset") audio.play({ loop: "whoosh", looped: "gem", fly: "gem", fall: "splash", turbo: "boost", pad: "boost", cell: "gem", cone: "bounce", bump: "bounce" }[e] ?? e, { gap: 180 });
       if (SAY[e] && !(e === "splash" && c.k.wet > 0.6)) this.p.onEvent?.(SAY[e]); if (e === "splash") this.sparks.burst(b.x, b.y + 0.2, b.z, 14, ["#8fdcff", "#ffffff"], 3); if (e === "turbo" || e === "pad") this.sparks.burst(b.x, b.y + 0.4, b.z, 12, ["#2fd3e6", "#ffffff"]); if (e === "cell") this.sparks.burst(b.x, b.y + 0.9, b.z, 12, ["#2fd3ff", "#ffffff"]); if (e === "cone") this.sparks.burst(b.x, b.y + 0.6, b.z, 10, ["#ff7a2f", "#ffffff"]);
       if (e === "hit" || e === "cone") cameras.shake(0.2); if (e === "land") { cameras.shake(0.12); this.sparks.burst(b.x, b.y + 0.1, b.z, 7, ["#ffffff", "#ffe9b8"], 2); } this.p.onCar?.(e);
     }
-    const lit = c.fuel >= TURBO.use - 0.001 && !c.boost; if (lit !== this.lit) { this.lit = lit; input.setButton("turbo", { lit }); } if (!this.running || this.finished) return;
+    if (Math.abs((this.prev.pitch ?? 0) - b.pitch) > 3) this.prev.pitch = b.pitch; const lit = c.fuel >= TURBO.use - 0.001 && !c.boost; if (lit !== this.lit) { this.lit = lit; input.setButton("turbo", { lit }); } if (!this.running || this.finished) return;
     this.wrong = Math.cos(b.a - this.q.a) < -0.25 && b.v > 2 ? (this.wrong ?? 0) + dt : 0; if (gate) this.p.onGate(gate);
   }
+  /** Saat berputar, kamera diam di depan putaran supaya mobilnya terlihat utuh dan tidak membuat pusing. */
+  aim(me) { const o = this.car.loop; if (!o) return null; const l = this.track.loops[o.i]; return { ...me, x: l.x - Math.sin(l.a) * 4.2, z: l.z - Math.cos(l.a) * 4.2, y: l.y + 0.7 + (me.y - l.y) * 0.3, a: l.a }; }
+  setOther(id, s, online) { if (s && this.track.loops.length) { const p = loopPitch(this.track, s); if (p !== null) s = { ...s, pitch: p, lean: 0 }; } super.setOther(id, s, online); }
   extraFrame(dt) {
     const now = this.p.clock(), c = this.car, T = this.track; T.cells.forEach((o, i) => setInstance(this.cells, i, { x: o.x, y: o.y + 0.95 + Math.sin(this.time * 2.6 + i) * 0.1, z: o.z, a: this.time * 1.8 + i, s: now < (c.took[i] ?? -9) ? 0 : 1.15 })); this.cells.instanceMatrix.needsUpdate = true;
     T.cones.forEach((o, i) => { const left = (c.knock[i] ?? -9) - now, down = left > 0, k = Math.min(1, (6 - left) * 3); setInstance(this.cones, i, { x: o.x, y: o.y + (down ? 0.22 + Math.sin(k * 3.14) * 0.9 : 0), z: o.z, a: o.a, tilt: down ? k * 1.45 : 0, s: 1.15 }); }); this.cones.instanceMatrix.needsUpdate = true;

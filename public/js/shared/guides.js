@@ -103,7 +103,8 @@ const GUIDES = {
     { i: ["🔧", "🚗"], t: "Rakit", d: "Pilih mobil Speed, Agility, atau Balance, lalu tukar suku cadangnya sesukamu." },
     { i: ["◀", "▶", "🔥"], t: "Mengemudi", d: "Tahan Gas. Tekan Kiri atau Kanan untuk belok." },
     { i: ["🔋", "🚀"], t: "Turbo", d: "Ambil tabung biru untuk mengisi turbo, lalu tekan tombol Turbo." },
-    { i: ["🟨", "🏁"], t: "Jalan pintas", d: "Garis kuning di peta adalah jalan tanah yang lebih dekat. Awas kerucut dan genangan licin!" }],
+    { i: ["🟨", "🏁"], t: "Jalan pintas", d: "Garis kuning di peta adalah jalan tanah yang lebih dekat. Awas kerucut dan genangan licin!" },
+    { i: ["🎢", "🦅"], t: "Trek aksi", d: "Berputar ke atas dan lompati jurang. Jangan lepas Gas sebelum melompat!" }],
   superkart: [
     { i: ["◀", "▶"], t: "Belok", d: "Tekan Kiri atau Kanan. Tahan Gas untuk melaju." },
     { i: ["💨"], t: "Drift", d: "Tahan Drift sambil belok, lalu lepas supaya terdorong kencang." },
