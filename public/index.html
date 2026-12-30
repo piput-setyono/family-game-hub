@@ -81,6 +81,7 @@
           <button id="newMission" class="btn alt" type="button">Misi baru</button>
         </div>
       </div>
+      <div id="kitBox" class="panel" hidden><p class="label">Mobil rakitanmu</p><div class="row"><b id="kitMine"></b><button id="kitOpen" class="btn alt sm" type="button">🔧 Rakit</button></div></div>
       <div class="panel" id="rideBox" hidden><b id="rideTitle"></b><div id="rides"></div></div>
       <div class="panel" id="optionBox" hidden><div id="options"></div><div id="roleBox" hidden></div><p id="optionNote" class="hint left"></p><button id="openBank" class="btn alt" type="button">Bank soal foto</button></div>
       <button id="guideBtn" class="btn plain sm" type="button">❔ Cara main</button>
@@ -186,6 +187,12 @@
     <div id="w3Load" class="load3d"><b>Menyiapkan Taman 3D…</b><i><i id="w3Bar"></i></i></div>
     <div id="w3Error" class="panel error3d" hidden><p id="w3ErrorText"></p><button id="w3Retry" class="btn go" type="button">Coba lagi</button></div>
   </section>
+  <section id="garage" class="screen" hidden>
+    <header><button id="garageBack" class="round" type="button" aria-label="Kembali ke beranda">←</button><h1 id="kitName"></h1><button id="kitRandom" class="btn alt sm" type="button">🎲 Acak</button></header>
+    <div class="kitstage"><canvas id="kitView" aria-label="Mobil rakitanmu"></canvas><ul id="kitBars"></ul></div>
+    <ul id="kitRows" class="panel"></ul>
+    <div class="kitgo"><div id="kitModes"></div><button id="kitDone" class="btn go" type="button">Selesai merakit</button></div>
+  </section>
   <section id="race3d" class="screen" hidden>
     <div id="r3View"></div>
     <div class="hud tl"><div class="stat place"><small id="r3PlaceL">Posisi</small><b id="r3Place">-</b></div><div class="stat"><small id="r3LapL">Putaran</small><b id="r3Lap">-</b></div></div>
@@ -213,6 +220,7 @@
 <dialog id="setupDialog" class="panel" aria-labelledby="setupTitle"><h2 id="setupTitle" tabindex="-1">Siapa yang main?</h2>
       <div id="setup1"><label for="setupName">Nama panggilan</label><div class="row"><input id="setupName" maxlength="14" autocomplete="off" spellcheck="false"><button id="setupDice" class="round" type="button" aria-label="Acak nama">🎲</button></div><p class="hint left">Jangan pakai nama lengkap.</p><b>Hewan jagoanmu</b><div id="setupChars" class="chars slim named"></div><button id="setupNext" class="btn go" type="button">Lanjut</button><button id="setupLogin" class="btn plain sm" type="button">Sudah punya kartu? Masuk</button></div>
       <div id="setup2" hidden><div class="lookhead"><img id="setupFace" alt=""><b>Karaktermu di game 3D</b><button id="setupRandom" class="btn alt sm" type="button">Acak</button></div><div id="setupRows" class="stylerows"></div><div class="row"><button id="setupBack" class="btn plain" type="button">Kembali</button><button id="setupDone" class="btn go" type="button">Siap main!</button></div></div></dialog>
+    <dialog id="planDialog" class="panel" aria-labelledby="planTitle"><h2 id="planTitle"></h2><div id="planBody"></div><p id="planBest" class="hint"></p><div class="row"><button id="planNo" class="btn plain" type="button">Kembali</button><button id="planGo" class="btn go" type="button">Mulai</button></div></dialog>
     <dialog id="guideDialog" class="panel" aria-labelledby="guideTitle"><form method="dialog"><h2 id="guideTitle"></h2><ol id="guideSteps"></ol><div class="row"><button id="guideSay" class="btn plain" type="button">🔊 Bacakan</button><button id="guideOk" class="btn go">Mengerti!</button></div></form></dialog>
     <dialog id="whoDialog" class="panel slimdlg"><h2>Siapa yang main?</h2><div id="whoList"></div><button id="whoLogin" class="btn alt" type="button">Masuk dengan kartu lain</button><button id="whoOut" class="btn plain sm" type="button"></button><button class="btn plain" data-close type="button">Tutup</button></dialog>
     <dialog id="outDialog"><form method="dialog"><h2>Hapus <span id="outName"></span> dari perangkat ini?</h2><p class="hint">Akunnya tidak hilang, tetapi kamu butuh kartu Kunci Akun untuk masuk lagi.</p><button class="btn go" value="no">Batal</button><button class="btn plain" value="yes">Hapus dari sini</button></form></dialog>

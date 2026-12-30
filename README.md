@@ -4,7 +4,7 @@ Kumpulan game web untuk dimainkan bersama dari HP masing-masing, dalam satu sist
 
 | Kelompok | Kartu |
 |---|---|
-| Balapan | **Balap Seru** (Super Kart, Moto Rush, Motocross, Jalan Raya) |
+| Balapan | **Balap Seru** (Super Kart, Moto Rush, Motocross, Jalan Raya), **Balap Mobil Rakitan** |
 | Petualangan | **Lari & Lompat** (Crazy Runner, Ninja Warrior, Dunia Lompat, Bola Hamster), **Labirin Rahasia** |
 | Aksi | **Arena Jagoan** (Rebut Bintang, Sumo Bola), **Jagoan Langit** |
 | Olahraga | **Olahraga Bola** (sepak bola, basket), **Pesta Olahraga** (Atletik, Jago Bidik, Bisbol), **Taman Trik** |
@@ -21,6 +21,7 @@ Isi tiap permainan:
 | **Naga Kecil** | 1-6 | Kerja sama usia campuran (sekitar 4-9 tahun): tiga misi beranimasi, waktu tim dicatat |
 | **Moto Rush 3D** | 1-6 | Balap motor 3D: tikungan, tanjakan, papan lompat, pemacu, tiga trek |
 | **Super Kart Battle** | 1-6 | Balap kart 3D: drift, item, jalan pintas, rintangan bergerak |
+| **Balap Mobil Rakitan** | 1-6 | Rakit mobil dari suku cadang, lalu balapan sendiri, lawan komputer, atau bareng |
 | **Jagoan Langit** | 1-6 | Pesawat mainan: bintang, cincin, dan drone. Mode Tim dan Bertahan |
 | **Crazy Runner 3D** | 1-8 | Lomba lari rintangan dengan tiga kesulitan, atau Eliminasi di ubin runtuh |
 | **Arena Jagoan** | 1-8 | Rebutan bintang, zona bonus, tiga kemampuan. Mode Bebas dan Tim |
@@ -132,6 +133,14 @@ Dua tab biasa dianggap pemain yang sama; pakai jendela penyamaran untuk pemain k
 
 **Pertama kali.** Pemain mengisi nama panggilan, memilih hewan (untuk Kart dan game 2D), dan mengatur karakter 3D. Ini hanya ditanyakan sekali di tiap HP; tautan atau QR undangan langsung masuk ke room sesudahnya. Mengubahnya lagi: ketuk nama di beranda (Profil). Di lobby pemain hanya memilih yang berkaitan dengan game itu, misalnya tipe motor atau peran.
 **Panduan.** Empat gambar singkat yang juga dibacakan muncul sebelum pertama kali memainkan tiap game, dan bisa dibuka lagi lewat tombol *Cara main* di lobby.
+
+**Balap Mobil Rakitan.** Bengkel menyimpan rakitan di HP (bodi, mesin, ban, sayap, turbo, cat; 324 gabungan suku cadang yang selisih waktunya di bawah 9%). Mode dan format terpisah:
+
+- *Sendiri*: Latihan, Kejar Waktu (medali dan waktu terbaik), Jalan-jalan, Lawan Bayangan. *Lawan Komputer*: 2 sampai 6 mobil, empat tingkat. Kedua mode berjalan di HP itu saja; setelah bengkel terbuka, tidak perlu internet.
+- *Main Bareng*: room biasa, sampai enam mobil, slot kosong bisa diisi komputer.
+- Format *Sirkuit* (4 lintasan) atau *Sprint* (3 jalur).
+
+Komputer memakai `stepCar()` yang sama dengan pemain; tingkat kepintaran hanya mengubah keputusan (setir, gas, rem, turbo, jalan pintas), bukan angka mobil. Kode: `shared/rakit.js` (suku cadang, lintasan, pengendali, hasil), `shared/rakit-ai.js`, `shared/rakit-mode.js` (slot dan mode), `games/rakit/`, `ui/garage.js`. Waktu terbaik dan bayangan hanya tersimpan di HP itu.
 
 **Pemain komputer.** Ada di Moto Rush, Super Kart, Trail, Balap Jalan Raya, Lari Rintangan, Ninja, Petualang (saingan), Sumo Bola, Arena Jagoan, dan Jagoan Langit. Di lobby, pengatur memilih *Pemain komputer* (0 sampai ruang penuh; *Otomatis* berarti 3 bila sendirian dan tidak ada bila bersama teman) dan *Kepintaran komputer* (mudah, sedang, sulit). Komputer digerakkan aturan biasa di HP pengatur, tanpa layanan AI; bila pengatur pergi, HP pengatur baru meneruskannya. Komputer tidak mendapat poin klasemen atau rekor, dan mengalahkannya juga tidak menambah poin. Kode: `shared/bots.js`, `games/common/bot-crew.js`, `games/common/bot-brains.js`.
 

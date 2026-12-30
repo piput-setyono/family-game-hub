@@ -1,5 +1,7 @@
 // Daftar game dan pengaturan host. Dipakai untuk formulir lobby dan validasinya.
 import { BOT_GAMES } from "./bots.js";
+import { AI_LEVEL } from "./rakit-ai.js";
+import { CIRCUITS, SPRINTS, TRACKS } from "./rakit.js";
 
 export const GAMES = {
   kart: { name: "Kart Racing", tag: "Balapan di pulau ajaib", min: 1, max: 6 },
@@ -23,6 +25,7 @@ export const GAMES = {
   benteng: { name: "Perang Benteng", tag: "Taruh pasukan, runtuhkan benteng", min: 1, max: 6, d3: true },
   ekstrem: { name: "Taman Trik", tag: "Papan luncur, BMX, sepatu roda", min: 1, max: 6, d3: true },
   olahraga: { name: "Olahraga Bola", tag: "Sepak bola, basket, bisbol", min: 1, max: 6, d3: true },
+  rakit: { name: "Balap Mobil Rakitan", tag: "Rakit mobilmu, lalu balapan", min: 1, max: 6, d3: true },
 };
 export const GAME_IDS = Object.keys(GAMES);
 
@@ -133,12 +136,19 @@ export const OPTIONS = {
     level: pick("Komputer", "mudah", { mudah: level.easy, sedang: level.medium, sulit: level.hard }),
     lama: pick("Lama main", "sedang", { pendek: "Pendek", sedang: "Sedang", panjang: "Panjang" }),
   },
+  rakit: {
+    format: pick("Jenis balapan", "sirkuit", { sirkuit: "Sirkuit, berputar", sprint: "Sprint, sekali jalan" }),
+    track: pick("Sirkuit", "taman", Object.fromEntries(CIRCUITS.map((t) => [t, `${TRACKS[t].name} (${TRACKS[t].len})`]))),
+    jalur: pick("Jalur", "desa", Object.fromEntries(SPRINTS.map((t) => [t, `${TRACKS[t].name} (${TRACKS[t].len})`]))),
+    laps: num("Putaran", 2, [1, "1 putaran"], [2, "2 putaran"], [3, "3 putaran"], [5, "5 putaran"]),
+  },
 };
 
 // Pemain komputer: sampai memenuhi ruang, dengan satu tempat untuk orang.
 for (const g of BOT_GAMES) Object.assign(OPTIONS[g], { bots: pick("Pemain komputer", "auto", { ...Object.fromEntries(Array.from({ length: GAMES[g].max }, (_, i) => [i, i ? String(i) : "Tanpa"])), auto: "Otomatis (3 bila sendirian)" }), aiLevel: pick("Kepintaran komputer", "mudah", { mudah: level.easy, sedang: level.medium, sulit: level.hard }) });
+OPTIONS.rakit.aiLevel.choices = Object.fromEntries(Object.entries(AI_LEVEL).map(([k, v]) => [k, v.name])); OPTIONS.rakit.bots.choices[GAMES.rakit.max - 1] += " (isi penuh)";
 /** Pengaturan foto tidak berlaku untuk mode kartun. */
-export const optionUsed = (game, key, opt) => !(key === "aiLevel" && opt?.bots === "0") && !(game === "petualang" && opt?.mode === "tim" && ["bots", "aiLevel"].includes(key)) && !(game === "face" && opt?.mode === "kartun" && ["category", "difficulty", "order"].includes(key)) && !(["runner", "hamster"].includes(game) && opt?.mode === "eliminasi" && key === "level") && !(game === "traffic" && key === (opt?.mode === "jarak" ? "length" : "minutes"));
+export const optionUsed = (game, key, opt) => !(game === "rakit" && (opt?.format === "sprint" ? ["track", "laps"] : ["jalur"]).includes(key)) && !(key === "aiLevel" && opt?.bots === "0") && !(game === "petualang" && opt?.mode === "tim" && ["bots", "aiLevel"].includes(key)) && !(game === "face" && opt?.mode === "kartun" && ["category", "difficulty", "order"].includes(key)) && !(["runner", "hamster"].includes(game) && opt?.mode === "eliminasi" && key === "level") && !(game === "traffic" && key === (opt?.mode === "jarak" ? "length" : "minutes"));
 
 /** Hanya nilai yang ada di daftar yang diterima; sisanya memakai nilai bawaan. */
 export function cleanOptions(game, raw) {

@@ -1,7 +1,7 @@
 // Sesi bersama semua game 3D: memuat adegan, hitung mundur, posisi pemain, pesan, dan laporan skor.
 import { $, el, show, toast } from "../../ui/dom.js";
-import { uid, serverNow } from "../../firebase/client.js";
-import { call } from "../../backend/index.js";
+import { uid as cloudUid, serverNow } from "../../firebase/client.js";
+import { call as cloudCall } from "../../backend/index.js";
 import { Engine3D } from "../../core/engine3d.js";
 import { packAvatar, savedAvatar } from "../../core/avatar.js";
 import { SLOT_COLORS } from "../../core/rider.js";
@@ -21,27 +21,29 @@ export class Session3D {
     $("r3Retry").onclick = () => this.open();
   }
   /** Dipanggil anak kelas setelah siap. */
-  begin() { if (BotCrew.has(this.live)) this.crew = new BotCrew(this, call); this.offPos = this.room.onPos3((all) => this.onPositions(all)); this.timer = setInterval(() => this.tick(), 250); this.open(); this.tick(); }
+  begin() { if (BotCrew.has(this.live)) this.crew = new BotCrew(this, this.call); this.offPos = this.room.onPos3((all) => this.onPositions(all)); this.timer = setInterval(() => this.tick(), 250); this.open(); this.tick(); }
   labels(a, b) { $("r3PlaceL").textContent = a; $("r3LapL").textContent = b; }
   get live() { return this.room.data.live ?? {}; }
-  get mine() { return this.live.scores?.[uid]; }
-  get uid() { return uid; }
+  get mine() { return this.live.scores?.[this.uid]; }
+  get uid() { return this.room.me ?? cloudUid; }
+  /** Room di HP sendiri (tanpa internet) menjawab panggilannya sendiri. */
+  get call() { return this.room.call ?? cloudCall; }
   now() { return serverNow(); }
   /** Detik sejak permainan dimulai, sama di semua HP. */
   clock() { return (serverNow() - this.race.startAt) / 1000; }
   async open() {
-    $("r3Error").hidden = true; $("r3Load").hidden = false; const me = this.room.data.players[uid];
+    $("r3Error").hidden = true; $("r3Load").hidden = false; const me = this.room.data.players[this.uid];
     try {
       this.engine?.destroy(); this.engine = new Engine3D($("r3View"), { onNotice: toast }); const { Scene, params } = this.sceneSpec();
       const s = await this.engine.start(Scene, { ...params, slot: this.mine?.slot ?? 0, team: this.mine?.team, color: colorOf(this.mine), look: packAvatar(savedAvatar()), name: me.name, ride: me.ride, clock: () => this.clock(), onFrame: (dt) => this.frame(dt), onEvent: (t, ms = 900) => this.msg(t, ms) }, (p) => { if (this.alive) $("r3Bar").style.transform = `scaleX(${p})`; });
       if (!this.alive || !s) return; this.scene = s;
     } catch (e) { console.warn("game 3D", e); if (!this.alive) return; this.engine?.destroy(); this.engine = null; $("r3Load").hidden = true; $("r3Error").hidden = false; $("r3ErrorText").textContent = ["GraphicsError", "AssetError"].includes(e.name) ? e.message : "Permainan belum bisa dibuka. Coba lagi ya."; return; }
-    $("r3Load").hidden = true; this.sender = new Sender3D((p) => this.room.writePos3(p)); const live = this.mine ?? {}, late = serverNow() > this.race.startAt + 1500;
+    $("r3Load").hidden = true; this.room.sceneReady?.(); this.sender = new Sender3D((p) => this.room.writePos3(p)); const live = this.mine ?? {}, late = serverNow() > this.race.startAt + 1500;
     if (this.selfPos && late) this.scene.restore(this.selfPos, live); this.ready?.(this.scene, live, late); if (serverNow() > this.race.startAt - 3400) this.scene.begin();
   }
   onPositions(all) {
-    const now = serverNow(); this.selfPos ??= all[uid] ?? null;
-    for (const [id, p] of Object.entries(all)) if (id !== uid) (this.tracks[id] ??= new RemoteTrack3D()).push(p, now); for (const id of Object.keys(this.tracks)) if (!all[id]) { delete this.tracks[id]; this.scene?.removeOther(id); }
+    const now = serverNow(); this.selfPos ??= all[this.uid] ?? null;
+    for (const [id, p] of Object.entries(all)) if (id !== this.uid) (this.tracks[id] ??= new RemoteTrack3D()).push(p, now); for (const id of Object.keys(this.tracks)) if (!all[id]) { delete this.tracks[id]; this.scene?.removeOther(id); }
   }
   update(key) { this.onLive?.(key); }
   otherInfo(p, sc) { return { look: p.look, name: p.name, slot: sc.slot, color: colorOf(sc) }; }
@@ -63,11 +65,11 @@ export class Session3D {
   report(set) { this.pend = { ...(this.pend ?? {}), ...set }; this.push(); }
   async push() {
     if (this.pushing || !this.pend || !this.alive) return; this.pushing = true; const set = this.pend; this.pend = null;
-    try { await call("g3Report", { code: this.room.code, round: this.round, set }); } catch (e) { if (e.code !== "game/failed-precondition") this.pend = { ...set, ...(this.pend ?? {}) }; } this.pushing = false;
+    try { await this.call("g3Report", { code: this.room.code, round: this.round, set }); } catch (e) { if (e.code !== "game/failed-precondition") this.pend = { ...set, ...(this.pend ?? {}) }; } this.pushing = false;
   }
-  claim(kind, id, n) { return call("g3Claim", { code: this.room.code, round: this.round, kind, id, n }).then((r) => r.ok, () => false); }
-  put(kind, value, id) { return call("g3Put", { code: this.room.code, round: this.round, kind, id, value }).catch((e) => console.warn(kind, e.message)); }
-  next(kind, id, value) { return call("g3Next", { code: this.room.code, round: this.round, kind, id, value }).then((r) => r.ok, () => false); }
+  claim(kind, id, n) { return this.call("g3Claim", { code: this.room.code, round: this.round, kind, id, n }).then((r) => r.ok, () => false); }
+  put(kind, value, id) { return this.call("g3Put", { code: this.room.code, round: this.round, kind, id, value }).catch((e) => console.warn(kind, e.message)); }
+  next(kind, id, value) { return this.call("g3Next", { code: this.room.code, round: this.round, kind, id, value }).then((r) => r.ok, () => false); }
   msg(text, ms = 2200, big = false) { const p = el("p", { textContent: text, class: big ? "big" : "" }), box = $("r3Msg"); if (big) for (const o of box.querySelectorAll(".big")) o.remove(); box.append(p); while (box.children.length > 2) box.firstChild.remove(); setTimeout(() => p.remove(), ms); }
   /** rows: [{ id, me, name, color, note }] sudah terurut. */
   board(rows) { $("r3Board").replaceChildren(...rows.slice(0, 8).map((r) => { const dot = el("i"); dot.style.background = r.color; return el("li", { class: `${r.me ? "me" : ""}${r.me || this.room.isOnline(r.id) ? "" : " off"}` }, dot, el("b", { textContent: r.name }), el("span", { textContent: r.note ?? "" })); })); }

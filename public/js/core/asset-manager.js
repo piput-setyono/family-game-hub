@@ -4,11 +4,15 @@ import { GLTFLoader, cloneSkinned } from "../../vendor/three.js";
 const ROOT = new URL("../../assets/models/", import.meta.url);
 export class AssetError extends Error { constructor(path) { super("Gambar 3D belum termuat. Periksa sinyal lalu coba lagi."); this.name = "AssetError"; this.path = path; } }
 
+const kept = new Map(); // berkas yang disimpan di memori supaya game tetap terbuka saat sinyal hilang
+/** Mengunduh dan menyimpan berkas model; dipakai game yang bisa dimainkan tanpa internet. */
+export const keepFiles = (files) => Promise.all(files.map(async (f) => { if (kept.has(f)) return; const r = await fetch(new URL(f, ROOT)); if (r.ok) kept.set(f, await r.arrayBuffer()); }));
+
 export class AssetManager {
   constructor() { this.loader = new GLTFLoader(); this.cache = new Map(); }
   load(path) {
     if (!this.cache.has(path)) {
-      const url = new URL(path, ROOT).href, job = this.loader.loadAsync(url).catch(() => new Promise((r) => setTimeout(r, 700)).then(() => this.loader.loadAsync(url)))
+      const url = new URL(path, ROOT).href, job = (kept.has(path) ? this.loader.parseAsync(kept.get(path), "") : this.loader.loadAsync(url)).catch(() => new Promise((r) => setTimeout(r, 700)).then(() => this.loader.loadAsync(url)))
         .catch((e) => { this.cache.delete(path); console.warn("aset", path, e?.message); throw new AssetError(path); });
       this.cache.set(path, job);
     }

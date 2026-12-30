@@ -5,6 +5,8 @@ import { ROLES, ROLE_IDS } from "../shared/naga.js";
 import { CARDS, CARD_IDS, isFixed, placeOf } from "../shared/catalog.js";
 import { RIDES } from "../shared/rides.js";
 import { BOT_GAMES, botCount, botEntries } from "../shared/bots.js";
+import { kitName } from "../shared/rakit.js";
+import { myKit } from "../games/rakit/store.js";
 import { ride3d, show3d } from "./avatar-view.js";
 import { portrait } from "../game/kart-art.js";
 import QR from "../../vendor/qrcode.js";
@@ -56,6 +58,7 @@ export function renderLobby(room, act, bank) {
 
   const rides = RIDES[game]; $("rideBox").hidden = !rides;
   if (rides) { const now = act.myRide(), sig = `${game}${now}`; if ($("rides").dataset.sig !== sig) { $("rides").dataset.sig = sig; $("rideTitle").textContent = rides.title; $("rides").replaceChildren(...rides.items.map((r, i) => el("button", { class: "ride", type: "button", "data-ride": String(i), "aria-pressed": String(now === String(i)), onclick: () => act.setRide(i) }, r.icon ? el("i", { class: "rideicon", textContent: r.icon }) : ride3d(el("img", { alt: "" }), rides.file, r.part), el("b", { textContent: r.name }), el("small", { textContent: r.tag })))); } }
+  $("kitBox").hidden = game !== "rakit"; if (game === "rakit") $("kitMine").textContent = kitName(myKit());
   $("roleBox").hidden = game !== "naga";
   if (game === "naga") $("roleBox").replaceChildren(...ROLE_IDS.map((id) => { const r = ROLES[id], who = list.filter((p) => p.role === id).map((p) => p.name); return el("button", { class: "role", type: "button", "data-role": id, "aria-pressed": String(me?.role === id), onclick: () => act.setRole(id) }, el("i", { textContent: r.icon }), el("b", { textContent: r.name }), el("small", { textContent: r.age }), el("em", { textContent: who.join(", ") || "kosong" })); }));
   if (game !== "kart") {

@@ -16,5 +16,6 @@ import { zumaRules } from "./zuma.js";
 import { fortRules } from "./benteng.js";
 import { stuntRules } from "./ekstrem.js";
 import { sportRules } from "./olahraga.js";
+import { rakitRules } from "./rakit.js";
 
-export const G3 = { moto: raceRules(motoTrack), superkart: raceRules(kartTrack), sky: skyRules, runner: runnerRules, arena: arenaRules, traffic: trafficRules, trail: raceRules(trailTrack, (o) => `${o.track}-${o.laps}-${o.level}`), atletik: atletikRules, ninja: ninjaRules, hamster: hamsterRules, panah: aimRules, karambol: carromRules, petualang: hopRules, zuma: zumaRules, benteng: fortRules, ekstrem: stuntRules, olahraga: sportRules };
+export const G3 = { moto: raceRules(motoTrack), superkart: raceRules(kartTrack), sky: skyRules, runner: runnerRules, arena: arenaRules, traffic: trafficRules, trail: raceRules(trailTrack, (o) => `${o.track}-${o.laps}-${o.level}`), atletik: atletikRules, ninja: ninjaRules, hamster: hamsterRules, panah: aimRules, karambol: carromRules, petualang: hopRules, zuma: zumaRules, benteng: fortRules, ekstrem: stuntRules, olahraga: sportRules, rakit: rakitRules };

@@ -5,6 +5,7 @@ import { OPTIONS } from "./games.js";
 const v = (game, name, set) => ({ game, name, ...(set ? { set } : {}) });
 export const CARDS = {
   balap: { name: "Balap Seru", cover: "superkart", desc: "Motor, kart, dan mobil di aspal, tanah, atau jalan raya.", play: [v("superkart", "Super Kart"), v("moto", "Moto Rush"), v("trail", "Motocross"), v("traffic", "Jalan Raya")] },
+  rakit: { name: "Balap Mobil Rakitan", cover: "rakit", desc: "Rakit mobil, lalu adu cepat sendiri atau bareng.", play: [v("rakit", "Mobil Rakitan")] },
   lari: { name: "Lari & Lompat", cover: "petualang", desc: "Lintasan rintangan, ninja, dunia lompat, dan bola hamster.", play: [v("runner", "Crazy Runner"), v("ninja", "Ninja Warrior"), v("petualang", "Dunia Lompat"), v("hamster", "Bola Hamster", { mode: "lomba" })] },
   labirin: { name: "Labirin Rahasia", cover: "canvas:coverMaze", desc: "Labirin penuh kristal, jebakan, dan pintu rahasia.", play: [v("maze", "Labirin Rahasia")] },
   arena: { name: "Arena Jagoan", cover: "arena", desc: "Rebutan bintang dengan kemampuan khusus, atau sumo bola.", play: [v("arena", "Rebut Bintang"), v("hamster", "Sumo Bola", { mode: "eliminasi" })] },
@@ -19,7 +20,7 @@ export const CARDS = {
   face: { name: "Tebak Wajah", cover: "canvas:coverFace", desc: "Tanya cirinya, singkirkan, lalu tebak.", play: [v("face", "Tebak Wajah")] },
   naga: { name: "Naga Kecil", cover: "canvas:coverNaga", desc: "Kerja sama tiga misi untuk mengantar naga pulang.", play: [v("naga", "Naga Kecil")] },
 };
-export const GROUPS = [["Balapan", ["balap"]], ["Petualangan", ["lari", "labirin"]], ["Aksi", ["arena", "langit"]], ["Olahraga", ["bola", "pesta", "trik"]], ["Strategi dan teka-teki", ["benteng", "warna", "karambol"]], ["Game klasik", ["kart", "face", "naga"]]];
+export const GROUPS = [["Balapan", ["balap", "rakit"]], ["Petualangan", ["lari", "labirin"]], ["Aksi", ["arena", "langit"]], ["Olahraga", ["bola", "pesta", "trik"]], ["Strategi dan teka-teki", ["benteng", "warna", "karambol"]], ["Game klasik", ["kart", "face", "naga"]]];
 export const CARD_IDS = GROUPS.flatMap(([, ids]) => ids);
 
 const fits = (play, game, opt) => play.game === game && Object.entries(play.set ?? {}).every(([k, x]) => (opt?.[k] ?? OPTIONS[game][k].def) === x);

@@ -8,7 +8,7 @@ export const BOTS = Object.freeze({
 export const BOT_IDS = Object.keys(BOTS), AUTO_BOTS = 3;
 export const isBot = (id) => Object.hasOwn(BOTS, id);
 /** Game yang punya pemain komputer umum ini. Yang lain punya lawan komputernya sendiri atau dimainkan bergiliran. */
-export const BOT_GAMES = ["arena", "hamster", "runner", "ninja", "petualang", "sky", "moto", "superkart", "trail", "traffic"];
+export const BOT_GAMES = ["arena", "hamster", "runner", "ninja", "petualang", "sky", "moto", "superkart", "trail", "traffic", "rakit"];
 /** Kecepatan, peluang salah langkah, jeda berpikir (detik), dan seberapa besar ia mengalah bila jauh di depan. */
 export const BOT_LEVEL = { mudah: { pace: 0.74, miss: 0.34, think: 0.9, ease: 0.34 }, sedang: { pace: 0.89, miss: 0.17, think: 0.5, ease: 0.2 }, sulit: { pace: 1, miss: 0.05, think: 0.25, ease: 0.08 } };
 /** Jumlah pemain komputer. "auto" = tiga bila pemainnya sendirian. Tidak pernah melebihi sisa tempat. */

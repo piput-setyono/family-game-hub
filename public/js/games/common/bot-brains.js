@@ -11,6 +11,8 @@ import { buildNinja } from "../../shared/ninja.js";
 import { buildWorld } from "../../shared/petualang.js";
 import { buildRoll, buildSumo, clash, newBall, stepBall } from "../../shared/hamster.js";
 import { ARENA, BOXES, PILLARS, powerOf, shoved, starAt, starReady, zoneAt } from "../../shared/arena.js";
+import { goalOf, newCar as buildCar, placeCar, rakitTrack, stepCar, trackId } from "../../shared/rakit.js";
+import { newMind, think } from "../../shared/rakit-ai.js";
 import { SKY, buildSky, droneAlive, droneAt, hitWorld, skySpec, stormAt } from "../../shared/sky.js";
 
 /** Sama dengan FLAG di core/actor.js (berkas itu memuat Three.js, jadi tidak diimpor di sini). */
@@ -177,6 +179,17 @@ function sky({ opt, seed, api }) {
   };
   function hurt(q) { if (q.safe > 0 || q.out) return; q.safe = SKY.SAFE; add(q, api, { hp: -1 }); if (q.sum.hp <= 0) gone(q, api); }
 }
-const pick = ({ game, opt }) => (game === "arena" ? arena : game === "sky" ? sky : game === "trail" ? trail : game === "traffic" ? road : ["moto", "superkart"].includes(game) ? track : opt.mode === "eliminasi" ? (game === "hamster" ? sumo : tiles) : course);
+// ---- Balap Mobil Rakitan: pikirannya di shared/rakit-ai.js, mobilnya dijalankan stepCar yang sama dengan pemain ----
+function rakitan({ opt, api }) {
+  const T = rakitTrack(trackId(opt)), world = new ArcadeWorld({ height: (x, z) => T.height(x, z), boxes: T.ramps }), goal = goalOf(opt);
+  return {
+    spawn(q, pos, sc, late) { q.c = buildCar(T, q.slot, sc.kit); q.m = newMind(opt.aiLevel, q.rnd); if (late && pos) { const n = T.near(pos.x, pos.z); placeCar(q.c, T, n.s, n.d); q.c.pr.n = sc.n ?? 0; } q.b = q.c.b; q.c.fin = q.fin; q.lapAt = api.start(); },
+    step(q, dt, t) {
+      const others = api.others(q).map((o) => o.s), { gate } = stepCar(q.c, think(q.c, q.m, T, others, dt, t), T, world, dt, others, t); q.f = (q.fin ? 1 : 0) | (q.c.boost ? 2 : 0); if (!gate) return;
+      const set = { n: gate.n, s: Math.round(q.c.pr.s * 100) / 100 }; if (gate.lap || gate.n === goal) { const now = Math.round(api.now()); q.lap = Math.min(q.lap ?? Infinity, now - q.lapAt); q.lapAt = now; set.lap = q.lap; } if (gate.n >= goal) { finish(q, api, set); q.c.fin = q.fin; } else api.report(q, set);
+    },
+  };
+}
+const pick = ({ game, opt }) => (game === "rakit" ? rakitan : game === "arena" ? arena : game === "sky" ? sky : game === "trail" ? trail : game === "traffic" ? road : ["moto", "superkart"].includes(game) ? track : opt.mode === "eliminasi" ? (game === "hamster" ? sumo : tiles) : course);
 /** ctx: { game, opt, seed, api } */
 export const makeBrain = (ctx) => pick(ctx)(ctx);

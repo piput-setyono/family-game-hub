@@ -29,6 +29,7 @@ const DETAIL = {
   maze: (r) => `${r.team !== undefined ? `Tim ${r.team ? "Biru" : "Merah"} · ` : ""}${r.crystals} kristal · ${r.goals} misi · ${r.out ? `keluar ke-${r.out}` : "belum keluar"}`,
   moto: raceText,
   superkart: raceText,
+  rakit: (r) => `${{ komputer: "🤖 Komputer", orang: "Pemain", bayangan: "Bayangan" }[r.jenis] ?? ""} · ${r.mobil}${r.lap && r.laps > 1 ? ` · putaran terbaik ${clockText(r.lap, true)}` : ""}${r.format === "sprint" ? " · sprint" : ` · ${r.laps} putaran`}${r.ms ? "" : ` · ${Math.round((100 * r.gates) / r.total)}%`}`,
   naga: (r) => `${ROLES[r.role]?.icon ?? ""} ${ROLES[r.role]?.name ?? ""}`,
 };
 export function renderResults(room, uid, again) {
@@ -41,6 +42,7 @@ export function renderResults(room, uid, again) {
   if (run) { $("winner").textContent = run.done ? (run.record ? "Rekor baru!" : "Naga selamat!") : "Coba lagi, yuk!"; $("podium").replaceChildren(...list.map((r) => el("div", { class: "step" }, el("img", { src: portrait(r.char), alt: "" }), el("b", { textContent: r.name })))); }
   document.querySelector('#resultTabs [data-view="runs"]').hidden = !run;
   const race = GAMES[game].d3 ? room.data.runs?.[`r${room.data.meta.round}`] : null; if (race?.record) $("winner").textContent = "Rekor baru!";
+  if (room.local) $("winner").textContent = room.title ?? $("winner").textContent; document.querySelector('#resultTabs [data-view="session"]').hidden = !!room.local; $("backHome").textContent = room.local ? "Bengkel" : "Beranda";
   const session = Object.entries(room.data.session ?? {}).map(([id, s]) => ({ id, ...s })).sort((a, b) => b.points - a.points || b.wins - a.wins);
   const views = {
     round: list.map((r) => el("li", { class: r.uid === uid ? "me" : "" }, el("em", { textContent: r.rank }), el("b", { textContent: r.name }), el("small", { textContent: `${DETAIL[game](r)}${r.pts ? ` · +${r.pts} poin` : ""}` }), el("strong", { textContent: r.total ? (r.ms ? clockText(r.ms, true) : "–") : r.lasted !== undefined || r.alive ? (r.alive ? "🏆" : clockText(r.lasted)) : r.score }))),
@@ -60,7 +62,7 @@ export function renderResults(room, uid, again) {
 }
 export function renderHostTools(room) {
   $("rematch").hidden = !room.isHost;
-  $("resultHint").textContent = room.isHost ? "Kembali ke lobby untuk main lagi atau ganti game." : "Menunggu host mengajak main lagi…";
+  $("resultHint").textContent = room.local ? room.note ?? "" : room.isHost ? "Kembali ke lobby untuk main lagi atau ganti game." : "Menunggu host mengajak main lagi…";
 }
 export function confetti(root) {
   const colors = ["#ffd23f", "#ff6f5e", "#2fd3e6", "#3ecf7a", "#ffffff"];

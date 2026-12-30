@@ -1007,6 +1007,78 @@ def zones():
     export("environment/zona.glb")
 
 
+def rakit():
+    """Balap Mobil Rakitan: rangka tetap, sisanya suku cadang yang bisa ditukar. Nama objek = jenis_nomor (nomor = urutan di shared/rakit.js)."""
+    reset(); root = empty("rakitan"); put = lambda g, n: setattr(g.object(n), "parent", root)
+    g = Geo().box((0, 0, 0.3), (0.94, 2.1, 0.14), DARK, None, 0.05); g.box((0, 0.2, 0.42), (0.62, 0.72, 0.12), DARK, None, 0.04); g.box((0, 0.5, 0.72), (0.56, 0.15, 0.56), WOOD, None, 0.06, Matrix.Rotation(rad(-12), 3, "X"))
+    for y in (-1.24, 1.3): g.tube([(-0.6, y, 0.3), (0.6, y, 0.3)], [0.065, 0.065], WHITE, None, 9)
+    for sx in (1, -1):
+        for y in (-1.24, 1.3): g.tube([(sx * 0.66, y, 0.24), (sx * 0.66, y, 0.37)], [0.12, 0.12], ACCENT, None, 12); g.tube([(sx * 0.3, y, 0.3), (sx * 0.3, y * 0.78, 0.3)], [0.035, 0.035], METAL, None, 6)
+    g.tube([(0, -0.52, 0.5), (0, -0.24, 0.74)], [0.026, 0.026], METAL, None, 6); put(g, "rangka")
+    w = Geo().torus((0, 0, 0), 0.15, 0.03, DARK, None, "Y", 16, 6); w.box((0, 0, 0), (0.25, 0.03, 0.05), METAL, None, 0.01); st = empty("setang", (0, -0.21, 0.77), root); w.object("setang_bentuk").parent = st
+    # ---- Bodi
+    b = Geo()  # 0 Truk Mini: kotak dan kokoh
+    b.box((0, -0.76, 0.58), (0.92, 0.72, 0.4), SHIRT, None, 0.09); b.box((0, -1.13, 0.56), (0.56, 0.05, 0.18), METAL, None, 0.02); b.box((0, 0.92, 0.55), (0.98, 0.62, 0.34), SHIRT, None, 0.08); b.box((0, 0.92, 0.74), (0.74, 0.42, 0.05), DARK, None, 0.02)
+    for x in (1, -1): b.box((x * 0.5, 0.08, 0.56), (0.16, 1.1, 0.34), SHIRT, None, 0.06); b.ball((x * 0.33, -1.11, 0.7), (0.1, 0.06, 0.1), GOLD, None, 12, 7); b.box((x * 0.6, 0.05, 0.34), (0.16, 0.92, 0.06), ACCENT, None, 0.02)
+    b.box((0, -0.38, 0.92), (0.8, 0.05, 0.32), GLASS, None, 0.02, Matrix.Rotation(rad(-18), 3, "X")); put(b, "bodi_0")
+    b = Geo()  # 1 Peluru: panjang dan runcing
+    b.tube([(0, -0.34, 0.54), (0, -0.7, 0.53), (0, -1.1, 0.44), (0, -1.5, 0.35), (0, -1.66, 0.33)], [0.46, 0.42, 0.29, 0.14, 0.02], SHIRT, None, 18, 0.62); b.tube([(0, 0.5, 0.56), (0, 0.9, 0.54), (0, 1.3, 0.46)], [0.44, 0.36, 0.14], SHIRT, None, 18, 0.7)
+    for x in (1, -1): b.tube([(x * 0.46, -0.5, 0.5), (x * 0.54, -0.1, 0.5), (x * 0.54, 0.4, 0.5), (x * 0.44, 0.8, 0.5)], [0.05, 0.14, 0.15, 0.05], SHIRT, None, 12); b.tube([(x * 0.68, -0.2, 0.53), (x * 0.67, 0.4, 0.53)], [0.028, 0.028], ACCENT, None, 7); b.ball((x * 0.17, -1.2, 0.54), (0.075, 0.1, 0.055), GOLD, None, 10, 7)
+    b.ball((0, -0.42, 0.76), (0.32, 0.2, 0.2), GLASS, None, 14, 8); b.tube([(0, -0.7, 0.785), (0, -1.1, 0.625), (0, -1.45, 0.45)], [0.05, 0.05, 0.03], ACCENT, None, 8); put(b, "bodi_1")
+    b = Geo()  # 2 Kodok: bulat dan lucu
+    b.ball((0, -0.78, 0.52), (0.52, 0.5, 0.32), SHIRT, None, 22, 12); b.ball((0, 0.86, 0.54), (0.54, 0.5, 0.34), SHIRT, None, 22, 12)
+    for x in (1, -1): b.tube([(x * 0.46, -0.62, 0.48), (x * 0.52, -0.1, 0.48), (x * 0.52, 0.4, 0.48), (x * 0.46, 0.82, 0.5)], [0.1, 0.15, 0.15, 0.1], SHIRT, None, 12); b.ball((x * 0.28, -0.98, 0.8), 0.16, WHITE, None, 14, 9); b.ball((x * 0.28, -1.11, 0.83), 0.08, DARK, None, 10, 7); b.ball((x * 0.26, 1.3, 0.6), (0.08, 0.05, 0.08), PINK, None, 9, 6)
+    b.tube([(-0.26, -1.25, 0.5), (-0.12, -1.3, 0.44), (0.12, -1.3, 0.44), (0.26, -1.25, 0.5)], [0.02, 0.028, 0.028, 0.02], DARK, None, 7); put(b, "bodi_2")
+    b = Geo()  # 3 Buggy: rangka pipa terbuka
+    b.box((0, -0.78, 0.55), (0.62, 0.7, 0.2), SHIRT, None, 0.07, Matrix.Rotation(rad(9), 3, "X")); b.box((0, 0.88, 0.52), (0.66, 0.5, 0.22), SHIRT, None, 0.07)
+    for x in (1, -1):
+        b.tube([(x * 0.44, -0.46, 0.44), (x * 0.4, -0.2, 1.66), (x * 0.38, 0.48, 1.72), (x * 0.42, 0.98, 0.52)], [0.036] * 4, ACCENT, None, 8); b.tube([(x * 0.46, -0.5, 0.42), (x * 0.52, 0.1, 0.42), (x * 0.44, 0.9, 0.42)], [0.05] * 3, METAL, None, 8); b.ball((x * 0.2, -1.12, 0.66), (0.09, 0.06, 0.09), GOLD, None, 10, 7); b.ball((x * 0.22, -0.23, 1.76), (0.09, 0.07, 0.08), GOLD, None, 10, 6)
+    for y, z in ((-0.2, 1.66), (0.48, 1.72)): b.tube([(-0.4, y, z), (0.4, y, z)], [0.036, 0.036], ACCENT, None, 8)
+    put(b, "bodi_3")
+    # ---- Mesin, di belakang kursi
+    m = Geo().box((0, 0.88, 0.8), (0.42, 0.4, 0.22), METAL, None, 0.04).tube([(0, 0.88, 0.9), (0, 0.88, 1.0)], [0.15, 0.15], ACCENT, None, 14); put(m, "mesin_0")
+    m = Geo().box((0, 0.88, 0.8), (0.44, 0.42, 0.22), DARK, None, 0.04)
+    for i in range(3):
+        for x in (1, -1): m.tube([(x * 0.15, 0.74 + i * 0.14, 0.88), (x * 0.17, 0.74 + i * 0.14, 1.04), (x * 0.17, 0.74 + i * 0.14, 1.09)], [0.04, 0.045, 0.07], GOLD, None, 9)
+    put(m, "mesin_1")
+    m = Geo().box((0, 0.88, 0.82), (0.36, 0.44, 0.26), PINK, None, 0.05)
+    for x in (1, -1):
+        for i in range(4): m.tube([(x * (0.2 + i * 0.05), 0.88, 0.86 + i * 0.035), (x * (0.22 + i * 0.05), 0.88, 0.875 + i * 0.035)], [0.15, 0.15], METAL, None, 14)
+    put(m, "mesin_2")
+    # ---- Ban: depan dan belakang terpisah supaya bisa berputar
+    def axle(name, y, R, wide, half, kind):
+        a = Geo().tube([(-half, 0, 0), (half, 0, 0)], [0.045, 0.045], METAL, None, 7)
+        for x in (1, -1):
+            c = x * half; a.tube([(c - wide * 0.5, 0, 0), (c - wide * 0.42, 0, 0), (c + wide * 0.42, 0, 0), (c + wide * 0.5, 0, 0)], [R * 0.86, R, R, R * 0.86], DARK, None, 22)
+            o = c + x * (wide * 0.5 + 0.006); a.tube([(o - x * 0.03, 0, 0), (o + x * 0.02, 0, 0)], [R * 0.58, R * 0.54], (WHITE, GOLD, ACCENT)[kind], None, 18); a.ball((o + x * 0.02, 0, 0), (0.05, R * 0.2, R * 0.2), METAL, None, 10, 6)
+            for i in range(5): q = 2 * math.pi * i / 5; a.ball((o + x * 0.015, math.cos(q) * R * 0.38, math.sin(q) * R * 0.38), (0.02, R * 0.09, R * 0.09), DARK, None, 7, 4)
+            if kind == 1:
+                for i in range(12):
+                    q = 2 * math.pi * i / 12
+                    for k in (-1, 1): a.box((c + k * wide * 0.25, math.cos(q + k * 0.13) * R, math.sin(q + k * 0.13) * R), (wide * 0.42, 0.075, 0.075), DARK, None, 0, Matrix.Rotation(q + k * 0.13, 3, "X"))
+        ob = a.object(name); ob.location = (0, y, 0.34); ob.parent = root
+    for k, (R, wide, half) in enumerate(((0.33, 0.24, 0.66), (0.33, 0.27, 0.67), (0.335, 0.4, 0.7))): axle(f"depan_{k}", -0.8, R, wide, half, k); axle(f"belakang_{k}", 0.86, R + 0.005, wide * 1.1, half + 0.01, k)
+    # ---- Sayap; nomor 0 = tanpa sayap
+    s = Geo().box((0, 1.24, 1.26), (1.36, 0.34, 0.06), ACCENT, None, 0.02).box((0, 1.4, 1.33), (1.36, 0.05, 0.14), SHIRT, None, 0.02)
+    for x in (1, -1): s.box((x * 0.68, 1.26, 1.24), (0.05, 0.42, 0.26), SHIRT, None, 0.02); s.box((x * 0.36, 1.12, 0.94), (0.05, 0.16, 0.6), DARK, None, 0.02)
+    put(s, "sayap_1")
+    s = Geo()
+    for x in (0.4, -0.4): s.add([(x - 0.035, 0.72, 0.68), (x + 0.035, 0.72, 0.68), (x + 0.035, 1.34, 0.6), (x - 0.035, 1.34, 0.6), (x - 0.02, 1.5, 1.32), (x + 0.02, 1.5, 1.32), (x + 0.02, 1.24, 1.32), (x - 0.02, 1.24, 1.32)], [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 6, 7), (2, 3, 4, 5), (1, 2, 5, 6), (0, 3, 4, 7)], ACCENT)
+    put(s, "sayap_2")
+    # ---- Turbo (knalpot)
+    t = Geo().tube([(0.24, 0.95, 0.42), (0.24, 1.46, 0.42)], [0.08, 0.1], METAL, None, 12).ball((0.24, 1.46, 0.42), (0.07, 0.02, 0.07), DARK, None, 10, 5); put(t, "turbo_0")
+    t = Geo()
+    for x in (1, -1): t.tube([(x * 0.26, 0.95, 0.42), (x * 0.26, 1.5, 0.46)], [0.085, 0.12], GOLD, None, 12); t.ball((x * 0.26, 1.5, 0.46), (0.085, 0.02, 0.085), DARK, None, 10, 5)
+    put(t, "turbo_1")
+    t = Geo().tube([(0, 0.92, 0.56), (0, 1.2, 0.56), (0, 1.44, 0.56), (0, 1.62, 0.56)], [0.12, 0.2, 0.16, 0.24], WHITE, None, 16).torus((0, 1.62, 0.56), 0.22, 0.035, PINK, None, "Y", 18, 6).ball((0, 1.6, 0.56), (0.18, 0.02, 0.18), GOLD, None, 14, 6); put(t, "turbo_2")
+    empty("dudukan", (0, 0.22, 0.5), root)
+    # Benda di lintasan: kerucut dan sel turbo
+    c = Geo().box((0, 0, 0.04), (0.62, 0.62, 0.08), DARK, None, 0.02).tube([(0, 0, 0.06), (0, 0, 0.36), (0, 0, 0.36), (0, 0, 0.56), (0, 0, 0.56), (0, 0, 0.86)], [0.24, 0.17, 0.172, 0.122, 0.12, 0.05], PINK, None, 16); c.tube([(0, 0, 0.33), (0, 0, 0.54)], [0.183, 0.132], WHITE, None, 16); o = c.object("kerucut")
+    c = Geo().tube([(0, 0, -0.42), (0, 0, -0.36), (0, 0, 0.36), (0, 0, 0.42)], [0.2, 0.26, 0.26, 0.2], GLASS, None, 14); c.tube([(0, 0, 0.42), (0, 0, 0.52)], [0.11, 0.11], METAL, None, 10); c.torus((0, 0, 0.3), 0.26, 0.035, WHITE, None, "Z", 16, 6).torus((0, 0, -0.3), 0.26, 0.035, WHITE, None, "Z", 16, 6)
+    for y in (0.27, -0.27): c.add([(0.02, y, 0.26), (-0.13, y, -0.03), (-0.01, y, -0.03), (-0.04, y, -0.26), (0.13, y, 0.05), (0.0, y, 0.05)], [(0, 1, 2, 5), (2, 3, 4, 5)] , GOLD)
+    c.object("sel"); export("vehicles/rakitan.glb")
+
+
 # Tanpa argumen: semua model. Dengan nama, misalnya `build_models.py isle`: hanya model itu.
-for make in (character, moto, plane, environment, racing, kart, props, traffic, stadium, toys, stunt, sports, isle, monsters, mains, forest, zones):
+for make in (character, moto, plane, environment, racing, kart, props, traffic, stadium, toys, stunt, sports, isle, monsters, mains, forest, zones, rakit):
     if not sys.argv[1:] or make.__name__ in sys.argv[1:]: make()

@@ -70,7 +70,7 @@ export function stepVehicle(b, inp, world, dt, k = VEHICLE) {
   b.ev.length = 0; b.steer = toward(b.steer, inp.steer, dt * 6);
   let fx = Math.sin(b.a), fz = Math.cos(b.a), v = b.vx * fx + b.vz * fz, side = b.vx * fz - b.vz * fx;
   if (b.onGround) {
-    const top = k.top * (inp.boost ? 1.35 : 1);
+    const top = k.top * (inp.boost ? k.boost ?? 1.35 : 1);
     if (inp.brake) v = v > 0.3 ? Math.max(0, v - k.brake * dt) : Math.max(-k.reverse, v - k.accel * 0.6 * dt); else if (inp.gas) v += (inp.boost ? 2 : 1) * k.accel * dt * clamp(1.15 - v / top, -1, 1); else v -= v * k.drag * dt + Math.sign(v) * Math.min(Math.abs(v), 1.2 * dt);
     side *= Math.exp(-k.grip * dt);
   }

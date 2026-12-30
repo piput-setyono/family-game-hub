@@ -29,7 +29,7 @@ export class TrackWorld {
     for (const side of [1, -1]) for (let s = 0; s < track.length; s += 4) { const p = track.at(s, side * track.limit), q = track.at(s + 4, side * track.limit); if (!inCut(p) && !inCut(q)) rail(p, q); }
     for (const c of track.cuts) for (const side of [1, -1]) { const at = (i) => { const o = c.pts[Math.min(c.pts.length - 1, i)]; return { x: o.x + Math.cos(o.a) * side * c.limit, z: o.z - Math.sin(o.a) * side * c.limit }; }, every = Math.max(1, Math.round(4 / (c.len / c.pts.length))); for (let i = 0; i < c.pts.length - every; i += every) { const p = at(i), q = at(i + every); if (Math.abs(track.nearMain(p.x, p.z).d) > track.limit && Math.abs(track.nearMain(q.x, q.z).d) > track.limit) rail(p, q); } }
     this.fence = put(instances(geo("pagar"), this.markMat, fences)); 
-    const gap = track.length / gates; this.gates = Array.from({ length: gates }, (_, i) => track.at(i * gap)); this.arch = put(instances(geo("gapura"), this.markMat, this.gates.slice(1), { dynamic: true })); this.start = put(instances(geo("gapura_mulai"), this.markMat, [this.gates[0]]));
+    const gap = track.length / gates; this.gates = Array.from({ length: gates }, (_, i) => track.at(i * gap)); this.mid = track.format === "sprint" ? this.gates.slice(1, gates - 1) : this.gates.slice(1); this.arch = put(instances(geo("gapura"), this.markMat, this.mid, { dynamic: true })); this.start = put(instances(geo("gapura_mulai"), this.markMat, [this.gates[0], ...this.gates.slice(1 + this.mid.length)]));
     // Papan panah di luar tikungan tajam.
     const signs = []; for (let s = 0, last = -99; s < track.length; s += 3) { const k = track.at(s).k; if (Math.abs(k) > 0.038 && s - last > 16) { last = s; const side = k > 0 ? -1 : 1, p = track.at(s + 5, side * (track.half + 2.4)); signs.push({ x: p.x, y: track.height(p.x, p.z), z: p.z, a: p.a, turn: k > 0 ? 1 : -1 }); } }
     this.signs = put(instances(geo("panah"), this.markMat, signs)); signs.forEach((q, i) => setInstance(this.signs, i, { ...q, a: q.a + (q.turn > 0 ? Math.PI : 0) })); this.signs.material = own(this.markMat.clone()); this.signs.material.side = DoubleSide;
@@ -70,7 +70,7 @@ export class TrackWorld {
   fill(mesh, pos, nor, col) { mesh.geometry.dispose(); const g = (mesh.geometry = new BufferGeometry()); g.setAttribute("position", new Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new Float32BufferAttribute(nor, 3)); g.setAttribute("color", new Float32BufferAttribute(col, 3)); }
   /** next = nomor gapura berikutnya, dibuat berdenyut supaya mudah dikenali. */
   frame(time, dt, next, p) {
-    this.padMap.offset.y -= dt * 1.6; this.gates.slice(1).forEach((g, i) => setInstance(this.arch, i, { ...g, s: i + 1 === next ? 1 + Math.sin(time * 5) * 0.03 : 0.96 })); this.arch.instanceMatrix.needsUpdate = true;
+    this.padMap.offset.y -= dt * 1.6; this.mid.forEach((g, i) => setInstance(this.arch, i, { ...g, s: i + 1 === next ? 1 + Math.sin(time * 5) * 0.03 : 0.96 })); this.arch.instanceMatrix.needsUpdate = true;
     if (this.sun.castShadow) { this.sun.position.set(p.x + 9, p.y + 22, p.z + 7); this.sun.target.position.set(p.x, p.y, p.z); }
   }
   destroy() { for (const t of this.trash) t.dispose?.(); this.land.geometry.dispose(); this.road.geometry.dispose(); disposeMaterial(this.mat); disposeMaterial(this.markMat); }
