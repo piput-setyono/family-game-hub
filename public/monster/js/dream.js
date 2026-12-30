@@ -9,6 +9,7 @@ import { fuseTotal } from "./systems/growth.js";
 import { feelOf } from "./systems/mood.js";
 import { SPECIES } from "./data/species.js";
 import { newMonster } from "./systems/monster.js";
+import { paintRing } from "./ui/panels.js";
 
 export class DreamStore { constructor(data) { this.data = structuredClone(data); this.kept = true; } save(data) { this.data = { ...data, at: Math.floor(serverNow()) }; return this.data; } push() {} close() {} online(job) { return job(); } }
 const NEST = AREAS.find((a) => a.id === "sarang"), by = (a, r, side = 0) => ({ x: a.x + Math.sin(a.a + side) * r, z: a.z + Math.cos(a.a + side) * r, a: a.a + Math.PI }), shown = (id) => !$(id).hidden, pal = (sp, name, level = 6) => newMonster(sp, { name, level, now: serverNow() });
@@ -75,5 +76,5 @@ export class Dreams {
 }
 /** Buku panduan: semua mimpi bisa diulang. */
 export function openGuide(dreams, save) {
-  $("guideList").replaceChildren(...Object.entries(DREAMS).map(([id, d]) => el("button", { type: "button", class: "btn alt sm", "data-dream": id, disabled: !!d.can && !d.can(save), hidden: !d.bit && !d.can(save), textContent: `${d.icon} ${d.name}`, onclick: () => { $("guide").close(); dreams.start(id); } }))); $("guide").showModal();
+  $("guideList").replaceChildren(...Object.entries(DREAMS).map(([id, d]) => el("button", { type: "button", class: "btn alt sm", "data-dream": id, disabled: !!d.can && !d.can(save), hidden: !d.bit && !d.can(save), textContent: `${d.icon} ${d.name}`, onclick: () => { $("guide").close(); dreams.start(id); } }))); paintRing($("ring"), SPECIES[save.main.sp].elements); $("guide").showModal();
 }

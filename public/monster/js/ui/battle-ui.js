@@ -5,7 +5,7 @@ import { ELEMENTS } from "../data/elements.js";
 import { BUBBLE, CATCH } from "../data/forest.js";
 import { BLOOD, FOODS } from "../data/care.js";
 import { heartLevel } from "../systems/mood.js";
-import { levelText, shownLevel, speciesOf } from "../systems/monster.js";
+import { levelText, matchup, shownLevel, speciesOf } from "../systems/monster.js";
 import { supportsOf } from "../systems/reward.js";
 
 /** Panel sebelum bertarung. */
@@ -15,7 +15,7 @@ export function openDuel(save, { onToggle, onStart, blood = 100 }) {
   $("duelLevels").replaceChildren(...Object.entries(LEVELS).map(([id, l]) => el("button", { type: "button", class: `btn ${id === "setara" ? "go" : "alt"}`, "data-level": id, onclick: () => { $("duel").close(); onStart(id); } }, el("b", { textContent: l.name }), el("small", { textContent: `${l.note}, hadiah ${l.shards} ✨` })))); if (!$("duel").open) $("duel").showModal();
 }
 const effects = (b, u) => b.effects(u).map((k) => FX[k].icon).join("");
-export function startFight(b) { const f = b.foe; $("fight").hidden = false; $("foeName").textContent = `${speciesOf(f.m).icon} ${f.m.name} ${f.elements.map((e) => ELEMENTS[e].icon).join("")}`; $("meName").textContent = `${speciesOf(b.main.m).icon} ${b.main.m.name} ${levelText(b.main.m)}`; $("helpers").replaceChildren(...b.supports.map((u) => el("span", { textContent: `${speciesOf(u.m).icon} ${u.m.name}` }))); }
+export function startFight(b) { const f = b.foe; $("fight").hidden = false; $("foeName").textContent = `${speciesOf(f.m).icon} ${f.m.name} ${f.elements.map((e) => ELEMENTS[e].icon).join("")}`; const vs = matchup(b.main.elements[0], f.elements); if (vs) $("foeName").append(el("i", { class: `vs ${vs}`, role: "img", "aria-label": vs === "unggul" ? "Elemenmu unggul" : "Elemenmu lemah", textContent: vs === "unggul" ? "👍" : "👎" })); $("meName").textContent = `${speciesOf(b.main.m).icon} ${b.main.m.name} ${levelText(b.main.m)}`; $("helpers").replaceChildren(...b.supports.map((u) => el("span", { textContent: `${speciesOf(u.m).icon} ${u.m.name}` }))); }
 export function paintFight(b, input) {
   $("foeHp").style.width = `${(b.foe.hp / b.foe.max) * 100}%`; $("foeText").textContent = `${b.foe.hp}/${b.foe.max}`; $("foeFx").textContent = effects(b, b.foe); $("meHp").style.width = `${(b.main.hp / b.main.max) * 100}%`; $("meHp").classList.toggle("low", b.main.hp / b.main.max < 0.3); $("meText").textContent = `${b.main.hp}/${b.main.max}`; $("meFx").textContent = effects(b, b.main); $("meEn").style.width = `${(b.main.energy / b.main.st.energy) * 100}%`;
   const label = (id, w, name, low) => { const n = input.root.querySelector(`[data-key="${id}"]`); if (!n) return; n.classList.toggle("wait", w > 0.8 || low); const t = w > 0.8 ? `${Math.ceil(w)} dtk` : name; if (n.lastElementChild.textContent !== t) n.lastElementChild.textContent = t; }; b.main.skills.forEach((s, i) => s.open && label(`s${i}`, b.wait(s.id), s.name, b.main.energy < s.energy)); label("dodge", b.wait("dodge"), "Hindar", false);

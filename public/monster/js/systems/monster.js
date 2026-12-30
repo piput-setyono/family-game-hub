@@ -49,5 +49,9 @@ export function statsOf(m) { const k = (1 + STAT_GROWTH * (m.lv - 1)) * (STAGE_B
 /** Skill dengan tingkat dan status terbuka, urut seperti di katalog. */
 export const skillsOf = (m) => speciesOf(m).skills.map(([id, at]) => { const tier = Math.max(1, Math.min(SKILL_TIERS, m.sk?.[id] ?? 1)); return { id, ...SKILLS[id], tier, power: SKILLS[id].power * (1 + TIER_POWER * (tier - 1)), at: SKILLS[id].at, level: at, open: m.lv >= at }; });
 export function elementFactor(element, targets) { return targets.reduce((k, t) => { const i = RING.indexOf(element), j = RING.indexOf(t), n = RING.length; return k * (j === (i + 1) % n ? ELEMENT_WIN : i === (j + 1) % n ? ELEMENT_LOSE : 1); }, 1); }
+/** Tanda untuk pemain: "unggul", "lemah", atau null bila biasa saja. */
+export const matchup = (element, targets) => { const f = elementFactor(element, targets); return f > 1 ? "unggul" : f < 1 ? "lemah" : null; };
+/** Elemen yang dikalahkan dan yang mengalahkan seekor hewan. */
+export const strongTo = (elements) => RING.filter((t) => elements.some((e) => elementFactor(e, [t]) > 1)), weakTo = (elements) => RING.filter((e) => elementFactor(e, elements) > 1);
 export const damage = (power, attack, defense, factor = 1) => Math.max(1, Math.round((power * attack * attack * factor) / (attack + defense)));
 export const stageName = (m) => speciesOf(m).stages?.[m.stage ?? 0] ?? speciesOf(m).name;

@@ -8,7 +8,7 @@ import { Follower } from "../../public/monster/js/entities/follower.js";
 import { ArcadeWorld } from "../../public/js/core/arcade-physics.js";
 import { Battle } from "../../public/monster/js/systems/battle.js";
 import { bloodFor, care, careNow, cleanCare, newCare, wound } from "../../public/monster/js/systems/care.js";
-import { newMonster } from "../../public/monster/js/systems/monster.js";
+import { matchup, newMonster, strongTo, weakTo } from "../../public/monster/js/systems/monster.js";
 import { mulberry32 } from "../../public/js/shared/track.js";
 
 test("darah: terbawa dari pertarungan, pulih dengan tidur, makan, dan waktu; simpanan lama dianggap penuh", () => {
@@ -25,4 +25,8 @@ test("jurus: setiap jurus punya gambar sendiri, dan tidak ada dua yang sama", ()
   const A = { x: 0, y: 0, z: 0 }, B = { x: 0, y: 0, z: 2 }, seen = new Map(), used = new Set(Object.values(SPECIES).flatMap((s) => s.skills.map(([k]) => k)));
   for (const id of new Set([...used, ...Object.keys(SKILLS)])) { const r = SKILL_FX[id]; assert.ok(r?.land, id); const parts = []; let n = 0; const E = { add(shape, o) { n++; assert.ok(o.color && o.life > 0 && (o.at || o.from || o.orbit), `${id} ${shape}`); for (const v of [o.at, o.from, o.to].filter(Boolean).flat()) assert.ok(Number.isFinite(v), id); parts.push(`${shape}:${o.color}`); } }; for (const f of Object.values(r)) f(E, { A, B, dir: 0, at: 0.3 }); assert.ok(n >= 2 && n <= 46, `${id} ${n}`); const key = [...new Set(parts)].sort().join(); assert.ok(!seen.has(key), `${id} sama dengan ${seen.get(key)}`); seen.set(key, id); }
   for (const s of Object.values(SPECIES)) for (const k of ["bite", "pound"]) assert.ok(SKILL_FX[wildMove(s, SKILLS, k)]);
+});
+test("elemen: tanda unggul dan lemah cocok dengan kerusakan, dan tiap hewan utama kuat dan lemah terhadap satu elemen", () => {
+  for (const s of Object.values(SPECIES).filter((x) => x.category === "main")) { const e = s.elements[0]; assert.equal(strongTo([e]).length, 1); assert.equal(weakTo([e]).length, 1); assert.equal(matchup(e, strongTo([e])), "unggul"); assert.equal(matchup(e, weakTo([e])), "lemah"); assert.equal(matchup(e, [e]), null); }
+  assert.deepEqual([strongTo(["fire"]), weakTo(["fire"])], [["nature"], ["water"]]);
 });

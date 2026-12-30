@@ -42,7 +42,7 @@ import { paintMap, askSave, askYes, openCard, paintArea, paintBath, paintChip, p
 import { Feelings } from "./feelings.js";
 import { feelOf, addPoop, ate, cheered, did, heartLevel, moodFactor, worked } from "./systems/mood.js";
 import { CURE, LOAD } from "./data/mood.js";
-import { shownLevel } from "./systems/monster.js";
+import { matchup, shownLevel } from "./systems/monster.js";
 import { Dreams, openGuide } from "./dream.js";
 import { FpsLog } from "./fps-log.js";
 import { Social } from "./social.js";
@@ -164,9 +164,11 @@ async function fight(level) {
 }
 function count(ms = 1900) { const r = $("ready"), say = (t, ms) => setTimeout(() => { if (!battle) return; r.textContent = t; r.classList.remove("on"); void r.offsetWidth; r.classList.add("on"); engine.audio.play(t === "Mulai!" ? "gem" : "tap"); }, ms); say("Siap…", Math.max(0, ms - 1700)); say("Mulai!", ms); }
 const left = (s) => `🩸 Darah tersisa ${Math.floor(blood(s.main))}%`;
+/** Tulisan saat elemen berpengaruh; tidak diulang terus-menerus selama menyerang beruntun. */
+let spoke = 0; function effective(ev, u) { const k = matchup(ev.s.element, u.elements), t = battle.time; if (!k || (t >= spoke && t - spoke < 1.6)) return; spoke = t; pop(battle.screen(u.x, 2.05, u.z), k === "unggul" ? "Ampuh! 💥" : "Kurang mempan", k === "unggul" ? "ampuh" : "tumpul"); }
 function fought(ev, level, foe) {
   if (dreams.on && ["over", "caught"].includes(ev.type)) return; // di mimpi tidak ada hasil dan hadiah
-  const u = ev.on, up = (t, cls, y = 1.3) => pop(battle?.screen(u.x + (Math.random() - 0.5) * 0.5, y, u.z), t, cls); if (ev.type === "hit") up(String(ev.n), u.side === "foe" ? (ev.quiet ? "" : "warm") : "bad"); if (ev.type === "heal") up(`+${ev.n}`, "good"); if (ev.type === "miss") pop(battle?.screen(ev.by.x, 1.4, ev.by.z), "Meleset"); if (ev.type === "dodged" && ev.near) pop(battle?.screen(battle.b.main.x, 1.5, battle.b.main.z), "Hindar!", "good");
+  const u = ev.on, up = (t, cls, y = 1.3) => pop(battle?.screen(u.x + (Math.random() - 0.5) * 0.5, y, u.z), t, cls); if (ev.type === "hit") { up(String(ev.n), u.side === "foe" ? (ev.quiet ? "" : "warm") : "bad"); if (u.side === "foe" && ev.s && !ev.quiet) effective(ev, u); } if (ev.type === "heal") up(`+${ev.n}`, "good"); if (ev.type === "miss") pop(battle?.screen(ev.by.x, 1.4, ev.by.z), "Meleset"); if (ev.type === "dodged" && ev.near) pop(battle?.screen(battle.b.main.x, 1.5, battle.b.main.z), "Hindar!", "good");
   if (ev.type === "tired") toast(freeSlot(saves.data) ? `${foe.name} lelah. Sekarang tangkap!` : `${foe.name} lelah.`); if (ev.type === "free") { hunt.fails++; toast("Lepas! Coba lagi, peluangnya bertambah."); } if (ev.type === "caught") return huntOver("tangkap"); if (ev.type === "over" && hunt) return huntOver(ev.result);
   if (ev.type === "no" && WHY[ev.why]) toast(WHY[ev.why]); if (level === "tanding") return; if (ev.type === "over") { const won = ev.result === "menang", b = battle, r = reward(hurt(saves.data, b.b), { won, foe, level, now: serverNow() }); saves.save(r.save, true); setTimeout(async () => { if (battle !== b) return; endFight(); const next = await openResult(won, r.save.main.name, r, { extra: [left(r.save)] }); if (battle !== b) return; battle = null; if (r.opened.length) toast(`Skill baru: ${r.opened.map((k) => SKILLS[k].name).join(", ")}!`); if (next === "lagi") { loading(true); await home(true); duel(); } else { await home(true); weak(); } }, 2300); }
 }

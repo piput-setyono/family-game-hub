@@ -3,13 +3,13 @@ import { ZONES } from "../data/zones.js";
 import { zoneOpen } from "../systems/zones.js";
 import { $, el } from "../../../js/ui/dom.js";
 import { cleanName } from "../../../js/backend/sanitize.js";
-import { ELEMENTS, PERSONALITIES, RARITIES, ROLES } from "../data/elements.js";
+import { ELEMENTS, RING, PERSONALITIES, RARITIES, ROLES } from "../data/elements.js";
 import { FOODS, NEEDS } from "../data/care.js";
 import { expBonus, healthOf, isFavorite } from "../systems/care.js";
 import { SHARD } from "../data/battle.js";
 import { upgradeCost } from "../systems/reward.js";
 import { MAIN_IDS, SPECIES } from "../data/species.js";
-import { expNeed, maxLevel, shownLevel, skillsOf, speciesOf, stageName, statsOf } from "../systems/monster.js";
+import { expNeed, matchup, maxLevel, strongTo, weakTo, shownLevel, skillsOf, speciesOf, stageName, statsOf } from "../systems/monster.js";
 import { supportsOf } from "../systems/reward.js";
 import { SLOTS } from "../data/balance.js";
 import { SUPPORT_MAX } from "../data/battle.js";
@@ -51,7 +51,7 @@ export function paintMap(save, together, on) {
 /** Monster liar yang sedang didekati. */
 function paintWild(w, save, on) {
   if (w.guard) { const q = speciesOf(w.m), top = w.guard === "great"; $("areaIcon").textContent = q.icon; $("areaName").textContent = `${w.m.name} Lv ${w.m.lv}`; $("areaNote").textContent = top ? "Penjaga terkuat saat ini. Hadiahnya paling banyak!" : "Penjaga tidak bisa ditangkap, tetapi senang bertanding."; return $("areaActs").replaceChildren(el("button", { type: "button", class: "btn go sm", "data-act": "meet", textContent: "Tanding!", onclick: () => on("meet", w) })); }
-  const s = speciesOf(w.m), full = Object.keys(save.forest).length >= SLOTS; $("areaIcon").textContent = s.icon; $("areaName").textContent = `${w.m.name}${w.freed >= 0 ? "" : " liar"}`; $("areaNote").textContent = full ? "Koleksimu penuh. Kamu bisa bertarung, tetapi belum bisa menangkap." : `${w.freed >= 0 ? "Kalian pernah berteman! " : ""}${RARITIES[s.rarity]}, ${s.elements.map((e) => `${ELEMENTS[e].icon} ${ELEMENTS[e].name}`).join(" ")}. Suka ${FOODS[s.favorite].icon} ${FOODS[s.favorite].name}. ${w.m.lv < save.main.lv - 4 ? "Lebih lemah darimu." : w.m.lv > save.main.lv ? "Sedikit lebih kuat." : "Seimbang denganmu."}`;
+  const s = speciesOf(w.m), full = Object.keys(save.forest).length >= SLOTS; $("areaIcon").textContent = s.icon; $("areaName").textContent = `${w.m.name}${w.freed >= 0 ? "" : " liar"}`; $("areaNote").textContent = full ? "Koleksimu penuh. Kamu bisa bertarung, tetapi belum bisa menangkap." : `${w.freed >= 0 ? "Kalian pernah berteman! " : ""}${{ unggul: "👍 Elemenmu unggul. ", lemah: "👎 Elemenmu lemah. " }[matchup(speciesOf(save.main).elements[0], s.elements)] ?? ""}${RARITIES[s.rarity]}, ${s.elements.map((e) => `${ELEMENTS[e].icon} ${ELEMENTS[e].name}`).join(" ")}. Suka ${FOODS[s.favorite].icon} ${FOODS[s.favorite].name}. ${w.m.lv < save.main.lv - 4 ? "Lebih lemah darimu." : w.m.lv > save.main.lv ? "Sedikit lebih kuat." : "Seimbang denganmu."}`;
   $("areaActs").replaceChildren(el("button", { type: "button", class: "btn go sm", "data-act": "meet", textContent: full ? "Bertarung" : "Ajak berteman", onclick: () => on("meet", w) }));
 }
 const STATUS = { hp: ["📱", "Tersimpan di HP ini saja"], kirim: ["⏳", "Mengirim ke akun…"], aman: ["✅", "Tersimpan di akun"], offline: ["📴", "Tersimpan di HP, dikirim saat ada sinyal"], aturan: ["⚠️", "Tersimpan di HP. Aturan database terbaru belum dipasang."] };
@@ -67,6 +67,12 @@ function heartBox(m) {
   const h = heartLevel(m), pct = Math.round((h.f - 1) * 100), left = Math.max(0, HEARTS[0].streak - (feelOf(m).st ?? 0)), tip = h.id === "sayang" ? "Karena kamu selalu menolongnya." : h.id === "bahagia" ? `Tolong ${left} kali lagi untuk bonus terbesar.` : h.f === 1 ? "Sering dirawat akan membuatnya lebih kuat." : "Tolong permintaannya, bersihkan kotorannya, beri makan, ajak main, mandikan, dan elus.";
   return el("div", { class: `heartbox ${h.f < 1 ? "turun" : h.f > 1 ? "naik" : ""}`, "data-heart": h.id }, bar(`${h.icon} Hati: ${h.name}`, Math.round(heartOf(m)), 100, "bond"), el("small", { textContent: `Serang dan Tahan ${pct ? `${pct > 0 ? "+" : ""}${pct}%` : "normal"}. ${tip}` }), el("small", { class: "telat", textContent: `Terlambat ${"●".repeat(feelOf(m).ms ?? 0)}${"○".repeat(MISSES - (feelOf(m).ms ?? 0))} Tiga kali, hatinya turun satu tingkat. Menolongnya menghapus satu.` }));
 }
+const kinds = (list) => list.map((e) => `${ELEMENTS[e].icon} ${ELEMENTS[e].name}`).join(", ") || "Tidak ada";
+/** Lingkaran elemen: panah menunjuk ke elemen yang dikalahkan. mine = elemen hewan utama, diberi tanda. */
+export function paintRing(box, mine) {
+  const at = (k, r) => { const a = (k / RING.length) * Math.PI * 2; return `left:${50 + Math.sin(a) * r}%;top:${50 - Math.cos(a) * r}%`; }, who = (e) => MAIN_IDS.map((id) => SPECIES[id]).find((s) => s.elements[0] === e);
+  box.replaceChildren(...RING.flatMap((e, k) => [el("span", { class: mine.includes(e) ? "mine" : "", "data-el": e, style: at(k, 38) }, el("i", { textContent: `${ELEMENTS[e].icon}${who(e).icon}` }), el("b", { textContent: ELEMENTS[e].name })), el("u", { "aria-hidden": "true", style: `${at(k + 0.5, 35)};rotate:${(k + 0.5) * 60}deg`, textContent: "➜" })]), el("em", { textContent: "Panah menunjuk yang dikalahkan" }));
+}
 export function openCard(save, onRename, slot = shown, needs = null, onUpgrade = null, acts = {}) {
   const all = { main: save.main, ...pals(save) }; shown = all[slot] ? slot : "main"; const m = all[shown], s = speciesOf(m), st = statsOf(m), top = m.lv >= maxLevel(m), row = (k, v) => el("div", {}, el("small", { textContent: k }), el("b", { textContent: v }));
   $("cardCount").textContent = `Koleksi ${Object.keys(save.forest).length}/${SLOTS}${eggOf(save) ? ", termasuk 1 telur" : ""}`;
@@ -74,7 +80,7 @@ export function openCard(save, onRename, slot = shown, needs = null, onUpgrade =
   $("cardBody").replaceChildren(el("div", { class: "monhead" }, el("i", { textContent: s.icon }), el("div", {}, el("h2", { textContent: m.name }), el("small", { textContent: `${stageName(m)}, ${s.elements.map((e) => `${ELEMENTS[e].icon} ${ELEMENTS[e].name}`).join(" dan ")}` }))),
     top ? bar("Level", shownLevel(m), shownLevel(m, maxLevel(m)), "exp") : bar(`${m.stage ? `${STAGE_NAMES[m.stage]}, ` : ""}Level ${shownLevel(m)}, EXP`, m.exp, expNeed(m), "exp"),
     ...(shown === "main" && acts.onEvo ? [growButtons(save, acts)] : []),
-    el("div", { class: "facts" }, row("Peran", [s.role, s.also].filter(Boolean).map((k) => ROLES[k]).join(" dan ")), row("Kelangkaan", RARITIES[s.rarity]), row("Watak", PERSONALITIES[m.per]), ...(m.g ? [row("Gender", m.g === "f" ? "Betina" : "Jantan")] : [row("Bond", `❤️ ${Math.floor(m.bond)}/100`)])),
+    el("div", { class: "facts" }, row("Peran", [s.role, s.also].filter(Boolean).map((k) => ROLES[k]).join(" dan ")), row("Kelangkaan", RARITIES[s.rarity]), row("Watak", PERSONALITIES[m.per]), row("👍 Kuat lawan", kinds(strongTo(s.elements))), row("👎 Lemah lawan", kinds(weakTo(s.elements))), ...(m.g ? [row("Gender", m.g === "f" ? "Betina" : "Jantan")] : [row("Bond", `❤️ ${Math.floor(m.bond)}/100`)])),
     ...(shown === "main" ? [heartBox(m)] : []),
     ...(shown === "main" && needs ? [el("div", { class: "carebox" }, bar("🩸 Darah", Math.floor(needs.p), 100, "blood"), ...Object.entries(NEEDS).map(([k, n]) => bar(`${n.icon} ${n.name}`, Math.round(needs[k]), 100, "exp")), bar("❤️ Bond", Math.floor(m.bond), 100, "bond"), el("small", { textContent: `Kesehatan ${healthOf(needs)}. Bonus EXP latihan ${Math.round((expBonus(needs) - 1) * 100)}%.` }))] : []),
     el("div", { class: "facts stats" }, row("HP", st.hp), ...[["Serang", st.attack], ["Tahan", st.defense]].map(([k, v]) => { const f = shown === "main" ? heartLevel(m).f : 1, n = row(k, f === 1 ? v : `${Math.round(v * f)} ${f > 1 ? "▲" : "▼"}`); if (f !== 1) n.classList.add(f > 1 ? "naik" : "turun"); return n; }), row("Cepat", st.speed), row("Energi", st.energy)), ...(m.b ? [el("small", { class: "shards", textContent: `${"⭐".repeat(m.b.q)} Lahir dari telur: lebih kuat dari kedua induknya. Andalannya ${TALENTS[s.talent]}. Tidak bisa menjadi induk.` })] : []),
