@@ -1,4 +1,5 @@
 // Crazy Runner 3D: lomba lintasan rintangan dan eliminasi ubin runtuh.
+import { isBot } from "../../shared/bots.js";
 import { CylinderGeometry, Mesh, MeshLambertMaterial } from "../../../vendor/three.js";
 import { $, mmss } from "../../ui/dom.js";
 import { AssetManager } from "../../core/asset-manager.js";
@@ -51,7 +52,7 @@ export class RaceMode extends Session3D {
   ready(s, live) { if (live.fin) { this.fin = live.fin; s.finished = true; } }
   hud(now) {
     const { players } = this.room.data, s = this.scene, list = Object.entries(this.live.scores ?? {}).filter(([id]) => players[id]).map(([id, v]) => { const me = id === this.uid, z = me ? s?.b.z : s?.others.get(id)?.s?.z; return { id, me, name: players[id].name, color: colorOf(v), fin: me ? this.fin ?? v.fin : v.fin, far: Math.max(v.far ?? 0, z ?? 0) }; }).sort((a, b) => (a.fin ?? Infinity) - (b.fin ?? Infinity) || b.far - a.far);
-    const i = list.findIndex((r) => r.me), first = list.find((r) => r.fin), late = first && !this.fin ? Math.ceil((Math.min(this.race.endAt, first.fin + RUN.LATE_MS) - now) / 1000) : null; $("r3Place").textContent = `${i + 1}/${list.length}`; $("r3Lap").textContent = `${(s?.cp ?? this.mine?.cp ?? 0) + (this.fin ? 1 : 0)}/${this.course.cps.length}`; this.time(late !== null ? `Sisa ${mmss(Math.max(0, late) * 1000)}` : clockText(Math.max(0, (this.fin ?? now) - this.race.startAt)), late !== null);
+    const i = list.findIndex((r) => r.me), first = list.find((r) => r.fin && !isBot(r.id)), late = first && !this.fin ? Math.ceil((Math.min(this.race.endAt, first.fin + RUN.LATE_MS) - now) / 1000) : null; $("r3Place").textContent = `${i + 1}/${list.length}`; $("r3Lap").textContent = `${(s?.cp ?? this.mine?.cp ?? 0) + (this.fin ? 1 : 0)}/${this.course.cps.length}`; this.time(late !== null ? `Sisa ${mmss(Math.max(0, late) * 1000)}` : clockText(Math.max(0, (this.fin ?? now) - this.race.startAt)), late !== null);
     this.board(list.map((r) => ({ ...r, note: r.fin ? "🏁" : `${Math.max(0, Math.min(99, Math.round((100 * r.far) / this.course.finish)))}%` })));
   }
 }

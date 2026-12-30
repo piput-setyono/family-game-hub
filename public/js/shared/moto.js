@@ -1,6 +1,7 @@
 // Moto Rush 3D: trek, checkpoint, bantuan mengemudi, dan peringkat (murni; dipakai klien dan uji).
 import { Track3D, loop, wrapA } from "./track3d.js";
 import { rideOf } from "./rides.js";
+import { isBot } from "./bots.js";
 
 export const MOTO = { COUNTDOWN_MS: 7000, MAX_MS: 270000, LATE_MS: 45000, END_MS: 4500, GATES: 8, BOOST_S: 1.3 };
 export const VEHICLE_MOTO = { top: 20, accel: 11, brake: 26, reverse: 5, drag: 0.45, turn: 2.6, grip: 7.5, radius: 0.62 };
@@ -60,7 +61,7 @@ export function raceResults(players, scores, track, laps, startAt) {
 }
 /** Selesai bila semua yang online sudah finis, atau 45 detik setelah pemain pertama finis. */
 export function raceOver(live, race, now, active) {
-  const list = Object.entries(live.scores), fins = list.map(([, s]) => s.fin).filter(Boolean); if (list.every(([id, s]) => s.fin || !active(id))) return fins.length ? now >= Math.max(...fins) + MOTO.END_MS : now > race.startAt + 15000;
+  const list = Object.entries(live.scores), fins = list.filter(([id]) => !isBot(id)).map(([, s]) => s.fin).filter(Boolean); if (list.every(([id, s]) => s.fin || !active(id))) return fins.length ? now >= Math.max(...fins) + MOTO.END_MS : now > race.startAt + 15000;
   return now >= Math.min(race.endAt, fins.length ? Math.min(...fins) + MOTO.LATE_MS : Infinity);
 }
 

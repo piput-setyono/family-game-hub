@@ -1,6 +1,7 @@
 // Main sendiri: SEMUA game dan mode yang mengubah aturan dimulai oleh satu pemain saja, dimainkan, ditutup lewat aturan selesainya sendiri, lalu diulang.
 import { create, switchTo } from "./pilih.mjs";
 import { CARDS, CARD_IDS } from "../../public/js/shared/catalog.js";
+import { BOT_GAMES } from "../../public/js/shared/bots.js";
 /** [game, pilihan, cara selesai]. fin = garis finis dicapai, out = pemain gugur, end = waktu habis. */
 export const SOLO = [
   ["kart", {}, "end"], ["superkart", { laps: 1 }, "fin"], ["moto", { laps: 1 }, "fin"], ["trail", { laps: 1 }, "fin"], ["traffic", { mode: "lomba" }, "fin"], ["traffic", { mode: "jarak" }, "out"],
@@ -15,7 +16,8 @@ const fixed = (game, k) => CARD_IDS.some((c) => CARDS[c].play.some((x) => x.game
 
 export async function playSolo({ P, on, step, shot, sleep, assert }) {
   const [A] = P, R = (f, a) => A.evaluate(f, a), bad = [], want = process.env.FK_SOLO?.split(","), list = SOLO.filter(([g]) => !want || want.includes(g)); let first = true;
-  for (const [game, opts, how] of list) {
+  for (const [game, base, how] of list) {
+    const opts = BOT_GAMES.includes(game) && !(game === "petualang" && base.mode === "tim") ? { ...base, bots: "0" } : base; // tanpa pemain komputer; yang dengan komputer diuji di komputer.mjs
     const name = `${game}${Object.keys(opts).length ? ` (${Object.values(opts).join(", ")})` : ""}`, fail = (m) => { bad.push(`${name}: ${m}`); console.log(`+ GAGAL SENDIRI ${name}: ${m}`); };
     try {
       if (first) { await create(A, game, opts); first = false; } else await switchTo(A, game, opts); await on(A, "lobby");

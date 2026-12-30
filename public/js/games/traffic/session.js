@@ -1,4 +1,5 @@
 // Jalan Raya 3D: menyalip di jalan empat jalur dua arah. Mode Lomba dan Kejar jarak.
+import { isBot } from "../../shared/bots.js";
 import { BufferGeometry, CanvasTexture, Color, CylinderGeometry, DirectionalLight, Float32BufferAttribute, Fog, Group, HemisphereLight, Mesh, MeshLambertMaterial, SRGBColorSpace } from "../../../vendor/three.js";
 import { $, mmss } from "../../ui/dom.js";
 import { AssetManager } from "../../core/asset-manager.js";
@@ -108,7 +109,7 @@ class RaceMode extends Road(Session3D) {
   hud(now) {
     const { players } = this.room.data, s = this.scene, list = Object.entries(this.live.scores ?? {}).filter(([id]) => players[id]).map(([id, v]) => { const me = id === this.uid; return { id, me, name: players[id].name, color: colorOf(v), fin: me ? this.fin ?? v.fin : v.fin, far: this.farOf(id, v) }; }).sort((a, b) => (a.fin ?? Infinity) - (b.fin ?? Infinity) || b.far - a.far), i = list.findIndex((r) => r.me), mine = list[i]; if (!mine) return;
     if (s?.running && !this.fin && performance.now() - (this.sentAt ?? 0) > 1500) { this.sentAt = performance.now(); this.report({ far: Math.round(s.b.z), coins: this.coins ?? 0 }); }
-    const first = list.find((r) => r.fin), late = first && !this.fin ? Math.ceil((Math.min(this.race.endAt, first.fin + ROAD.LATE_MS) - now) / 1000) : null, lead = Math.max(0, ...list.filter((r) => !r.fin).map((r) => r.far)); if (s) s.pull = 1 + 0.09 * Math.max(0, Math.min(1, (lead - mine.far - 30) / 90)); // yang tertinggal sedikit lebih cepat
+    const first = list.find((r) => r.fin && !isBot(r.id)), late = first && !this.fin ? Math.ceil((Math.min(this.race.endAt, first.fin + ROAD.LATE_MS) - now) / 1000) : null, lead = Math.max(0, ...list.filter((r) => !r.fin).map((r) => r.far)); if (s) s.pull = 1 + 0.09 * Math.max(0, Math.min(1, (lead - mine.far - 30) / 90)); // yang tertinggal sedikit lebih cepat
     $("r3Place").textContent = `${i + 1}/${list.length}`; $("r3Lap").textContent = `${Math.max(0, Math.round(this.opt.length - mine.far))} m`; this.speed(); this.time(late !== null ? `Sisa ${mmss(Math.max(0, late) * 1000)}` : clockText(Math.max(0, (this.fin ?? now) - this.race.startAt)), late !== null); this.board(list.map((r) => ({ ...r, note: r.fin ? "🏁" : `${Math.min(99, Math.round((100 * r.far) / this.opt.length))}%` })));
   }
 }

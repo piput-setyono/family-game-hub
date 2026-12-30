@@ -4,6 +4,7 @@ import { GAMES, OPTIONS, CATEGORIES, optionUsed } from "../shared/games.js";
 import { ROLES, ROLE_IDS } from "../shared/naga.js";
 import { CARDS, CARD_IDS, isFixed, placeOf } from "../shared/catalog.js";
 import { RIDES } from "../shared/rides.js";
+import { BOT_GAMES, botCount, botEntries } from "../shared/bots.js";
 import { ride3d, show3d } from "./avatar-view.js";
 import { portrait } from "../game/kart-art.js";
 import QR from "../../vendor/qrcode.js";
@@ -39,7 +40,8 @@ export function renderLobby(room, act, bank) {
     act.voice?.(p.id) && el("i", { class: "mic", textContent: act.voice(p.id) }),
     p.host && el("i", { class: "crown", textContent: "👑" }),
     host && !p.me && el("button", { class: "kick", type: "button", textContent: "✕", "aria-label": `Keluarkan ${p.name}`, onclick: () => act.kick(p.id, p.name) })));
-  const seats = Math.max(list.length, Math.min(6, spec.max));
+  const bots = BOT_GAMES.includes(game) ? botCount(game, opt, online.length, spec.max) : 0; for (const [, b] of botEntries(bots)) slots.push(el("li", { class: "seat ready bot" }, seatImage(b, spec.d3), el("b", { textContent: b.name }), el("small", { textContent: "Komputer" })));
+  if (bots) $("playerCount").textContent = `${list.length} + ${bots} 🤖 / ${spec.max}`; const seats = Math.max(slots.length, Math.min(6, spec.max));
   while (slots.length < seats) slots.push(el("li", { class: "seat empty" }, el("span", { textContent: "+" }), el("small", { textContent: slots.length < spec.min ? "Ajak teman" : "Kosong" })));
   $("seats").replaceChildren(...slots); $("seats").classList.toggle("many", seats > 6);
   const me = list.find((p) => p.me);
@@ -74,6 +76,6 @@ export function renderLobby(room, act, bank) {
   $("startRace").hidden = !host; $("readyBtn").hidden = host;
   $("readyBtn").textContent = me?.ready ? "Batal siap" : "Aku siap!"; $("readyBtn").classList.toggle("go", !me?.ready); $("readyBtn").classList.toggle("plain", !!me?.ready);
   $("startRace").disabled = online.length < spec.min || $("startRace").classList.contains("busy");
-  $("lobbyHint").textContent = online.length < spec.min ? `Butuh minimal ${spec.min} pemain untuk mulai.` : host ? (waiting ? `${waiting} pemain belum siap.` : online.length === 1 ? "Main sendiri bisa, tetapi tidak menambah poin peringkat." : "Semua siap? Tekan mulai!") : `Menunggu ${list.find((p) => p.host)?.name ?? "host"} memulai permainan…`;
+  $("lobbyHint").textContent = online.length < spec.min ? `Butuh minimal ${spec.min} pemain untuk mulai.` : host ? (waiting ? `${waiting} pemain belum siap.` : online.length === 1 ? bots ? "Melawan komputer tidak menambah poin peringkat." : "Main sendiri bisa, tetapi tidak menambah poin peringkat." : "Semua siap? Tekan mulai!") : `Menunggu ${list.find((p) => p.host)?.name ?? "host"} memulai permainan…`;
   return waiting;
 }

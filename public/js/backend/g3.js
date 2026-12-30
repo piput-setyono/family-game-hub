@@ -3,9 +3,12 @@ import { G3 } from "../shared/g3.js";
 import { TIMESTAMP, fail, randomInt, ref, roomCode, serverNow } from "./db.js";
 import { offlineFor } from "./helpers.js";
 import { closeMatch } from "./match.js";
+import { botAware, botCount, botEntries, isBot, withBots } from "../shared/bots.js";
+import { GAMES } from "../shared/games.js";
 
 const COUNTDOWN_MS = 7000, r2 = (n) => Math.round(n * 100) / 100;
-export function setupG3(game, active, options) {
+export function setupG3(game, people, options) {
+  const active = [...people, ...botEntries(botCount(game, options, people.length, GAMES[game].max))];
   const seed = randomInt(1, 2 ** 31), startAt = serverNow() + COUNTDOWN_MS, { scores, p3, lasts, live = {} } = G3[game].setup(active, options, seed);
   return { race: { seed, startAt, endAt: startAt + lasts }, live: { scores, ...live }, p3: Object.fromEntries(Object.entries(p3).map(([id, p]) => [id, { x: r2(p.x), y: r2(p.y), z: r2(p.z), a: r2(p.a), v: 0, f: 0, t: TIMESTAMP }])) };
 }
@@ -16,22 +19,27 @@ async function playing(code, round) {
 export async function g3Report({ code, round, set }, uid) {
   const room$ = await playing(code, round), patch = Object.fromEntries(Object.entries(set).filter(([, v]) => v !== undefined)); await room$.child(`live/scores/${uid}`).update(patch); return { ok: true };
 }
+/** Kemajuan pemain komputer, dilaporkan oleh HP pengatur. */
+export async function g3Bots({ code, round, set }) {
+  const room$ = await playing(code, round), patch = {}; for (const [id, s] of Object.entries(set)) if (isBot(id)) for (const [k, v] of Object.entries(s)) if (v !== undefined) patch[`${id}/${k}`] = v; await room$.child("live/scores").update(patch); return { ok: true };
+}
 /** Merebut benda bersama (drone, bintang). `n` = kemunculan keberapa; hanya HP pertama yang berhasil. */
-export async function g3Claim({ code, round, kind, id, n }, uid) {
-  const room$ = await playing(code, round), res = await room$.child(`live/${kind}/${id}`).transaction((v) => ((v?.n ?? 0) === n ? { n: n + 1, by: uid, t: Math.round(serverNow()) } : undefined)); return { ok: res.committed && res.snapshot.val()?.by === uid };
+export async function g3Claim({ code, round, kind, id, n, as }, me) {
+  const room$ = await playing(code, round), uid = isBot(as) ? as : me, res = await room$.child(`live/${kind}/${id}`).transaction((v) => ((v?.n ?? 0) === n ? { n: n + 1, by: uid, t: Math.round(serverNow()) } : undefined)); return { ok: res.committed && res.snapshot.val()?.by === uid };
 }
 /** Menaruh atau menghapus benda di arena, dan mengabarkan aksi (misalnya dorongan). */
-export async function g3Put({ code, round, kind, id, value }, uid) {
-  const room$ = await playing(code, round), list = room$.child(`live/${kind}`), key = id ?? list.newKey(); await list.child(key).set(value ? { ...value, by: uid, t: Math.round(serverNow()) } : null); return { id: key };
+export async function g3Put({ code, round, kind, id, value, as }, me) {
+  const room$ = await playing(code, round), uid = isBot(as) ? as : me, list = room$.child(`live/${kind}`), key = id ?? list.newKey(); await list.child(key).set(value ? { ...value, by: uid, t: Math.round(serverNow()) } : null); return { id: key };
 }
 /** Catatan bersama bernomor urut (bola): hanya nomor berikutnya yang diterima, jadi dua HP tidak saling menimpa. */
 export async function g3Next({ code, round, kind, id, value }) {
   const room$ = await playing(code, round), res = await room$.child(`live/${kind}/${id}`).transaction((v) => ((v?.n ?? -1) < value.n ? value : undefined)); return { ok: res.committed };
 }
-export async function finishG3(room$, room, isHost) {
+export async function finishG3(room$, raw, isHost) {
+  const room = { ...raw, players: withBots(raw.players) };
   const game = room.meta.game, rules = G3[game], { players } = room, now = serverNow();
-  if (!isHost && !rules.over(room, now, (id) => players[id] && offlineFor(room, id, now) < 15000)) fail("permission-denied", "Hanya pengatur yang boleh mengakhiri permainan.");
-  const rows = rules.results(room), rec = rules.record?.(room, rows), run = { n: rows.length };
+  if (!isHost && !rules.over(room, now, botAware(room.live, (id) => players[id] && offlineFor(room, id, now) < 15000))) fail("permission-denied", "Hanya pengatur yang boleh mengakhiri permainan.");
+  const rows = rules.results(room), rec = rules.record?.(room, rows.filter((r) => !isBot(r.uid))), run = { n: rows.length };
   if (rec) {
     run.ms = rec.ms; run.names = rec.names;
     try {

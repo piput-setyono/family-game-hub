@@ -3,6 +3,7 @@
 import { mulberry32 } from "./track.js";
 import { arcadeResults } from "./sky.js";
 import { rideOf } from "./rides.js";
+import { isBot } from "./bots.js";
 
 export const ROAD = { LANE: 3.4, HALF: 6.8, EDGE: 8.4, WIDTH: 1.6, LENGTH: 3.2, SAFE: 3.4, STALL: 1.5, HP: 3, COINS: 10, MAX_TURBO: 3, TURBO_S: 2.4, LATE_MS: 45000, MAX_MS: 420000 };
 /** Tengah tiap jalur. Menghadap +z, kiri layar = +x: dua jalur pertama searah, dua berikutnya berlawanan. */
@@ -51,7 +52,7 @@ export const roadStart = (slotNo) => ({ x: LANES[slotNo % 2 ? 0 : 1], y: 0, z: 2
 export const trafficRules = {
   setup: (active, options) => { const scores = {}, p3 = {}, race = options.mode === "lomba"; active.forEach(([id], i) => { scores[id] = { score: 0, slot: i, far: 0, coins: 0, ...(race ? {} : { hp: ROAD.HP }) }; p3[id] = pack(roadStart(i)); }); return { scores, p3, lasts: race ? Math.max(ROAD.MAX_MS, options.length * 125) : options.minutes * 60000 }; },
   over: ({ live, race, options }, now, active) => {
-    const list = Object.entries(live.scores); if (options.mode === "lomba") { const fins = list.map(([, s]) => s.fin).filter(Boolean); if (list.every(([id, s]) => s.fin || !active(id))) return fins.length ? now >= Math.max(...fins) + 4000 : now > race.startAt + 15000; return now >= Math.min(race.endAt, fins.length ? Math.min(...fins) + ROAD.LATE_MS : Infinity); }
+    const list = Object.entries(live.scores); if (options.mode === "lomba") { const fins = list.filter(([id]) => !isBot(id)).map(([, s]) => s.fin).filter(Boolean); if (list.every(([id, s]) => s.fin || !active(id))) return fins.length ? now >= Math.max(...fins) + 4000 : now > race.startAt + 15000; return now >= Math.min(race.endAt, fins.length ? Math.min(...fins) + ROAD.LATE_MS : Infinity); }
     if (now >= race.endAt + 1200) return true; const last = Math.max(0, ...list.map(([, s]) => s.out ?? 0)); return now > race.startAt + 3000 && list.every(([id, s]) => s.out || !active(id)) && now > last + 2600;
   },
   results: (room) => {

@@ -1,4 +1,6 @@
 // Daftar game dan pengaturan host. Dipakai untuk formulir lobby dan validasinya.
+import { BOT_GAMES } from "./bots.js";
+
 export const GAMES = {
   kart: { name: "Kart Racing", tag: "Balapan di pulau ajaib", min: 1, max: 6 },
   face: { name: "Tebak Wajah", tag: "Tanya, singkirkan, lalu tebak!", min: 1, max: 20 },
@@ -133,8 +135,10 @@ export const OPTIONS = {
   },
 };
 
+// Pemain komputer: sampai memenuhi ruang, dengan satu tempat untuk orang.
+for (const g of BOT_GAMES) Object.assign(OPTIONS[g], { bots: pick("Pemain komputer", "auto", { ...Object.fromEntries(Array.from({ length: GAMES[g].max }, (_, i) => [i, i ? String(i) : "Tanpa"])), auto: "Otomatis (3 bila sendirian)" }), aiLevel: pick("Kepintaran komputer", "mudah", { mudah: level.easy, sedang: level.medium, sulit: level.hard }) });
 /** Pengaturan foto tidak berlaku untuk mode kartun. */
-export const optionUsed = (game, key, opt) => !(game === "face" && opt?.mode === "kartun" && ["category", "difficulty", "order"].includes(key)) && !(["runner", "hamster"].includes(game) && opt?.mode === "eliminasi" && key === "level") && !(game === "traffic" && key === (opt?.mode === "jarak" ? "length" : "minutes"));
+export const optionUsed = (game, key, opt) => !(key === "aiLevel" && opt?.bots === "0") && !(game === "petualang" && opt?.mode === "tim" && ["bots", "aiLevel"].includes(key)) && !(game === "face" && opt?.mode === "kartun" && ["category", "difficulty", "order"].includes(key)) && !(["runner", "hamster"].includes(game) && opt?.mode === "eliminasi" && key === "level") && !(game === "traffic" && key === (opt?.mode === "jarak" ? "length" : "minutes"));
 
 /** Hanya nilai yang ada di daftar yang diterima; sisanya memakai nilai bawaan. */
 export function cleanOptions(game, raw) {

@@ -1,6 +1,7 @@
 // Crazy Runner 3D: lintasan rintangan (Balapan) dan panggung ubin runtuh (Eliminasi). Murni; semua gerak = fungsi waktu.
 import { mulberry32 } from "./track.js";
 import { arcadeOver, arcadeResults } from "./sky.js";
+import { isBot } from "./bots.js";
 
 export const RUN = { FALL: -7, STUN: 0.55, LATE_MS: 45000, MAX_MS: 240000, OUT_MS: 100000, TILE: 2.3 };
 const LEVELS = {
@@ -49,7 +50,7 @@ export const courseRules = (build) => ({
   setup: (active, options) => { const scores = {}, p3 = {}, out = options.mode === "eliminasi"; active.forEach(([id], slot) => { scores[id] = { score: 0, slot, ...(out ? {} : { cp: 0, far: 0 }) }; p3[id] = runStart(options.mode, slot, active.length); }); return { scores, p3, lasts: out ? RUN.OUT_MS : RUN.MAX_MS }; },
   over: (room, now, active) => {
     if (room.options.mode === "eliminasi") return arcadeOver(room, now, active, true);
-    const list = Object.entries(room.live.scores), fins = list.map(([, s]) => s.fin).filter(Boolean); if (list.every(([id, s]) => s.fin || !active(id))) return fins.length ? now >= Math.max(...fins) + 4000 : now > room.race.startAt + 15000; return now >= Math.min(room.race.endAt, fins.length ? Math.min(...fins) + RUN.LATE_MS : Infinity);
+    const list = Object.entries(room.live.scores), fins = list.filter(([id]) => !isBot(id)).map(([, s]) => s.fin).filter(Boolean); if (list.every(([id, s]) => s.fin || !active(id))) return fins.length ? now >= Math.max(...fins) + 4000 : now > room.race.startAt + 15000; return now >= Math.min(room.race.endAt, fins.length ? Math.min(...fins) + RUN.LATE_MS : Infinity);
   },
   results: (room) => {
     const { players, live, race, options, p3 } = room; if (options.mode === "eliminasi") return arcadeResults(room, { survive: true });

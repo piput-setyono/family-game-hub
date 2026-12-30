@@ -4,15 +4,17 @@ import { fb } from "../firebase/client.js";
 import { GAME_IDS, matchPoints } from "../shared/games.js";
 import { TIMESTAMP, fail, find, ref, roomCode } from "./db.js";
 import { mergeStats } from "./helpers.js";
+import { isBot } from "../shared/bots.js";
 
 export async function closeMatch(room$, room, rows, extra = {}, points = null) {
   const game = room.meta.game ?? "kart", round = room.meta.round;
-  const pts = points ?? matchPoints(rows), results = rows.map((r, i) => ({ ...r, pts: pts[i], win: rows.length > 1 && r.rank === 1 && r.score > 0 }));
+  // Poin peringkat hanya dihitung antar orang: mengalahkan pemain komputer tidak menambah poin.
+  const people = rows.filter((r) => !isBot(r.uid)), given = points ?? matchPoints(people.map((r) => ({ ...r, rank: 1 + people.filter((o) => o.rank < r.rank).length }))), pts = points ? rows.map((r, i) => points[i]) : rows.map((r) => (isBot(r.uid) ? 0 : given[people.indexOf(r)])), results = rows.map((r, i) => ({ ...r, pts: pts[i], win: people.length > 1 && !isBot(r.uid) && r.rank === 1 && r.score > 0 }));
   // Kunci per ronde: walau beberapa HP menutup bersamaan, hasil hanya dicatat sekali.
   const lock = await room$.child("meta/awarded").transaction((v) => (v === round ? undefined : round));
   if (!lock.committed) return;
   const session = { ...(room.session ?? {}) };
-  for (const r of results) session[r.uid] = mergeStats(session[r.uid], game, r);
+  for (const r of results) if (!isBot(r.uid)) session[r.uid] = mergeStats(session[r.uid], game, r);
   await room$.update({ results, session, ...extra, "meta/status": "finished" });
 }
 

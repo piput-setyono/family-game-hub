@@ -1,4 +1,5 @@
 // Sesi balapan (Moto Rush, Super Kart): gerbang, putaran, peringkat, peta kecil, dan bantuan mengemudi.
+import { isBot } from "../../shared/bots.js";
 import { $, mmss } from "../../ui/dom.js";
 import { ASSIST, MOTO, distance, standings } from "../../shared/moto.js";
 import { rideOf } from "../../shared/rides.js";
@@ -30,7 +31,7 @@ export class RaceSession extends Session3D {
   hud(now) {
     const list = this.ranking(), s = this.scene, n = s?.pr.n ?? this.mine?.n ?? 0, i = list.findIndex((r) => r.me); this.place = { i, of: list.length };
     $("r3Place").textContent = `${i + 1}/${list.length}`; $("r3Lap").textContent = `${Math.min(this.laps, Math.floor(n / MOTO.GATES) + 1)}/${this.laps}`; $("r3Speed").textContent = s ? Math.round(Math.max(0, s.b.v) * 4.5) : 0;
-    const first = list.find((r) => r.fin), late = first && !this.fin ? Math.ceil((Math.min(this.race.endAt, first.fin + MOTO.LATE_MS) - now) / 1000) : null; this.time(late !== null ? `Sisa ${mmss(Math.max(0, late) * 1000)}` : clockText(Math.max(0, (this.fin ?? now) - this.race.startAt)), late !== null);
+    const first = list.find((r) => r.fin && !isBot(r.id)), late = first && !this.fin ? Math.ceil((Math.min(this.race.endAt, first.fin + MOTO.LATE_MS) - now) / 1000) : null; this.time(late !== null ? `Sisa ${mmss(Math.max(0, late) * 1000)}` : clockText(Math.max(0, (this.fin ?? now) - this.race.startAt)), late !== null);
     this.board(list.map((r) => ({ ...r, note: r.fin ? "🏁" : "" })));
     // Yang tertinggal jauh sedikit lebih cepat, supaya adik tetap ikut seru.
     if (s) { const lead = Math.max(...list.filter((r) => !r.fin).map((r) => r.dist), 0), back = lead - (list[i]?.dist ?? 0); s.pull = 1 + 0.08 * Math.max(0, Math.min(1, (back - 40) / 80)); }

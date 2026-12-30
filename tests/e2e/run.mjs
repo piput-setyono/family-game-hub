@@ -166,6 +166,7 @@ try {
   if (only.includes("hemat")) await (await import("./hemat.mjs")).playSaver({ P, on, step, sleep, assert, ready });
   if (only.includes("miring")) await (await import("./miring.mjs")).playTilt({ P, on, step, shot, sleep, assert, ready });
   for (const g of ["superkart", "sky", "runner", "arena", "traffic", "trail", "atletik", "ninja", "hamster", "panah", "karambol", "petualang", "zuma", "benteng", "ekstrem", "olahraga"]) if (only.includes(g)) await (await import("./g3.mjs")).play[g]({ P, N, on, step, shot, sleep, ready, assert, mini });
+  if (only.includes("komputer")) await (await import("./komputer.mjs")).playBots({ P, on, step, shot, sleep, assert });
   if (only.includes("solo")) await (await import("./solo.mjs")).playSolo({ P, on, step, shot, sleep, assert });
   if (only.includes("naga")) await (await import("./naga.mjs")).playNaga({ P, N, on, step, shot, sleep, ready, assert, mini });
   if (only.includes("face") || only.includes("maze")) await (await import("./games.mjs")).playOthers({ P, N, on, step, shot, sleep, ready, assert, mini, only });

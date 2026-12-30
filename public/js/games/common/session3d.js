@@ -6,6 +6,8 @@ import { Engine3D } from "../../core/engine3d.js";
 import { packAvatar, savedAvatar } from "../../core/avatar.js";
 import { SLOT_COLORS } from "../../core/rider.js";
 import { RemoteTrack3D, Sender3D } from "../../net/track3d.js";
+import { isBot } from "../../shared/bots.js";
+import { BotCrew } from "./bot-crew.js";
 
 /** Mengunduh model selagi menunggu di lobby; browser menyimpannya di cache. */
 export const preloadFiles = (files) => Promise.all(files.map((f) => fetch(new URL(`../../../assets/models/${f}`, import.meta.url)).then((r) => r.arrayBuffer())));
@@ -19,7 +21,7 @@ export class Session3D {
     $("r3Retry").onclick = () => this.open();
   }
   /** Dipanggil anak kelas setelah siap. */
-  begin() { this.offPos = this.room.onPos3((all) => this.onPositions(all)); this.timer = setInterval(() => this.tick(), 250); this.open(); this.tick(); }
+  begin() { if (BotCrew.has(this.live)) this.crew = new BotCrew(this, call); this.offPos = this.room.onPos3((all) => this.onPositions(all)); this.timer = setInterval(() => this.tick(), 250); this.open(); this.tick(); }
   labels(a, b) { $("r3PlaceL").textContent = a; $("r3LapL").textContent = b; }
   get live() { return this.room.data.live ?? {}; }
   get mine() { return this.live.scores?.[uid]; }
@@ -50,7 +52,8 @@ export class Session3D {
   /** Dipanggil tiap bingkai oleh adegan. */
   frame(dt) {
     const s = this.scene, now = serverNow(); if (!s || !this.alive) return; const { players, live } = this.room.data; s.running = now >= this.race.startAt && now < this.race.endAt; if (now > this.race.startAt - 3400) s.begin();
-    for (const [id, t] of Object.entries(this.tracks)) { const p = players?.[id], sc = live?.scores?.[id]; if (!p || !sc) continue; if (!s.others.has(id)) s.addOther(id, this.otherInfo(p, sc)); const v = t.sample(now, dt); if (v) s.setOther(id, v, this.room.isOnline(id)); }
+    for (const [id, t] of Object.entries(this.tracks)) { const p = players?.[id], sc = live?.scores?.[id]; if (!p || !sc) continue; if (!s.others.has(id)) s.addOther(id, this.otherInfo(p, sc)); if (this.crew?.list && isBot(id)) continue; const v = t.sample(now, dt); if (v) s.setOther(id, v, this.room.isOnline(id)); }
+    this.crew?.frame(dt, now);
     if (now > this.race.startAt - 400) this.sender.tick(this.wire(s.b), this.flags(), performance.now());
     const wait = Math.ceil((this.race.startAt - now) / 1000); if (wait !== this.wait) { const was = this.wait; this.wait = wait; if (wait > 0 && wait <= 3) { this.msg(String(wait), 900, true); this.engine.audio.play("count"); } else if (wait === 0 && was === 1) { this.msg("Mulai!", 1100, true); this.engine.audio.play("go"); } else if (was === null && wait > 3) { const h = this.hint(); if (h) this.msg(h, 3000); } }
     this.extraFrame?.(dt, now);
