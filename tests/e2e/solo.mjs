@@ -73,7 +73,7 @@ export async function playSolo({ P, on, step, shot, sleep, assert }) {
       if ((g.m === 1 ? g.hits : g.m === 2 ? g.feed : g.pump) || 0) { await tap(".bigtap.ready[data-tap]"); await sleep(140); continue; } if (g.land) { await A.tap("#nLandBtn", { timeout: 3000 }).catch(() => {}); await sleep(600); continue; }
       if (g.m === 1) await tap(`[data-piece=${g.plan.bridge[g.i]}]`); else if (g.m === 2) { const x = g.plan.meals[g.i].find((q) => (g.bowl?.[q.fruit] ?? 0) < q.n); await tap(x ? `[data-fruit="${x.fruit}1"]` : "#nServe"); } else await tap(`[data-lane="${g.plan.sky[g.i]}"]`); await sleep(g.m === 2 ? 260 : 700);
     }
-    await on(A, "results", 5000); const run = await R(() => Object.values(window.__fk.room.data.runs).at(-1)); assert.ok(run.done && run.n === 1, JSON.stringify(run)); step(`sendiri: naga → pulang dalam ${(run.ms / 1000).toFixed(1)} detik`); await A.click("#rematch"); await on(A, "lobby");
+    await on(A, "results", 5000); const run = await R(() => window.__fk.room.data.runs[`r${window.__fk.room.data.meta.round}`]); assert.ok(run.done && run.n === 1, JSON.stringify(run)); step(`sendiri: naga → pulang dalam ${(run.ms / 1000).toFixed(1)} detik`); await A.click("#rematch"); await on(A, "lobby");
   }
   await R(() => document.getElementById(document.body.dataset.screen === "lobby" ? "leaveLobby" : "backHome").click()); await on(A, "home");
   if (bad.length) throw new Error(`main sendiri gagal:\n${bad.join("\n")}`); step(`main sendiri: ${list.length} permainan lulus`);
