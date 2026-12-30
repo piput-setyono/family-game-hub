@@ -1,6 +1,6 @@
 // Daftar game dan pengaturan host. Dipakai untuk formulir lobby dan validasinya.
 export const GAMES = {
-  kart: { name: "Kart Racing", tag: "Balapan di pulau ajaib", min: 2, max: 6 },
+  kart: { name: "Kart Racing", tag: "Balapan di pulau ajaib", min: 1, max: 6 },
   face: { name: "Tebak Wajah", tag: "Tanya, singkirkan, lalu tebak!", min: 1, max: 20 },
   maze: { name: "Labirin Rahasia", tag: "Jelajahi labirin, rebut kristal", min: 1, max: 8 },
   naga: { name: "Naga Kecil", tag: "Kerja sama menyelamatkan naga", min: 1, max: 6 },

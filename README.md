@@ -15,7 +15,7 @@ Isi tiap permainan:
 
 | Game | Pemain | Isi |
 |---|---|---|
-| **Kart Racing** | 2-6 | Balapan 2,5D: koin, kristal, drift, booster, misi |
+| **Kart Racing** | 1-6 | Balapan 2,5D: koin, kristal, drift, booster, misi |
 | **Tebak Wajah** | 1-20 | Papan 20 wajah kartun: bergiliran bertanya ya/tidak, singkirkan, lalu tebak. Ada juga mode foto dengan bank soal host |
 | **Labirin Rahasia** | 1-8 | Labirin 3D sudut pandang orang pertama: item, jebakan, pintu rahasia, empat mode |
 | **Naga Kecil** | 1-6 | Kerja sama usia campuran (sekitar 4-9 tahun): tiga misi beranimasi, waktu tim dicatat |
