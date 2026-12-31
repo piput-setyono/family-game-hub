@@ -2,12 +2,12 @@
 import { BLADES, CORES, FEET, LAUNCHERS, power } from "../data/parts.js";
 
 export const RULE = {
-  HZ: 30, R: 3, RAD: 0.42, TIME: 60, WINS: 2, SAFE: 8, PUSH_CD: 4, SKILL_CD: 5, COST: 30, MAX: 100, GAIN: 2.4, HIT_GAIN: 4, COOL: 0.12, calm: 1, glow: 0.3, crack: 0.33, firm: 0.9, grip: 0.95, own: 0.1, both: 0.18,
+  HZ: 30, R: 3, RAD: 0.42, TIME: 60, WINS: 2, SAFE: 8, PUSH_CD: 4, SKILL_CD: 5, COST: { naga: 30, serigala: 30, elang: 30, kura: 30, kumbang: 30, feniks: 70 }, STEER: 2.4, MAX: 100, GAIN: 2.4, HIT_GAIN: 4, COOL: 0.12, calm: 0.75, glow: 0.2, late: 0, frost: 0.05, crack: 0.33, firm: 0.95, grip: 0.95, own: 0.1, both: 0.18,
   curve: 0.2, drain: 1.585, hit: 0.7307, knock: 2.4395, pull: 1.6, burst: 2.0424, wall: 3.6875, chill: 0.35, shell: 0.33, heal: 3.5367, wob: 0,
 };
-export const FORCE = { naga: 1.927, serigala: 0.95, elang: 1.765, kura: 0.749, kumbang: 1.759, feniks: 0.225 };
+export const FORCE = { naga: 1.912, serigala: 1.088, elang: 1.723, kura: 0.744, kumbang: 1.885, feniks: 0.75 };
 /** Kemampuan keluarga Inti dan Kaki (bagian, 0,1 = 10%). */
-export const GIFT = { berat: 0.069, imbang: 0.025, stabil: 0.048, balas: 0.104, serang: 0.05, tahan: 0.02, awet: 0.021, luwes: 0.774 };
+export const GIFT = { berat: 0.049, imbang: 0.024, stabil: 0.064, balas: 0.111, serang: 0.037, tahan: 0.021, awet: 0.032, luwes: 0.897 };
 export const HOW = { terlempar: "Terlempar", terlepas: "Terlepas", habis: "Habis Putaran", waktu: "Waktu Habis" };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), DT = 1 / RULE.HZ, len = (x, z) => Math.sqrt(x * x + z * z) || 1e-6;
 /** Acak berbenih; bilangan bulat saja supaya sama di semua mesin. */
@@ -22,29 +22,30 @@ export function spec(kit, more = 0) {
 export const greenOf = (l) => 0.07 + (l.ease - 60) * 0.0022;
 export function quality(at, l) { const off = Math.abs(at - 0.5), g = greenOf(l); return off <= g ? 1 : clamp(1 - (off - g) / (0.5 - g) * 1.15, 0, 1); }
 
-/** Satu ronde. sides: [{ spec, aim -1..1, q 0..1 }]. Tiap langkah: step([{ push, skill }, …]); kejadian ada di ev. */
+/** Satu ronde. sides: [{ spec, aim -1..1, q 0..1 }]. Tiap langkah: step([{ push, skill, x, z }, …]) dengan x, z = arah analog; kejadian ada di ev. */
 export class Round {
   constructor(sides, seed = 1) {
     const r = (this.r = rng(seed)); this.t = 0; this.n = 0; this.over = null; this.ev = []; this.cool = 0;
     this.tops = sides.map(({ spec: q, aim = 0, q: tap = 0.6 }, i) => {
       const l = q.launcher, s = i ? -1 : 1, pow = clamp(0.68 + 0.32 * tap + (l.power - 78) * 0.0004 + (r() - 0.5) * (1 - l.steady / 100) * 0.12, 0.6, 1.08), off = aim * 1.1 + (r() - 0.5) * (1.3 - l.aim / 100) * 0.8;
-      return { i, q, x: s * 2.1, z: 0, vx: -s * 1.2, vz: s * (1.6 + off), spin: 100 * pow, full: 100 * pow, en: 0, push: 1 + r(), cd: 0, lock: 100 * (0.5 + q.bal / 160), dir: s, shield: 0, dash: 0, slow: 0, ghost: 0, heal: 0, boost: 0, pierce: false, hits: 0, used: 0 };
+      return { i, q, x: s * 2.1, z: 0, vx: -s * 1.2, vz: s * (1.6 + off), spin: 100 * pow, full: 100 * pow, en: 0, push: 1 + r(), cd: 0, lock: 100 * (0.5 + q.bal / 160), dir: s, shield: 0, dash: 0, slow: 0, ghost: 0, heal: 0, healed: 0, boost: 0, pierce: false, hits: 0, used: 0 };
     }); for (const u of this.tops) u.lockFull = u.lock;
   }
   canPush(i) { const u = this.tops[i]; return !this.over && u.push <= 0; }
-  canSkill(i) { const u = this.tops[i]; return !this.over && u.en >= RULE.COST && u.cd <= 0; }
+  canSkill(i) { const u = this.tops[i]; return !this.over && u.en >= RULE.COST[u.q.fam] && u.cd <= 0; }
   gap() { const [a, b] = this.tops; return len(b.x - a.x, b.z - a.z); }
   step(input = []) {
     this.ev = []; if (this.over) return this.ev; const T = this.tops, K = RULE;
     for (const u of T) {
       const o = T[1 - u.i], q = u.q, dx = o.x - u.x, dz = o.z - u.z, d = len(dx, dz), rr = len(u.x, u.z), live = clamp(u.spin / 60, 0.35, 1), ask = input[u.i] ?? {};
       u.spin -= DT * K.drain * (80 / q.spin) * (1 + (0.12 * q.speed) / 75) * q.thrift * (u.slow > 0 ? 1 + K.chill : 1);
-      if (u.heal > 0) u.spin += (DT * K.heal * FORCE.feniks * q.spirit) / 80;
+      if (u.heal > 0) { const up = Math.min(u.full - u.spin, ((DT * K.heal * FORCE.feniks * q.spirit) / 80) * (1 + K.late * (1 - u.spin / u.full)) * (u.slow > 0 ? K.frost : 1)); if (up > 0) { u.spin += up; u.healed += up; } }
       const sp = (1.3 + q.speed / 42) * live * (u.slow > 0 ? 0.75 : 1), seek = 0.25 + q.chase / 160, ux = (dx / d) * seek + (-u.z / rr) * u.dir * (1 - seek) * 1.1, uz = (dz / d) * seek + (u.x / rr) * u.dir * (1 - seek) * 1.1;
       u.vx += ((ux * sp - u.vx) * 1.5 - u.x * K.pull) * DT; u.vz += ((uz * sp - u.vz) * 1.5 - u.z * K.pull) * DT; u.en = clamp(u.en + DT * K.GAIN * q.soul, 0, K.MAX);
+      if (ask.x || ask.z) { const sx = Math.round(clamp(ask.x ?? 0, -1, 1) * 8) / 8, sz = Math.round(clamp(ask.z ?? 0, -1, 1) * 8) / 8, l = Math.max(1, len(sx, sz)); u.vx += (sx / l) * K.STEER * DT; u.vz += (sz / l) * K.STEER * DT; } // analog: sedikit mengubah arah
       for (const k of ["push", "cd", "shield", "dash", "slow", "ghost", "heal"]) u[k] -= DT;
       if (ask.push && u.push <= 0) { u.push = K.PUSH_CD; const p = 2.2 + q.speed / 60; u.vx += (dx / d) * p; u.vz += (dz / d) * p; u.dash = 0.5; this.ev.push({ k: "dorong", i: u.i }); }
-      if (ask.skill && u.en >= K.COST && u.cd <= 0) { u.en -= K.COST; u.cd = K.SKILL_CD; u.used++; this.skill(u, o, dx / d, dz / d, (q.spirit / 80) * FORCE[q.fam]); this.ev.push({ k: "jurus", i: u.i, fam: q.fam }); }
+      if (ask.skill && u.en >= K.COST[q.fam] && u.cd <= 0) { u.en -= K.COST[q.fam]; u.cd = K.SKILL_CD; u.used++; this.skill(u, o, dx / d, dz / d, (q.spirit / 80) * FORCE[q.fam]); this.ev.push({ k: "jurus", i: u.i, fam: q.fam }); }
     }
     if (this.n % 12 === 0) for (const u of T) { u.vx += (this.r() - 0.5) * K.wob; u.vz += (this.r() - 0.5) * K.wob; } // goyangan kecil, supaya dua gangsing tidak terjebak pola yang sama
     for (const u of T) { u.x += u.vx * DT; u.z += u.vz * DT; }
@@ -52,18 +53,18 @@ export class Round {
   }
   skill(u, o, nx, nz, z) {
     const go = (v, dash, boost) => { u.vx += nx * v; u.vz += nz * v; u.dash = dash; u.boost = 1 + boost * z; };
-    ({ naga: () => go(4.2, 0.7, 0.75), serigala: () => { go(3, 0.6, 0.25); o.slow = 2.6 * z; }, elang: () => { go(5, 0.6, 0.55); u.pierce = true; }, kura: () => { u.shield = 3.2 * z; }, kumbang: () => { u.ghost = 1.5 * z; go(2.5, 1.6, 0.5); }, feniks: () => { u.heal = 2; } })[u.q.fam]();
+    ({ naga: () => go(4.2, 0.7, 0.75), serigala: () => { go(3, 0.6, 0.25); o.slow = 2.6 * z; }, elang: () => { go(5, 0.6, 0.55); u.pierce = true; }, kura: () => { u.shield = 3.2 * z; }, kumbang: () => { u.ghost = 1.5 * z; go(2.5, 1.6, 0.5); }, feniks: () => { u.heal = 2; u.healed = 0; } })[u.q.fam]();
   }
   clash() {
     const T = this.tops, [p, o] = T, K = RULE, dx = o.x - p.x, dz = o.z - p.z, d = len(dx, dz); this.cool -= DT; if (d >= K.RAD * 2) return;
     const nx = dx / d, nz = dz / d, ov = (K.RAD * 2 - d) / 2; p.x -= nx * ov; p.z -= nz * ov; o.x += nx * ov; o.z += nz * ov; const va = p.vx * nx + p.vz * nz, vb = -(o.vx * nx + o.vz * nz), rel = va + vb; if (rel <= 0 || this.cool > 0) return; this.cool = RULE.COOL;
-    const blow = [va, vb].map((v, i) => { const u = T[i]; return { f: (0.55 + Math.max(0, v) * RULE.own + rel * RULE.both) * (u.q.atk / 75) * (0.5 + u.spin / 200) * (u.boost && u.dash > 0 ? u.boost : 1) * (u.dash > 0 ? 1.12 : 1), power: u.q.might, pierce: u.pierce && u.dash > 0, boost: u.boost > 0 && u.dash > 0 }; }), kick = [];
+    const blow = [va, vb].map((v, i) => { const u = T[i]; return { f: (0.55 + Math.max(0, v) * RULE.own + rel * RULE.both) * (u.q.atk / 75) * (0.5 + u.spin / 200) * (u.boost && u.dash > 0 ? u.boost : 1) * (u.dash > 0 ? 1.12 : 1), power: u.q.might, pierce: u.pierce && u.dash > 0, boost: u.boost > 0 && u.dash > 0 }; }), kick = [], lost = [];
     for (let i = 0; i < 2; i++) {
       const u = T[i], f = T[1 - i], e = blow[1 - i], q = u.q; let g = e.f * (75 / (q.def * (e.pierce ? 0.88 : 1))) * q.guard * e.power; if (u.shield > 0) g *= e.boost ? K.crack : K.shell; if (u.ghost > 0) g *= 0.55; if (u.heal > 0 && e.boost) g *= K.glow;
-      u.spin -= g * K.hit; u.lock -= g * K.burst * (0.6 + 0.4 * (75 / q.bal)); u.en = clamp(u.en + K.HIT_GAIN, 0, K.MAX); u.hits++; if (q.core === "balas") f.spin -= g * K.hit * GIFT.balas;
+      u.spin -= g * K.hit; lost.push(g * K.hit); u.lock -= g * K.burst * (0.6 + 0.4 * (75 / q.bal)); u.en = clamp(u.en + K.HIT_GAIN, 0, K.MAX); u.hits++; if (q.core === "balas") f.spin -= g * K.hit * GIFT.balas;
       const kb = g * K.knock * (75 / (q.weight * 0.5 + q.bal * 0.5)) * (q.core === "imbang" ? RULE.firm : 1) * (q.foot === "tahan" ? RULE.grip : 1) * (u.shield > 0 ? 0.5 : u.heal > 0 ? K.calm : 1), s = i ? 1 : -1; kick.push([s * nx * kb, s * nz * kb]);
     }
-    T.forEach((u, i) => { u.vx = u.vx * 0.35 + kick[i][0]; u.vz = u.vz * 0.35 + kick[i][1]; if (u.dash > 0) { u.dash = 0; u.boost = 0; u.pierce = false; } }); this.ev.push({ k: "bentur", x: (p.x + o.x) / 2, z: (p.z + o.z) / 2, f: blow[0].f + blow[1].f, by: blow[0].f > blow[1].f ? 0 : 1 });
+    T.forEach((u, i) => { u.vx = u.vx * 0.35 + kick[i][0]; u.vz = u.vz * 0.35 + kick[i][1]; if (u.dash > 0) { u.dash = 0; u.boost = 0; u.pierce = false; } }); this.ev.push({ k: "bentur", lost, jurus: blow.map((e) => e.boost), x: (p.x + o.x) / 2, z: (p.z + o.z) / 2, f: blow[0].f + blow[1].f, by: blow[0].f > blow[1].f ? 0 : 1 });
   }
   rim() {
     const K = RULE, out = this.tops.map((u) => {

@@ -1,5 +1,5 @@
 // Arena mangkuk kayu: membidik, melepas, lalu bertarung. Aturannya ada di systems/battle.js; adegan ini hanya menampilkan dan meneruskan tombol.
-import { BufferGeometry, CircleGeometry, DoubleSide, Float32BufferAttribute, Mesh, MeshBasicMaterial, MeshLambertMaterial, RingGeometry, Scene, Sprite, SpriteMaterial } from "../../../vendor/three.js";
+import { AdditiveBlending, BufferGeometry, CircleGeometry, CylinderGeometry, DoubleSide, Float32BufferAttribute, Mesh, MeshBasicMaterial, MeshLambertMaterial, RingGeometry, Scene, Sprite, SpriteMaterial } from "../../../vendor/three.js";
 import { AssetManager } from "../../../js/core/asset-manager.js";
 import { savedAvatar, unpackAvatar } from "../../../js/core/avatar.js";
 import { CHARACTER_FILE, Character } from "../../../js/core/character.js";
@@ -14,7 +14,7 @@ import { Solid } from "../entities/solid.js";
 import { TopView } from "../entities/top-view.js";
 
 const FILES = [CHARACTER_FILE, "environment/taman.glb"], BASE = 0.42, WOOD = "#b9743c", WOOD2 = "#8a5128", CREAM = "#fff1d0", RED = "#f0503c", BLUE = "#2f7df6", GOLD = "#ffc53d";
-const LAYOUT = { look: true, buttons: [{ id: "skill", label: "Jurus", icon: "✨", keys: ["KeyK", "Digit2"] }, { id: "push", label: "Dorong", icon: "💨", keys: ["Space", "KeyJ", "Digit1"], big: true }] };
+const LAYOUT = { look: true, stick: true, buttons: [{ id: "skill", label: "Jurus", icon: "✨", keys: ["KeyK", "Digit2"] }, { id: "push", label: "Dorong", icon: "💨", keys: ["Space", "KeyJ", "Digit1"], big: true }] };
 /** Kemiringan dan tinggi lantai mangkuk pada jarak r dari tengah. */
 const floor = (r) => BASE + 0.06 * r * r, slope = 0.12, SPOT = [{ x: 4.35, z: 1.9, a: -Math.PI / 2 - 0.35 }, { x: -4.7, z: 0, a: Math.PI / 2 }];
 export const NEEDLE = { latihan: 0.42, mudah: 0.5, sedang: 0.66, sulit: 0.84, ahli: 1 };
@@ -29,6 +29,8 @@ export class ArenaScene {
     this.blobs = this.own(new BlobShadows(6)); this.root.add(this.blobs.mesh); this.sparks = this.own(new Sparks(90)); this.root.add(this.sparks.mesh); this.men = this.sides.map((s, i) => { const c = new Character(g[FILES[0]], s.look ? unpackAvatar(s.look) : savedAvatar()); c.root.position.set(SPOT[i].x, 0.1, SPOT[i].z); c.root.rotation.y = SPOT[i].a; this.root.add(c.root); return c; });
     this.tops = this.sides.map((s) => { const v = new TopView(s.spec.kit, { scale: 1.15 }); this.root.add(v.root); return v; }); this.arrow = this.makeArrow(); this.root.add(this.arrow); this.skins = {}; for (const s of this.sides) this.skins[s.spec.fam] ??= this.own(emblemTexture(s.spec.fam, { disc: false, halo: true }));
     this.shields = this.sides.map((s) => { const q = new Mesh(this.own(new RingGeometry(0.62, 0.78, 6)), this.own(new MeshBasicMaterial({ color: FAMILIES[s.spec.fam].glow, transparent: true, opacity: 0.85, side: DoubleSide, depthWrite: false }))); q.rotation.x = -Math.PI / 2; q.visible = false; this.root.add(q); return q; });
+    this.lights = this.sides.map((s) => { const q = new Mesh(this.lightGeo ??= this.own(new CylinderGeometry(0.62, 0.78, 3.4, 20, 1, true)), this.own(new MeshBasicMaterial({ color: FAMILIES[s.spec.fam].glow, transparent: true, opacity: 0, side: DoubleSide, depthWrite: false, blending: AdditiveBlending }))); q.visible = false; this.root.add(q); return q; });
+    this.hint = this.makeArrow(); this.hint.material.color.set(0xffffff); this.hint.visible = false; this.root.add(this.hint);
     this.e.input.enabled = true; this.e.input.root.hidden = false; this.e.input.setLayout(LAYOUT); this.quality(this.e.perf.spec); this.start();
   }
   build(r) {
@@ -42,7 +44,7 @@ export class ArenaScene {
   camera(near) { const tall = this.e.renderer.width < this.e.renderer.height; this.e.cameras.set("iso", near ? { dist: 6, high: 5.1, look: 0.2, fov: 44, yaw: -Math.PI / 2, move: 3 } : { dist: tall ? 6.4 : 5.3, high: tall ? 8.6 : 6.1, look: 0.1, fov: tall ? 50 : 45, yaw: -Math.PI / 2, move: 2.4 }); this.e.cameras.fresh = !this.moved; this.moved = true; }
   /** Ronde baru: membidik sambil jarum tenaga bergerak. */
   start() {
-    this.n++; this.phase = "bidik"; this.needle = 0; this.round = null; this.aim = 0; this.acc = 0; this.camera(true); this.tops.forEach((t, i) => { if (t.fly || this.n > 1) t.set(this.sides[i].spec.kit); t.root.visible = true; t.ghost(false); }); for (const q of this.shields) q.visible = false; for (const m of this.men) m.play("idle"); this.on("bidik", this.n); this.e.input.root.classList.add("tunggu");
+    this.n++; this.phase = "bidik"; this.needle = 0; this.round = null; this.aim = 0; this.acc = 0; this.camera(true); this.tops.forEach((t, i) => { if (t.fly || this.n > 1) t.set(this.sides[i].spec.kit); t.root.visible = true; t.ghost(false); }); for (const q of [...this.shields, ...this.lights, this.hint]) q.visible = false; for (const m of this.men) m.play("idle"); this.on("bidik", this.n); this.e.input.root.classList.add("tunggu");
   }
   /** Letak jarum 0..1 untuk antarmuka. */
   get at() { const u = (this.needle * NEEDLE[this.level]) % 2; return u < 1 ? u : 2 - u; }
@@ -55,16 +57,19 @@ export class ArenaScene {
     if (this.phase === "lepas") { this.wait -= dt; if (this.wait <= 0) { this.phase = "tarung"; input.root.classList.remove("tunggu"); input.queue.clear(); this.on("tarung"); } return; }
     if (this.phase === "usai") { this.wait -= dt; if (this.wait <= 0) { this.phase = "jeda"; this.on("lanjut"); } return; } if (this.phase !== "tarung") return;
     if (input.take("push")) this.ask = { ...this.ask, push: true }; if (input.take("skill")) this.ask = { ...this.ask, skill: true }; this.acc += dt; if (this.acc < 1 / RULE.HZ - 1e-6) return; this.acc -= 1 / RULE.HZ;
-    const R = this.round; this.prev = R.tops.map((t) => ({ x: t.x, z: t.z })); const mine = this.ask ?? {}; this.ask = null; if (mine.push && !R.canPush(0)) mine.push = false; for (const ev of R.step([mine, this.rival.think(R, 1)])) this.event(ev);
+    const R = this.round; this.prev = R.tops.map((t) => ({ x: t.x, z: t.z })); const mine = this.ask ?? {}, m = input.move(), w = this.e.cameras.toWorld(m.x, m.y); this.ask = null; mine.x = w.x; mine.z = w.z; this.steer = Math.hypot(m.x, m.y) > 0.1 ? w : null; if (mine.push && !R.canPush(0)) mine.push = false; for (const ev of R.step([mine, this.rival.think(R, 1)])) this.event(ev);
   }
   event(ev) {
     const R = this.round, fx = this.e.audio, y = (x, z) => floor(Math.hypot(x, z)) + 0.3; this.on("kejadian", ev);
     if (ev.k === "bentur") { const k = Math.min(1, ev.f / 3.2), F = this.sides.map((s) => FAMILIES[s.spec.fam]); fx.play(k > 0.55 ? "dentang" : "denting", { gap: 60 }); this.sparks.burst(ev.x, y(ev.x, ev.z), ev.z, 5 + Math.round(k * 12), ["#fff7c2", "#ffd23f", F[0].color, F[1].color], 1.8 + k * 2.6); if (k > 0.5) { this.e.cameras.shake(0.1 + k * 0.16); this.ring(ev.x, y(ev.x, ev.z) - 0.1, ev.z, "#ffffff", 0.35, 5); } }
+    if (ev.k === "bentur") ev.jurus.forEach((on, i) => { const n = Math.round(ev.lost[1 - i]); if (on && n > 0) this.pop(1 - i, `−${n} putaran`, "bad"); });
     if (ev.k === "pinggir") { fx.play("denting", { gap: 90 }); this.sparks.burst(ev.x, y(ev.x, ev.z), ev.z, 5, ["#ffd23f", "#ffffff"], 1.6); }
     if (ev.k === "dorong") { fx.play("whoosh", { gap: 90 }); const t = R.tops[ev.i]; this.ring(t.x, y(t.x, t.z) - 0.15, t.z, FAMILIES[t.q.fam].glow, 0.3, 4); }
-    if (ev.k === "jurus") { const t = R.tops[ev.i], F = FAMILIES[ev.fam]; fx.play(ev.fam === "kura" || ev.fam === "feniks" ? "roh2" : "roh"); this.spirit(ev.i, ev.fam); this.ring(t.x, y(t.x, t.z) - 0.15, t.z, F.color, 0.5, 6); this.sparks.burst(t.x, y(t.x, t.z), t.z, 18, [F.color, F.glow, "#ffffff"], 3); }
+    if (ev.k === "jurus") { const t = R.tops[ev.i], F = FAMILIES[ev.fam]; fx.play(ev.fam === "kura" || ev.fam === "feniks" ? "roh2" : "roh"); this.spirit(ev.i, ev.fam); const say = { serigala: [1 - ev.i, "❄️ Melambat", "cold"], kura: [ev.i, "🛡️ Bertahan", "good"], kumbang: [ev.i, "Samar", "cold"], feniks: [ev.i, "Memulihkan…", "good"] }[ev.fam]; if (say) this.pop(...say); this.ring(t.x, y(t.x, t.z) - 0.15, t.z, F.color, 0.5, 6); this.sparks.burst(t.x, y(t.x, t.z), t.z, 18, [F.color, F.glow, "#ffffff"], 3); }
     if (ev.k === "selesai") { this.phase = "usai"; this.wait = 2.6; this.lose = 1 - ev.win; this.men[ev.win].play("cheer"); this.men[1 - ev.win].play("idle"); if (ev.how === "terlepas") { this.tops[this.lose].burst(); fx.play("hit"); this.e.cameras.shake(0.4); } else if (ev.how === "terlempar") fx.play("whoosh"); this.e.input.root.classList.add("tunggu"); }
   }
+  /** Tulisan singkat di atas gangsing, supaya akibat jurus terlihat. */
+  pop(i, text, kind) { const t = this.round.tops[i], q = this.screen(t.x, floor(Math.hypot(t.x, t.z)) + 0.9, t.z); this.on("tulisan", { ...q, text, kind }); }
   spirit(i, fam) { const m = new SpriteMaterial({ map: this.skins[fam], transparent: true, depthWrite: false, depthTest: false }), s = new Sprite(m); s.renderOrder = 6; this.root.add(s); this.spirits.push({ s, i, t: 0 }); }
   ring(x, y, z, color, r, grow) { const m = new Mesh(this.ringGeo ??= this.own(new RingGeometry(0.82, 1, 28)), new MeshBasicMaterial({ color, transparent: true, opacity: 0.9, side: DoubleSide, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.scale.setScalar(r); this.root.add(m); this.rings.push({ m, t: 0, r, grow }); }
   frame(alpha, dt) {
@@ -73,7 +78,9 @@ export class ArenaScene {
       if (v.fly) return v.flyStep(dt, 0); let p, spin = 1; const hand = { x: i ? -3.4 : 3.4, y: 1.75, z: 0 }; if (!T) { p = { ...hand, y: 1.55 + Math.sin(this.time * 2 + i) * 0.03 }; spin = 0.1; }
       else { const t = T[i], q = this.prev[i], x = q.x + (t.x - q.x) * k, z = q.z + (t.z - q.z) * k, r = Math.hypot(x, z), y = floor(Math.min(r, 3.4)); spin = Math.max(0, t.spin / 100); p = { x, y, z, nx: (-x / (r || 1)) * Math.min(1, r / 3) * slope * 2, nz: (-z / (r || 1)) * Math.min(1, r / 3) * slope * 2 }; if (this.phase === "lepas") { const u = 1 - Math.max(0, this.wait) / 0.75, h = u * u; p = { x: hand.x + (x - hand.x) * u, z: z * u, y: hand.y + (y - hand.y) * h + Math.sin(u * Math.PI) * 0.5 }; spin = 0.3 + u * 0.7; }
         if (this.phase === "usai" || this.phase === "jeda") { const how = this.round.over.how; if (i === this.lose && how === "terlempar") { const l = 2.6 - this.wait, o = Math.hypot(t.x, t.z) || 1; p.x = t.x + (t.x / o) * l * 3.4; p.z = t.z + (t.z / o) * l * 3.4; p.y = Math.max(0.05, y + 0.35 + l * 3.6 - l * l * 6.5); } if (i === this.lose) spin = Math.max(0, spin * 0.2 - 0.05); v.tilt = i === this.lose && how !== "terlempar" ? Math.min(0.42, (v.tilt || 0) + dt * 0.5) : 0; } else v.tilt = 0;
-        v.ghost(t.ghost > 0); const sh = this.shields[i]; sh.visible = (t.shield > 0 || t.heal > 0 || t.slow > 0) && this.phase === "tarung"; if (sh.visible) { sh.position.set(p.x, p.y + 0.22, p.z); sh.rotation.z += dt * 2.4; sh.scale.setScalar(1.05 + Math.sin(this.time * 9) * 0.05); sh.material.color.set(t.slow > 0 && t.shield <= 0 && t.heal <= 0 ? "#9fe6ff" : FAMILIES[t.q.fam].glow); if (t.heal > 0 && Math.random() < dt * 20) this.sparks.burst(p.x, p.y + 0.4, p.z, 1, ["#fff0c2", "#ff5c8a"], 1.6); }
+        v.ghost(t.ghost > 0); const sh = this.shields[i]; sh.visible = (t.shield > 0 || t.heal > 0 || t.slow > 0) && this.phase === "tarung"; if (sh.visible) { sh.position.set(p.x, p.y + 0.22, p.z); sh.rotation.z += dt * 2.4; sh.scale.setScalar(1.05 + Math.sin(this.time * 9) * 0.05); sh.material.color.set(t.slow > 0 && t.shield <= 0 && t.heal <= 0 ? "#9fe6ff" : FAMILIES[t.q.fam].glow); }
+        const L = this.lights[i], heal = t.heal > 0 && this.phase === "tarung"; L.visible = heal; if (heal) { L.position.set(p.x, p.y + 1.6, p.z); L.rotation.y += dt * 3; L.material.opacity = 0.42 * Math.min(1, t.heal * 3, (2 - t.heal) * 6) + Math.sin(this.time * 14) * 0.06; if (Math.random() < dt * 45) this.sparks.burst(p.x + (Math.random() - 0.5), p.y + 0.3, p.z + (Math.random() - 0.5), 1, ["#fff0c2", "#ff5c8a", "#ffc53d"], 2.2); } if (this.healing?.[i] && !heal && t.healed >= 0.5) this.pop(i, `+${Math.round(t.healed)} putaran`, "good"); (this.healing ??= [])[i] = heal;
+        if (i === 0) { const h = this.hint, s = this.steer; h.visible = !!s && this.phase === "tarung"; if (h.visible) { h.position.set(p.x, p.y + 0.12, p.z); h.rotation.y = Math.atan2(s.x, s.z); h.scale.setScalar(0.62); h.material.opacity = 0.7; } }
         if (t.dash > 0 && t.boost > 0 && Math.random() < dt * 60) this.sparks.burst(p.x, p.y + 0.2, p.z, 1, [FAMILIES[t.q.fam].color, FAMILIES[t.q.fam].glow], 0.8); }
       v.place(p, spin, dt, i ? -1 : 1, !T); if (p.y < 1.4) this.blobs.add(p.x, Math.min(p.y, floor(Math.hypot(p.x, p.z))), p.z, 0.55);
     });

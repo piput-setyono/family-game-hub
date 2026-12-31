@@ -1,5 +1,5 @@
 // Dunia Gangsing, Tahap 1: kampung yang dijelajahi, bengkel, dan bertanding melawan komputer. Berjalan tanpa server.
-import { $, toast } from "../../js/ui/dom.js";
+import { $, el, toast } from "../../js/ui/dom.js";
 import { autoFullscreen, guardTouch } from "../../js/ui/touch-guard.js";
 import { Engine3D } from "../../js/core/engine3d.js";
 import { QUALITY } from "../../js/core/performance-manager.js";
@@ -39,14 +39,15 @@ async function fight(level) {
   where(); const seed = (Math.random() * 2 ** 31) | 0, r = rng(seed), train = level === "latihan", foe = train ? { blade: "tempurung_kura", core: "besi", foot: "penjaga", launcher: "tarik" } : randomKit(r), name = NAMES[Math.floor(r() * NAMES.length)];
   const sides = [{ name: "Kamu", spec: spec(save.kit) }, { name: train ? "Teman latihan" : name, spec: spec(foe), look: packAvatar(randomAvatar(r)) }], rival = train ? { launch: () => ({ aim: 0, q: 0.5 }), think: () => ({}) } : new Rival(level, seed);
   match = { level, train, sides, win: [0, 0], log: [], need: train ? 1 : RULE.WINS, done: new Set() }; $("mine").hidden = $("help").hidden = $("leave").hidden = true; $("back").hidden = false; const s = await open(ArenaScene, { sides, rival, level, seed, on }, "Menyiapkan arena…"); if (!s) return; startFight(sides); paintPips(match.win, match.need); show(); }
+function pop({ x, y, text, kind }) { const n = el("div", { class: `pop on ${kind}`, textContent: text }); n.style.left = `${Math.max(70, Math.min(innerWidth - 70, x))}px`; n.style.top = `${y}px`; $("fight").append(n); setTimeout(() => n.remove(), 1100); }
 /** Kejadian dari adegan arena. */
 function on(what, v) {
   if (!match) return; if (what === "bidik") { if (scene || v > 1) show(v); else setTimeout(show, 0, v); }
   if (what === "lepas") { $("needleBox").hidden = true; shout(v >= 1 ? "Sempurna!" : v > 0.7 ? "Bagus!" : v > 0.35 ? "Lumayan!" : "Kurang pas"); engine.audio.play(v >= 1 ? "mission" : "go"); tip(""); }
-  if (what === "tarung") tip("dorong"); if (what === "kejadian") happen(v); if (what === "lanjut") next();
+  if (what === "tarung") tip("analog"); if (what === "kejadian") happen(v); if (what === "lanjut") next(); if (what === "tulisan") pop(v);
 }
 function show(n = scene?.n ?? 1) { $("needleBox").hidden = false; if (match.need > 1) shout(`Ronde ${n}`, n === 1 ? `${LEVELS[match.level].icon} ${match.sides[1].name}: ${BLADES[match.sides[1].spec.kit.blade].name}` : ""); tip("lepas"); }
-const TIPS = { lepas: "Tekan LEPAS saat jarum di bagian hijau", dorong: "Tekan 💨 Dorong saat lawan dekat", jurus: "Tenaga Roh cukup. Tekan ✨ Jurus!", bebas: "Hebat! Habiskan putaran lawan" };
+const TIPS = { analog: "Geser analog 🕹️ untuk mengelak atau mendekat", lepas: "Tekan LEPAS saat jarum di bagian hijau", dorong: "Tekan 💨 Dorong saat lawan dekat", jurus: "Tenaga Roh cukup. Tekan ✨ Jurus!", bebas: "Hebat! Habiskan putaran lawan" };
 function tip(k) { const on = match?.train && k && !match.done.has(k); $("coach").hidden = !on; if (on) $("coach").textContent = TIPS[k]; }
 function happen(ev) {
   if (ev.k === "dorong" && ev.i === 0) match.done.add("dorong"); if (ev.k === "jurus") { shout(FAMILIES[ev.fam].skill, ev.i ? match.sides[1].name : "", true); if (ev.i === 0) match.done.add("jurus"); }
@@ -55,7 +56,7 @@ function happen(ev) {
 function next() {
   if (Math.max(...match.win) < match.need) return scene.start(); const win = match.win[0] > match.win[1]; if (!match.train) { save = win ? { ...save, win: { ...save.win, [match.level]: save.win[match.level] + 1 } } : { ...save, lose: save.lose + 1 }; keep(); } if (win) engine.audio.play("mission"); openResult({ win, score: match.win, log: match.log, train: match.train });
 }
-setInterval(() => { if (scene && match) { paintFight(scene); if (match.train && scene.phase === "tarung") tip(!match.done.has("dorong") ? "dorong" : scene.round.canSkill(0) ? "jurus" : match.done.has("jurus") ? "bebas" : ""); } }, 1000 / 30);
+setInterval(() => { if (scene && match) { paintFight(scene); if (match.train && scene.phase === "tarung") { if (scene.steer) match.steered = (match.steered ?? 0) + 1; if (match.steered > 12) match.done.add("analog"); tip(!match.done.has("analog") ? "analog" : !match.done.has("dorong") ? "dorong" : scene.round.canSkill(0) ? "jurus" : match.done.has("jurus") ? "bebas" : ""); } } }, 1000 / 30);
 
 $("areaGo").onclick = () => { if (place?.id === "arena") openVersus(save, fight); else openShop(); };
 $("mine").onclick = openShop; $("shopDone").onclick = closeShop; $("versusClose").onclick = () => $("versus").close(); $("release").onclick = () => scene?.release?.();
