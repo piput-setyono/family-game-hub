@@ -266,7 +266,10 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden && ro
 // ---- Screentime: hanya layar bermain yang dihitung; saat waktunya habis, pemain keluar dari permainannya.
 const PLAYING = ["game", "maze", "face", "naga", "race3d", "world3d", "garage"];
 $("openTime").onclick = () => { audio.play("tap"); $("settings").close(); openTime(); };
-startScreenTime({ counts: () => PLAYING.includes(document.body.dataset.screen), onLock: () => { if (room) leave(); else if (document.body.dataset.screen !== "home" && PLAYING.includes(document.body.dataset.screen)) { closePark(); if (solo) endSolo(); closeGarage(); go("home"); } } });
+/** Balapan yang melaju sendiri (gas otomatis atau bantuan penuh): anak boleh jadi hanya menonton tanpa menekan apa pun. */
+const SELF = ["kart", "moto", "superkart", "trail", "traffic", "rakit"];
+function watching() { const game = (room ?? solo)?.game; if (!SELF.includes(game)) return false; if (game === "kart") { const s = session?.game?.scene, me = s?.me; return prefs.gas === "auto" && !!me && !s.finished && Math.abs(me.speed) > 5; } const s = session?.scene; return !!s?.running && !s.finished && Math.abs(s.b?.v ?? 0) > 1 && (prefs.gas === "auto" || s.assist === "penuh"); }
+startScreenTime({ watching, counts: () => PLAYING.includes(document.body.dataset.screen), onLock: () => { if (room) leave(); else if (document.body.dataset.screen !== "home" && PLAYING.includes(document.body.dataset.screen)) { closePark(); if (solo) endSolo(); closeGarage(); go("home"); } } });
 
 async function boot() {
   // Tautan Kunci Akun: kuncinya langsung dihapus dari alamat supaya tidak ikut tersalin atau tersimpan di riwayat.

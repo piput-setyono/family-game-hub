@@ -1,8 +1,8 @@
 // Aturan screentime (murni): lama sekali main, berapa kali sehari, dan jeda di antaranya. Hanya waktu bermain sungguhan yang dihitung.
 export const PILIHAN = { menit: [10, 15, 20, 30, 45, 60, 90, 120], kali: [1, 2, 3, 4, 5, 6, 8, 10], jeda: [5, 10, 15, 30, 45, 60, 90, 120, 180, 240] };
 export const BAWAAN = { on: false, menit: 30, kali: 3, jeda: 30 };
-/** Tanpa sentuhan selama ini (detik), hitungan berhenti sampai layar disentuh lagi. */
-export const DIAM = 60, INGAT = [300, 60], MENIT = 60000;
+/** Tanpa sentuhan selama DIAM detik, hitungan berhenti sampai layar disentuh lagi. Saat permainan berjalan sendiri dengan bantuan, anak dianggap menonton: tetap dihitung, paling lama TONTON detik. */
+export const DIAM = 20, TONTON = 600, INGAT = [300, 60], MENIT = 60000;
 const from = (list, v, d) => (list.includes(v) ? v : d), num = (v, a, b) => (Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : 0);
 export const dayOf = (now) => { const d = new Date(now); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
 const midnight = (now) => { const d = new Date(now); d.setHours(24, 0, 0, 0); return d.getTime(); };

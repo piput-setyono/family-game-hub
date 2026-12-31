@@ -1,7 +1,7 @@
 // Screentime di semua halaman (hub, Tameria, Dunia Gangsing). Tersimpan di HP ini; pengaturannya dijaga PIN orang tua.
 import { $, el, toast } from "./dom.js";
 import { tilt } from "../core/tilt.js";
-import { DIAM, INGAT, PILIHAN, cleanCfg, cleanUse, extra, fresh, okPin, spend, status } from "../shared/screentime.js";
+import { DIAM, INGAT, PILIHAN, TONTON, cleanCfg, cleanUse, extra, fresh, okPin, spend, status } from "../shared/screentime.js";
 
 const CFG = "fk.waktu", USE = "fk.waktu.pakai", TRY = "fk.waktu.coba";
 const get = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
@@ -12,11 +12,11 @@ const right = async (pin, saved) => (await hash(pin, saved.split(".")[0])) === s
 /** Halaman admin memakainya untuk PIN yang lupa. */
 export const forgetPin = () => { try { for (const k of [CFG, USE, TRY]) localStorage.removeItem(k); } catch { /* penyimpanan diblokir */ } };
 
-let opt = { counts: () => true, onLock: () => {} }, last = 0, touched = 0, held = 0, pose = null, warned = 0, box = null, desk = null;
+let opt = { counts: () => true, watching: () => false, onLock: () => {} }, last = 0, touched = 0, held = 0, pose = null, warned = 0, box = null, desk = null;
 const wake = () => { touched = performance.now(); };
 /** Memiringkan HP saat menyetir juga dihitung bermain. */
 const sway = (e) => { if (!tilt.on || e.beta === null) return; if (!pose || Math.abs(e.beta - pose[0]) + Math.abs(e.gamma - pose[1]) > 5) { pose = [e.beta, e.gamma]; wake(); } };
-export const idle = () => performance.now() - touched > DIAM * 1000 && !(held && performance.now() - held < 180000);
+export const idle = () => performance.now() - touched > (opt.watching() ? TONTON : DIAM) * 1000 && !(held && performance.now() - held < 180000);
 const clock = (t) => new Date(t).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }), minutes = (s) => (s < 60 ? `${s} detik` : `${Math.ceil(s / 60)} menit`);
 export function timeText(s = timeStatus()) { return !s.on ? "" : s.open ? `Sisa ${minutes(s.left)} · main ke-${s.ke} dari ${s.dari}` : s.why === "habis" ? "Jatah hari ini sudah habis" : `Istirahat sampai ${clock(s.until)}`; }
 
@@ -59,14 +59,14 @@ function settings(c0) {
   sheet(el("label", { class: "check" }, sw, el("span", {}, el("b", { textContent: "Batasi waktu main" }), el("small", { textContent: s.on ? timeText(s) : "Berlaku untuk semua game di HP ini" }))),
     ...(c0?.on ? [el("div", { class: "row" }, button("wkTambah", "Tambah 15 menit", "alt sm", () => { put(USE, extra(cfg(), use(), 15, now())); close(); tick(); toast(timeText()); }), button("wkUlang", "Ulangi hari ini", "plain sm", () => { put(USE, fresh(now())); close(); tick(); toast(timeText()); }))] : []),
     pick("wkMenit", "Lama sekali main", PILIHAN.menit, c.menit, "menit"), pick("wkKali", "Jumlah main sehari", PILIHAN.kali, c.kali, "kali"), pick("wkJeda", "Jeda paling sedikit antar main", PILIHAN.jeda, c.jeda, "menit"), field("wkBaru", c0 ? "Ganti PIN (kosongkan bila tetap)" : "Buat PIN orang tua"),
-    el("p", { class: "hint left", textContent: "Hanya dihitung saat bermain. Hitungan berhenti bila layar mati atau tidak disentuh 1 menit." }), NOTE(), button("wkSimpan", "Simpan", "go", () => store(c0)),
+    el("p", { class: "hint left", textContent: `Hanya dihitung saat bermain. Hitungan berhenti bila layar mati atau tidak disentuh ${DIAM} detik. Balapan dengan gas otomatis atau bantuan tetap dihitung walau hanya ditonton.` }), NOTE(), button("wkSimpan", "Simpan", "go", () => store(c0)),
 button("wkTutup", "Batal", "plain sm", close));
 }
 async function store(c0) {
   const pin = $w("wkBaru").value, on = $w("wkOn").checked, v = (id) => Number($w(id).value); if (pin && !okPin(pin)) return say("PIN terdiri dari 4 angka."); if (!c0 && !pin) return say("Buat PIN dulu supaya anak tidak bisa mengubahnya.");
   const next = cleanCfg({ on, menit: v("wkMenit"), kali: v("wkKali"), jeda: v("wkJeda"), pin: pin ? await hash(pin) : c0.pin }); if (on && !c0?.on) put(USE, fresh(now())); if (!put(CFG, next)) return say("HP ini tidak mengizinkan penyimpanan."); warned = 0; close(); tick(); toast(on ? "Screentime menyala." : "Screentime dimatikan.");
 }
-/** counts(): apakah layar sekarang layar bermain. onLock(): meninggalkan permainan; dipanggil berulang selama terkunci. */
+/** counts(): apakah layar sekarang layar bermain. watching(): permainan sedang berjalan sendiri dan ditonton. onLock(): meninggalkan permainan; dipanggil berulang selama terkunci. */
 export function startScreenTime(o = {}) {
   opt = { ...opt, ...o }; last = performance.now(); wake(); const on = (n, f) => addEventListener(n, f, { capture: true, passive: true });
   on("pointerdown", () => { held = performance.now(); wake(); }); for (const n of ["pointerup", "pointercancel"]) on(n, () => { held = 0; wake(); }); for (const n of ["pointermove", "keydown", "wheel"]) on(n, wake); on("deviceorientation", sway); document.addEventListener("visibilitychange", () => { last = performance.now(); held = 0; });
