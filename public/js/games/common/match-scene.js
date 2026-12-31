@@ -21,7 +21,7 @@ export class MatchScene {
   live() { return [...this.others.values()].filter((o) => o.s && o.online); }
   /** near: pemain yang tepat di depan kamera disembunyikan; tag: jarak tampil papan nama. */
   drawOthers(dt, shade, near = 4.3, tag = 6.5) {
-    const cam = this.e.cameras.camera.position; for (const o of this.others.values()) { const on = !!o.s && o.online; o.rider.root.visible = on; if (!on) continue; o.rider.place(o.s, dt); shade?.(o.s); const d = cam.distanceTo(o.rider.root.position); o.rider.root.visible = d > near; if (o.rider.tag) o.rider.tag.visible = d > tag || this.intro; }
+    if (this.e.cameras.mine) near = 1.1; const cam = this.e.cameras.camera.position; for (const o of this.others.values()) { const on = !!o.s && o.online; o.rider.root.visible = on; if (!on) continue; o.rider.place(o.s, dt); shade?.(o.s); const d = cam.distanceTo(o.rider.root.position); o.rider.root.visible = d > near; if (o.rider.tag) o.rider.tag.visible = d > tag || this.intro; }
   }
   shadeAt(p, r, world = this.world) { const g = world.ground(p.x, p.z, p.y + 0.1).y; this.blobs.add(p.x, g, p.z, Math.max(r * 0.35, r * (1 - (p.y - g) / 9))); }
   shadowsAll(on) { this.me.shadows(on); for (const o of this.others.values()) o.rider.shadows(on); }

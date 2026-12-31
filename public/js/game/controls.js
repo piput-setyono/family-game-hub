@@ -1,6 +1,7 @@
 // Masukan pemain: joystick atau tombol kiri/kanan di layar sentuh, dan keyboard.
 import { TILT } from "./kart-art.js";
 import { tilt } from "../core/tilt.js";
+import { prefs } from "../core/prefs.js";
 const KEYS = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowUp: "gas", KeyW: "gas", ArrowDown: "brake", KeyS: "brake", Space: "drift", ShiftLeft: "drift", ShiftRight: "drift" };
 
 export class Controls {
@@ -16,7 +17,8 @@ export class Controls {
     // Area pedal: satu ibu jari boleh bergeser dari GAS ke DRIFT tanpa diangkat.
     const pointers = (this.pointers = new Map()), buttons = [...root.querySelectorAll("[data-hold]")];
     const sync = () => {
-      for (const b of buttons) { const held = [...pointers.values()].includes(b); this.touch[b.dataset.hold] = held; b.classList.toggle("held", held); }
+      const down = new Set(pointers.values()); for (const k of Object.keys(this.touch)) this.touch[k] = false;
+      for (const b of buttons) { const held = down.has(b); if (held) this.touch[b.dataset.hold] = true; b.classList.toggle("held", held); }
     };
     this.syncButtons = sync;
     const hit = (e) => buttons.find((b) => { if (!b.offsetParent) return false; const r = b.getBoundingClientRect(), p = 8; return e.clientX > r.left - p && e.clientX < r.right + p && e.clientY > r.top - p && e.clientY < r.bottom + p; }) ?? null;
@@ -45,7 +47,7 @@ export class Controls {
     if (!this.enabled) return { steer: 0, target: null, gas: false, brake: false, drift: false };
     const on = (k) => this.keys.has(k) || !!this.touch[k];
     const own = (on("right") ? 1 : 0) - (on("left") ? 1 : 0);
-    return { steer: own || (tilt.active && this.stick === null ? tilt.x : 0), target: this.stick, gas: on("gas"), brake: on("brake"), drift: on("drift") };
+    return { steer: own || (tilt.active && this.stick === null ? tilt.x : 0), target: this.stick, gas: on("gas") || (prefs.gas === "auto" && !on("brake")), brake: on("brake"), drift: on("drift") };
   }
   reset() { this.keys.clear(); this.pointers.clear(); this.syncButtons(); this.stick = null; this.knob.style.transform = ""; }
   destroy() { tilt.use(null); this.reset(); this.abort.abort(); }

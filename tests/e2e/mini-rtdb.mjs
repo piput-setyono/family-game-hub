@@ -98,7 +98,7 @@ export function startMiniRtdb(port) {
       if (a === "oc") { c.od = c.od.filter(([q]) => q.join("/") !== p.join("/")); return ok(); }
       ok();
     });
-    ws.on("close", () => { clients.delete(c); for (const [p, v] of c.od) write(c, p, v, false); });
+    ws.on("close", () => { clients.delete(c); const bye = () => { for (const [p, v] of c.od) write(c, p, v, false); }; if (stats.late) setTimeout(bye, stats.late); else bye(); }); // stats.late: server baru sadar belakangan, seperti di jaringan seluler
   });
   return new Promise((done) => server.listen(port, "0.0.0.0", () => done({ stats, dump: () => root, close: () => { wss.clients.forEach((w) => w.terminate()); server.close(); } })));
 }

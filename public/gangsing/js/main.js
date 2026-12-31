@@ -94,4 +94,4 @@ $("back").onclick = async () => { const q = match?.online; if (!q) return villag
 $("mute").onclick = () => { audio.setMuted(!audio.isMuted()); paint(); }; $("w3Quality").onclick = () => { const q = Object.keys(QUALITY); engine.setQuality(q[(q.indexOf(engine.perf.quality) + 1) % q.length]); paint(); };
 document.addEventListener("pointerup", (e) => { audio.unlock(); engine?.audio.resume(); if (e.isPrimary && autoFullscreen()) document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).catch(() => {}); }, { capture: true });
 guardTouch(); window.__dg = { get scene() { return scene; }, get match() { return match; }, get save() { return save; }, get engine() { return engine; }, fight, village, TRAIN, crowd };
-village().then((s) => { if (s && !save.seen) { save = { ...save, seen: true }; keep(); $("guide").showModal(); } });
+crowd.join(); village().then((s) => { if (s && !save.seen) { save = { ...save, seen: true }; keep(); $("guide").showModal(); } });

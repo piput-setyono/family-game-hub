@@ -29,7 +29,7 @@ export class InputManager {
     tilt.use(layout.tilt); this.reset(); this.release = []; this.layout = { buttons: [], ...layout }; this.nub = null; const kids = [];
     if (layout.look) kids.push(this.lookArea());
     if (layout.stick) kids.push(this.stickArea());
-    for (const side of ["left", "right"]) { const list = this.layout.buttons.filter((b) => (b.side ?? "right") === side); if (list.length) kids.push(el("div", { class: `keys3d ${side}` }, ...list.map((b) => this.button(b)))); }
+    for (const side of ["left", "right"]) { const list = this.layout.buttons.filter((b) => (b.side ?? "right") === side); if (list.length) kids.push(el("div", { class: `keys3d ${side}${layout.stack ? " stack" : ""}` }, ...list.map((b) => this.button(b)))); }
     this.root.replaceChildren(...kids);
   }
   capture(node, start, move, end) {

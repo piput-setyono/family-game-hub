@@ -14,7 +14,7 @@ import { packCard, readCard } from "../systems/save.js";
 const fk = (k) => { try { return localStorage.getItem(`fk.${k}`); } catch { return null; } }, b36 = (n) => Math.floor(n).toString(36);
 export class Crowd {
   /** c: { scene(), save(), busy(), doing(), ask(judul, isi, ya, tidak), play(), paint(), duel(q), over(q, hasil), closeAll() } */
-  constructor(c) { this.c = c; this.net = null; this.last = { x: 0, y: 0, z: 0, a: 0, v: 0 }; setInterval(() => this.tick(), 50); document.addEventListener("visibilitychange", () => this.rest()); }
+  constructor(c) { this.c = c; this.net = null; this.tries = 0; this.gone = {}; this.rows = {}; this.last = { x: 0, y: 0, z: 0, a: 0, v: 0 }; setInterval(() => this.tick(), 50); document.addEventListener("visibilitychange", () => this.rest()); }
   get on() { return !!this.net?.data; } get me() { return me(); } now() { return now(); }
   who() { const ch = fk("char"); return { name: cleanName(fk("name"), 14) || "Tamu", char: /^(fox|panda|frog|tiger|bunny|dragon)$/.test(ch ?? "") ? ch : "fox", look: packAvatar(savedAvatar()), pid: null }; }
   /** Tidur saat layar lama ditinggal, supaya jatah sambungan gratis tidak habis. */
@@ -22,23 +22,28 @@ export class Crowd {
   /** Bergabung diam-diam; tanpa sinyal kampung tetap bisa dijelajahi sendiri. */
   async join() {
     if (this.joining || this.net || this.c.save().solo) return this.c.paint(); this.joining = true; this.c.paint(); const net = new World({ who: this.who(), card: packCard(this.c.save()), codes: CROWD.CODES, onRoom: (r) => this.heard(r), onClosed: () => this.closed() });
-    try { await net.shared("kampung"); if (this.c.save().solo) return net.leave(); this.net = net; this.known = null; this.fail = null; if (net.data) this.heard(net.data); this.attach(); }
-    catch (e) { console.warn("kampung", e.message); net.leave(); this.fail = e instanceof Full ? "Semua kampung sedang penuh." : "Belum tersambung."; clearTimeout(this.retry); this.retry = setTimeout(() => this.join(), 30000); } finally { this.joining = false; this.c.paint(); }
+    try { await net.shared("kampung"); if (this.c.save().solo) return net.leave(); this.net = net; this.known = null; this.fail = null; this.tries = 0; if (net.data) this.heard(net.data); this.attach(); }
+    catch (e) { console.warn("kampung", e.message); net.leave(); this.fail = e instanceof Full ? "Semua kampung sedang penuh." : "Belum tersambung."; clearTimeout(this.retry); this.retry = setTimeout(() => this.join(), Math.min(30000, 3000 * 2 ** this.tries++)); } finally { this.joining = false; this.c.paint(); }
   }
-  drop() { const n = this.net; this.net = null; this.known = null; this.asked = null; clearTimeout(this.retry); this.unpeer(); if (this.duel) this.finish("putus"); n?.leave(); this.c.paint(); }
+  /** Teman yang sinyalnya terputus sebentar tetap terlihat beberapa detik, supaya tidak hilang-timbul. */
+  steady(r) {
+    const t = performance.now(), players = { ...r.players }; for (const id of Object.keys(players)) { delete this.gone[id]; this.rows[id] = players[id]; }
+    for (const id of Object.keys(this.rows)) if (!r.players[id]) { this.gone[id] ??= t; if (t - this.gone[id] < CROWD.HOLD) players[id] = this.rows[id]; else { delete this.gone[id]; delete this.rows[id]; } } return { ...r, players };
+  }
+  drop() { this.gone = {}; this.rows = {}; const n = this.net; this.net = null; this.known = null; this.asked = null; clearTimeout(this.retry); this.unpeer(); if (this.duel) this.finish("putus"); n?.leave(); this.c.paint(); }
   unpeer() { const s = this.c.scene(); s?.peers?.destroy(); if (s) s.peers = null; }
-  closed() { this.net = null; this.unpeer(); if (this.duel) this.finish("putus"); this.c.paint(); clearTimeout(this.retry); this.retry = setTimeout(() => this.join(), 8000); }
+  closed() { this.net = null; this.unpeer(); if (this.duel) this.finish("putus"); this.c.paint(); clearTimeout(this.retry); this.retry = setTimeout(() => this.join(), 1500); }
   /** Menampilkan pemain lain di adegan kampung yang baru dibuka. */
-  attach() { const s = this.c.scene(); if (!s?.setShop || !this.net) return; s.peers?.destroy(); s.peers = new Peers(s, { me: me(), now }); if (this.net.data) s.peers.sync(this.net.data); }
+  attach() { const s = this.c.scene(); if (!s?.setShop || !this.net) return; s.peers?.destroy(); s.peers = new Peers(s, { me: me(), now }); if (this.net.data) s.peers.sync(this.view ?? this.net.data); }
   /** Isi Papan Hadir. */
-  people() { const r = this.net?.data; if (!r) return []; return Object.entries(r.players).map(([id, p]) => { const f = Number(String(r.live?.m?.[id] ?? "").split("|")[6]) || 0; return { id, me: id === me(), name: cleanName(p.name, 14) || "Teman", card: readCard(r.live?.c?.[id]), f: id === me() ? this.c.doing() : f, at: p.joinedAt }; }).sort((a, b) => b.me - a.me || a.at - b.at); }
-  heard(r) {
-    if (!this.net) return; const my = me(), name = (id) => cleanName(r.players[id]?.name ?? this.known?.[id], 14) || "Teman", ids = Object.keys(r.players); this.c.scene()?.peers?.sync(r);
+  people() { const r = this.net?.data && (this.view ?? this.net.data); if (!r) return []; return Object.entries(r.players).map(([id, p]) => { const f = Number(String(r.live?.m?.[id] ?? "").split("|")[6]) || 0; return { id, me: id === me(), name: cleanName(p.name, 14) || "Teman", card: readCard(r.live?.c?.[id]), f: id === me() ? this.c.doing() : f, at: p.joinedAt }; }).sort((a, b) => b.me - a.me || a.at - b.at); }
+  heard(raw) {
+    if (!this.net) return; let r = this.steady(raw); const my = me(), name = (id) => cleanName(r.players[id]?.name ?? this.known?.[id], 14) || "Teman", ids = Object.keys(r.players); this.c.scene()?.peers?.sync(r);
     if (this.known && !this.duel) { for (const id of ids) if (id !== my && !this.known[id]) { toast(`${name(id)} datang!`); this.c.play("coin"); } for (const id of Object.keys(this.known)) if (!r.players[id] && id !== my) toast(`${name(id)} pulang.`); } this.known = Object.fromEntries(ids.map((id) => [id, r.players[id].name]));
-    this.mail(r.live?.q?.[my] ?? {}, r); for (const [id, d] of Object.entries(r.live?.d ?? {})) if (this.duel?.id === id) this.news(d, r); else if ((!this.duel || (this.duel.over && this.duel.want)) && [d.a, d.b].includes(my) && !d.e && now() - d.t < 12000 && this.done !== id) this.begin(id, d, r); this.c.paint();
+    this.view = r; r = raw; this.mail(r.live?.q?.[my] ?? {}, r); for (const [id, d] of Object.entries(r.live?.d ?? {})) if (this.duel?.id === id) this.news(d, r); else if ((!this.duel || (this.duel.over && this.duel.want)) && [d.a, d.b].includes(my) && !d.e && now() - d.t < 12000 && this.done !== id) this.begin(id, d, r); this.c.paint();
   }
   tick() {
-    const n = this.net; if (!n || n.dead || !n.code) return; const s = this.c.scene(), b = s?.setShop ? s.b : null; if (b) this.last = { x: b.x, y: b.y, z: b.z, a: b.a, v: b.v }; n.move(packPos(b ? this.last : { ...this.last, v: 0 }, this.c.doing(), now()), !b || Math.abs(b.v) < 0.05); n.dress(packCard(this.c.save())); if (this.duel) this.watch();
+    const n = this.net; if (!n || n.dead || !n.code) return; if (n.data && Object.values(this.gone).some((t) => performance.now() - t >= CROWD.HOLD)) this.heard(n.data); const s = this.c.scene(), b = s?.setShop ? s.b : null; if (b) this.last = { x: b.x, y: b.y, z: b.z, a: b.a, v: b.v }; n.move(packPos(b ? this.last : { ...this.last, v: 0 }, this.c.doing(), now()), !b || Math.abs(b.v) < 0.05); n.dress(packCard(this.c.save())); if (this.duel) this.watch();
   }
   hello(i) { const t = performance.now(); if (!this.net || t - (this.said ?? -9e9) < 1200) return false; this.said = t; this.net.write(`live/e/${me()}`, `${b36(now())}|${i}`).catch(() => {}); this.c.play("gem"); return EMOTES[i]; }
 

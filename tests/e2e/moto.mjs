@@ -3,7 +3,7 @@
 import { create } from "./pilih.mjs";
 export async function playMoto({ P, N, on, step, shot, sleep, ready, assert, mini }) {
   const [A, B] = P, rest = P.slice(1), R = (p) => p.evaluate(() => { const q = window.__fk.race, s = q?.scene; return s ? { x: s.b.x, y: s.b.y, z: s.b.z, v: s.b.v, n: s.pr.n, fin: s.finished, run: s.running, others: [...s.others.values()].filter((o) => o.s && o.online).map((o) => ({ x: o.s.x, y: o.s.y, z: o.s.z })), place: document.getElementById("r3Place").textContent, ...q.engine.stats() } : null; });
-  await A.evaluate(() => localStorage.setItem("fk.assist", "ringan")); for (const p of rest) await p.evaluate(() => localStorage.setItem("fk.assist", "penuh"));
+  await A.evaluate(async () => { localStorage.setItem("fk.assist", "ringan"); (await import("./js/core/prefs.js")).prefs.setGas("manual"); }); for (const p of rest) await p.evaluate(() => localStorage.setItem("fk.assist", "penuh"));
   // Gaya diatur di Profil, bukan di lobby
   await A.click("#chipName"); await A.click("#editLook"); await A.waitForSelector("#lookDialog[open]"); await A.click("#lookRandom"); await A.click('#lookRows [data-style="hat"] button:last-child'); await A.waitForFunction(() => document.getElementById("lookFace").src.startsWith("data:image/png"), null, { timeout: 40000 }); await sleep(300); await shot(A, "60-gaya"); await A.click("#lookDialog .go"); await A.evaluate(() => { const h = document.getElementById(document.body.dataset.screen); if (h) h.scrollTop = 0; }); await A.waitForTimeout(280); await A.click('#nav [data-go="home"]');
   await create(A, "moto"); await on(A, "lobby"); const code = await A.textContent("#lobbyCode"); for (const p of rest) { await p.fill("#roomCode", code); await p.click("#joinRoom"); await on(p, "lobby"); }

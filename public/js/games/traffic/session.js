@@ -11,6 +11,7 @@ import { MatchScene } from "../common/match-scene.js";
 import { ArcadeSession } from "../common/arcade-session.js";
 import { Session3D, colorOf, preloadFiles } from "../common/session3d.js";
 import { RIDES, rideOf } from "../../shared/rides.js";
+import { raceLayout } from "../common/race-layout.js";
 import { KINDS, LANES, ROAD, bump, carSpec, carsAt, drive, itemsAt, lateMs, newCar, pack, roadStart, touching, unpack } from "../../shared/traffic.js";
 import { mulberry32 } from "../../shared/track.js";
 import { clockText } from "../../shared/naga.js";
@@ -21,10 +22,7 @@ const PLACES = {
   gurun: { sky: ["#4fb4ee", "#ffe3b8"], ground: ["#f3cd87", "#ecc07a"], road: "#84716f", plants: [["kaktus", 5], ["batu", 3], ["semak", 1], ["rumah", 1]], pal: { leaf: "#5cb87a", leaf2: "#8bbf62", stone: "#d59a6a", shirt: "#f7e2bd" } },
   salju: { sky: ["#7fb7ee", "#eef8ff"], ground: ["#f3f8ff", "#e2ecfa"], road: "#7787ab", plants: [["cemara", 6], ["boneka_salju", 1], ["batu", 1], ["rumah", 1]], pal: { leaf: "#dcebf7", leaf2: "#8fc3c9", stone: "#f3f8ff" } },
 };
-const LAYOUT = { tilt: "steer", buttons: [
-  { id: "left", label: "Kiri", icon: "◀", keys: ["ArrowLeft", "KeyA"], side: "left", big: true }, { id: "brake", label: "Rem", icon: "✋", keys: ["ArrowDown", "KeyS", "Space"], side: "left" },
-  { id: "turbo", label: "Turbo", icon: "🚀", keys: ["ArrowUp", "KeyW", "ShiftLeft"] }, { id: "right", label: "Kanan", icon: "▶", keys: ["ArrowRight", "KeyD"], big: true }] };
-const VIEWS = { atas: { text: "Kamera: atas", spec: { dist: 13, high: 17.5, look: 0, move: 15, fov: 50, yaw: 0 }, ahead: 6 }, belakang: { text: "Kamera: belakang", spec: { dist: 15.5, high: 7, look: 0.4, move: 15, fov: 52, yaw: 0 }, ahead: 7.5 } };
+const VIEW = { spec: { dist: 13, high: 17.5, look: 0, move: 15, fov: 50, yaw: 0 }, ahead: 6 };
 
 class RoadScene extends MatchScene {
   async load(progress) {
@@ -37,7 +35,7 @@ class RoadScene extends MatchScene {
     const coin = this.own(new CylinderGeometry(0.62, 0.62, 0.16, 20)); coin.rotateX(Math.PI / 2); const one = (G, M, n) => { const m = this.add(instances(G, M, Array.from({ length: n }, () => ({ x: 0, y: -50, z: 0 })), { dynamic: true })); m.frustumCulled = false; return m; }; this.goods = { koin: one(coin, this.own(new MeshLambertMaterial({ color: 0xffc93c, emissive: 0x6b4300 })), 40), turbo: one(geo("bintang"), pal({ gold: "#2fd3e6" }), 10), hati: one(this.heart(), this.own(new MeshLambertMaterial({ color: 0xff4d6d, emissive: 0x5a0d1c })), 6) };
     this.add(instances(geo("gapura_mulai"), mark, [{ x: 0, y: 0, z: 8, s: 1.35 }, ...(this.p.length ? [{ x: 0, y: 0, z: this.p.length, s: 1.35 }] : [])])).frustumCulled = false;
     this.setupFx(60); this.setupBubbles(2.1, 0xffffff); this.me = new Rider(this.kit, { ...this.p, part: rideOf("traffic", this.p.ride).part, tag: false }); this.root.add(this.me.root); this.place(this.p.start); this.coins = 0; this.turbo = 1; this.boost = this.safe = this.spin = 0; this.taken = new Set(); this.pull = 1;
-    this.quality(this.e.perf.spec); this.e.input.setLayout(LAYOUT); this.e.cameras.set("orbit", { dist: 6.4, high: 2.6, look: 0.9 }); this.intro = true; this.scenery(); this.draw(0);
+    this.quality(this.e.perf.spec); this.relayout(); this.e.cameras.set("orbit", { dist: 6.4, high: 2.6, look: 0.9 }); this.intro = true; this.scenery(); this.draw(0);
   }
   heart() { const n = 22, ring = (k, z) => Array.from({ length: n }, (_, i) => { const t = (i / n) * Math.PI * 2; return [0.05 * k * 16 * Math.sin(t) ** 3, 0.05 * k * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)), z]; }), rows = [ring(0.02, 0.34), ring(0.75, 0.26), ring(1, 0), ring(0.75, -0.26), ring(0.02, -0.34)], pos = [], G = this.own(new BufferGeometry()); for (let r = 0; r < 4; r++) for (let i = 0; i < n; i++) { const a = rows[r][i], b = rows[r][(i + 1) % n], c = rows[r + 1][(i + 1) % n], d = rows[r + 1][i]; pos.push(...a, ...c, ...b, ...a, ...d, ...c); } G.setAttribute("position", new Float32BufferAttribute(pos, 3)); G.computeVertexNormals(); return G; }
   /** Tanah, aspal, dan garis: satu geometri yang digeser per 24 m mengikuti pemain, sehingga jalan tak pernah habis. */
@@ -58,8 +56,8 @@ class RoadScene extends MatchScene {
   makeBody(info) { return new Rider(this.kit, info); }
   place(p) { this.b = newCar(p.x, p.z); this.prev = { ...this.b }; }
   restore(pos, live) { this.place({ x: Math.max(1.7, pos.x), z: Math.max(pos.z, live.far ?? 0) }); this.safe = 3; this.b.v = 0; }
-  setView(id) { this.look = VIEWS[id]; if (!this.intro) this.e.cameras.set("iso", this.look.spec); }
-  begin() { if (!this.intro) return; this.intro = false; this.e.cameras.set("iso", (this.look ??= VIEWS.atas).spec); this.e.audio.engine(true); }
+  relayout() { this.e.input.setLayout(raceLayout("traffic")); this.litWas = undefined; }
+  begin() { if (!this.intro) return; this.intro = false; this.e.cameras.set("iso", VIEW.spec); this.e.audio.engine(true); }
   quality(q) { this.e.cameras.resize(this.e.renderer.width, this.e.renderer.height, 200); this.sun.castShadow = q.shadows; this.shadowsAll(q.shadows); this.root.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); }
   step(dt) {
     const { input, audio, cameras } = this.e, b = this.b, t = this.p.clock(), go = this.running && !this.finished; this.prev = { ...b }; this.time += dt; this.safe = Math.max(0, this.safe - dt); this.boost = Math.max(0, this.boost - dt); this.spin = Math.max(0, this.spin - dt * 0.9);
@@ -85,15 +83,14 @@ class RoadScene extends MatchScene {
     const lead = gone ? this.live().filter((o) => !(o.s.f & 1)).sort((x, y) => y.s.z - x.s.z)[0]?.s : null, see = lead ?? me; if (gone) this.b.z = see.z; this.scenery(); this.draw(see.z); if (gone) this.b.z = b.z;
     this.blobs.begin(); if (!gone) this.shadeAt(me, 1.25); this.drawOthers(dt, (s) => this.shadeAt(s, 1.25), 2, 4); if (gone) for (const o of this.live()) if (o.s.f & 1) o.rider.root.visible = false; if (!this.sun.castShadow) for (const c of this.cars) this.blobs.add(c.x, 0, c.z, KINDS[c.kind].len * 0.36); this.blobs.end(); this.drawBubbles(!gone && this.safe > 0 ? [me] : []);
     const lit = `${this.turbo}${this.boost > 0}`; if (lit !== this.litWas) { this.litWas = lit; input.setButton("turbo", { label: `Turbo ${this.turbo}`, lit: this.turbo > 0 && !this.boost }); } if (this.boost && Math.random() < dt * 40) this.sparks.burst(me.x, 0.4, me.z - 1.8, 1, ["#ffd23f", "#ff6f5e"], 1.4);
-    this.sparks.update(dt); this.sun.position.set(see.x + 14, 34, see.z - 6); this.sun.target.position.set(see.x, 0, see.z + 8); cameras.update(this.intro ? me : { x: see.x * 0.55, y: 0, z: see.z + this.look.ahead, a: 0, v: 0 }, dt);
+    this.sparks.update(dt); this.sun.position.set(see.x + 14, 34, see.z - 6); this.sun.target.position.set(see.x, 0, see.z + 8); cameras.update(this.intro ? me : { x: see.x * 0.55, y: 0, z: see.z + VIEW.ahead, a: 0, v: 0 }, dt);
   }
 }
 export const preload = () => preloadFiles(FILES);
 
-const KEY = "fk.view", saved = () => { try { const v = localStorage.getItem(KEY); return Object.hasOwn(VIEWS, v ?? "") ? v : "atas"; } catch { return "atas"; } };
 /** Bagian yang sama untuk kedua mode: lipatan posisi, tombol kamera, dan laju. */
 const Road = (Base) => class extends Base {
-  setup() { this.seen = saved(); const btn = $("r3Assist"); btn.hidden = false; $("r3Dash").hidden = false; btn.textContent = VIEWS[this.seen].text; btn.onclick = () => { this.seen = this.seen === "atas" ? "belakang" : "atas"; try { localStorage.setItem(KEY, this.seen); } catch { /* penyimpanan diblokir */ } btn.textContent = VIEWS[this.seen].text; this.scene?.setView(this.seen); this.engine?.audio.play("tap"); }; }
+  setup() { $("r3Dash").hidden = false; }
   onPositions(all) { super.onPositions(Object.fromEntries(Object.entries(all).map(([id, p]) => [id, unpack(p)]))); }
   wire(b) { return pack(b); }
   otherInfo(p, sc) { return { ...super.otherInfo(p, sc), part: rideOf("traffic", p.ride).part }; }
@@ -105,7 +102,7 @@ class RaceMode extends Road(Session3D) {
   constructor(room) { super(room); this.setup(); this.labels("Posisi", "Sisa"); this.begin(); }
   sceneSpec() { return { Scene: RoadScene, params: { ...this.base(), length: this.opt.length, onHit: () => {}, onItem: (t) => { if (t === "koin") this.coins = (this.coins ?? 0) + 1; }, onFinish: () => { this.fin = Math.round(this.now()); this.scene.finished = true; this.engine.audio.play("finish"); const n = Object.entries(this.live.scores).filter(([id, s]) => id !== this.uid && s.fin && s.fin < this.fin).length + 1; this.msg(`Finis ke-${n}!`, 3200, true); this.scene.sparks.burst(this.scene.b.x, 1.5, this.scene.b.z, 40, undefined, 5); this.report({ fin: this.fin, far: this.opt.length, coins: this.coins ?? 0 }); } } }; }
   hint() { return "Mobil jalan sendiri. Hindari kendaraan lain!"; }
-  ready(s, live) { s.setView(this.seen); this.coins ??= live.coins ?? 0; if (live.fin) { this.fin = live.fin; s.finished = true; } }
+  ready(s, live) { this.coins ??= live.coins ?? 0; if (live.fin) { this.fin = live.fin; s.finished = true; } }
   hud(now) {
     const { players } = this.room.data, s = this.scene, list = Object.entries(this.live.scores ?? {}).filter(([id]) => players[id]).map(([id, v]) => { const me = id === this.uid; return { id, me, name: players[id].name, color: colorOf(v), fin: me ? this.fin ?? v.fin : v.fin, far: this.farOf(id, v) }; }).sort((a, b) => (a.fin ?? Infinity) - (b.fin ?? Infinity) || b.far - a.far), i = list.findIndex((r) => r.me), mine = list[i]; if (!mine) return;
     if (s?.running && !this.fin && performance.now() - (this.sentAt ?? 0) > 1500) { this.sentAt = performance.now(); this.report({ far: Math.round(s.b.z), coins: this.coins ?? 0 }); }
@@ -119,7 +116,6 @@ class ChaseMode extends Road(ArcadeSession) {
     return { Scene: RoadScene, params: { ...this.base(), length: 0, onItem: (t) => { if (t === "koin") this.score({ score: 10, coins: 1 }); else if (t === "hati") { if ((this.sum?.hp ?? ROAD.HP) < ROAD.HP) this.score({ hp: 1 }); else this.score({ score: 50 }); this.msg("❤️ Hati!", 900); } }, onHit: () => { this.score({ hp: -1 }); const left = this.sum.hp; if (left > 0) this.msg(left === 1 ? "Awas, sisa 1 nyawa!" : `Sisa ${left} nyawa`, 1300); else this.eliminate("Nyawa habis!"); } } };
   }
   hint() { return "Sejauh mungkin dengan 3 nyawa! Hindari kendaraan lain."; }
-  ready(s, live) { super.ready(s, live); s.setView(this.seen); }
   /** Tiap meter bernilai satu poin. */
   extraFrame() { const s = this.scene; if (!s.running || s.finished) return; const far = Math.floor(s.b.z), was = this.sum?.far ?? this.mine?.far ?? 0; if (far > was) this.score({ far: far - was, score: far - was }); }
   stat(me) { $("r3Lap").textContent = "❤️".repeat(me?.hp ?? 0) || "–"; this.speed(); }

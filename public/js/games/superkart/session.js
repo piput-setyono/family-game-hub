@@ -7,9 +7,7 @@ import { RaceSession } from "../common/race-session.js";
 import { preloadFiles } from "../common/session3d.js";
 import { EFFECT, ITEMS3, KART_TRACKS, drift, kartSpec, kartTrack, rollItem, rollerAt } from "../../shared/superkart.js";
 
-const PROPS = "environment/kart.glb", LAYOUT = { tilt: "steer", look: true, buttons: [
-  { id: "left", label: "Kiri", icon: "◀", keys: ["ArrowLeft", "KeyA"], side: "left", big: true }, { id: "right", label: "Kanan", icon: "▶", keys: ["ArrowRight", "KeyD"], side: "left", big: true },
-  { id: "item", label: "Item", icon: "·", keys: ["KeyE", "Enter"] }, { id: "brake", label: "Rem", icon: "✋", keys: ["ArrowDown", "KeyS"] }, { id: "drift", label: "Drift", icon: "💨", keys: ["Space", "ShiftLeft"] }, { id: "gas", label: "Gas", icon: "🔥", keys: ["ArrowUp", "KeyW"], big: true }] };
+const PROPS = "environment/kart.glb";
 
 class KartScene extends RaceScene {
   static files() { return RaceScene.files("superkart"); }
@@ -27,7 +25,7 @@ class KartScene extends RaceScene {
   }
   drive(inp, k, dt) {
     const b = this.b, { input } = this.e, base = (this.base ??= { grip: k.grip, turn: k.turn }); this.safe = Math.max(0, (this.safe ?? 0) - dt); this.shield = Math.max(0, this.shield - dt); this.spin = Math.max(0, this.spin - dt);
-    const own = input.steer(), go = drift(this.st, input.held("drift") && b.onGround, own || inp.steer, b.v, dt); if (go) { this.give(go); this.p.onEvent("💨 Drift!"); }
+    const own = input.steer(), go = drift(this.st, (input.held("drift") || input.held("drift2")) && b.onGround, own || inp.steer, b.v, dt); if (go) { this.give(go); this.p.onEvent("💨 Drift!"); }
     k.grip = this.st.on ? 2.6 : base.grip; k.turn = base.turn * (this.st.on ? 1.32 : 1); this.twistTo = this.st.on ? -Math.sign(b.steer) * 0.34 : 0;
     if (this.spin) { inp.gas = false; inp.steer = 0; inp.brake = false; }
     if (input.take("item") && this.item && !this.spin) { const it = this.item; this.item = null; this.showItem(); if (it === "boost") this.give(EFFECT.boost); else if (it === "shield") { this.shield = EFFECT.shield; this.e.audio.play("gem"); } else { const x = b.x - Math.sin(b.a) * 2.6, z = b.z - Math.cos(b.a) * 2.6; this.e.audio.play("splash"); this.p.onSlime({ x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100 }); } }
@@ -51,7 +49,7 @@ export const preload = () => preloadFiles(KartScene.files());
 export class GameSession extends RaceSession {
   constructor(room) {
     const { options } = room.data; super(room, { game: "superkart", Scene: KartScene, track: kartTrack(options.track), params: {
-      theme: KART_TRACKS[options.track].theme, seat: -0.52, wheel: 0.3, leanBy: 0.3, shade: 0.95, layout: LAYOUT, get spec() { return kartSpec(room.roster().find((p) => p.me)?.ride, options.kelas); },
+      theme: KART_TRACKS[options.track].theme, seat: -0.52, wheel: 0.3, leanBy: 0.3, shade: 0.95, get spec() { return kartSpec(room.roster().find((p) => p.me)?.ride, options.kelas); },
       behind: () => (this.place?.of > 1 ? this.place.i / (this.place.of - 1) : 0.4), onSlime: (p) => this.put("traps", p), onSlimeHit: (id) => this.put("traps", null, id) } });
   }
   flags() { const s = this.scene; return (s.finished ? 1 : 0) | (s.shield ? 2 : 0) | (s.spin ? 4 : 0) | (s.st?.on ? 8 : 0); }

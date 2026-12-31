@@ -21,6 +21,7 @@
     <header class="top">
       <h1 class="brand"><span>Family</span> <span>Game Hub</span></h1>
       <button class="chip" data-go="profile" type="button"><img id="chipFace" alt=""><b id="chipName"></b></button>
+      <button class="round" data-settings type="button" aria-label="Pengaturan">⚙️</button>
       <button class="round" data-mute type="button">🔊</button>
     </header>
     <div class="join">
@@ -55,8 +56,7 @@
         <p class="label">Pilih karakter</p>
         <div id="homeChars" class="chars"></div>
         <button id="editLook" class="btn plain look" type="button"><img alt=""><span>Gaya karakter 3D</span></button>
-        <label for="gfx">Grafis game 3D</label>
-        <select id="gfx"></select>
+        <button class="btn plain" data-settings type="button">⚙️ Pengaturan semua game</button>
       </div>
       <div class="panel" id="stats"></div>
     </div>
@@ -163,11 +163,12 @@
     <div id="banner" aria-live="assertive"></div>
     <div id="controls" data-steer="stick">
       <div class="stick"><div class="stick-knob"></div></div>
-      <div class="arrows" data-zone><button class="pad" data-hold="left" type="button" aria-label="Kiri">◀</button><button class="pad" data-hold="right" type="button" aria-label="Kanan">▶</button></div>
+      <div class="arrows" data-zone><button class="pad" data-hold="left" type="button" aria-label="Kiri">◀</button><button class="pad brake side" data-hold="brake" type="button">Rem</button><button class="pad drift side" data-hold="drift" type="button">Drift</button><button class="pad turn" data-hold="right" type="button" aria-label="Kanan">▶</button></div>
       <div class="pedals" data-zone>
         <button class="pad brake" data-hold="brake" type="button">Rem</button>
         <button class="pad drift" data-hold="drift" type="button">Drift</button>
         <button class="pad gas" data-hold="gas" type="button">Gas</button>
+        <button class="pad turn side" data-hold="right" type="button" aria-label="Kanan">▶</button>
       </div>
     </div>
     <div id="rotate" class="rotate"><div class="phone"></div><h2>Putar HP-mu</h2><p>Balapan dimainkan dalam posisi mendatar.</p></div>
@@ -197,7 +198,7 @@
     <div id="r3View"></div>
     <div class="hud tl"><div class="stat place"><small id="r3PlaceL">Posisi</small><b id="r3Place">-</b></div><div class="stat"><small id="r3LapL">Putaran</small><b id="r3Lap">-</b></div></div>
     <div class="hud tc"><b id="r3Time" class="timer">0:00</b><p id="r3Info"></p></div>
-    <div class="hud tr"><div class="tools"><button id="r3Assist" class="chip3d" type="button" aria-label="Ganti bantuan mengemudi"></button><button class="round sm" data-tilt type="button" hidden>📱</button><button class="round sm" data-mic type="button">🎙️</button><button class="round sm" data-mute type="button">🔊</button><button class="round sm" data-exit type="button" aria-label="Keluar permainan">✕</button></div><ol id="r3Board" class="mini"></ol></div>
+    <div class="hud tr"><div class="tools"><button id="r3Assist" class="chip3d" type="button" aria-label="Ganti bantuan mengemudi"></button><button id="r3Cam" class="round sm" type="button" aria-label="Ganti posisi kamera" hidden>📷</button><button class="round sm" data-tilt type="button" hidden>📱</button><button class="round sm" data-mic type="button">🎙️</button><button class="round sm" data-mute type="button">🔊</button><button class="round sm" data-exit type="button" aria-label="Keluar permainan">✕</button></div><ol id="r3Board" class="mini"></ol></div>
     <div id="r3Aim" hidden aria-hidden="true"></div>
     <div id="r3Gauge" hidden><span id="r3GaugeL"></span><b><i id="r3GaugeB"></i></b></div>
     <div id="r3Dash"><canvas id="r3Map" width="220" height="160"></canvas><p><b id="r3Speed">0</b> km/jam</p></div>
@@ -230,6 +231,18 @@
     <dialog id="cardDialog" class="panel"><div class="cardgrid"><canvas id="cardArt" width="1000" height="1600"></canvas><div class="cardside"><div class="tabs"><button data-side="depan" type="button">Depan</button><button data-side="belakang" type="button">Kunci Akun</button></div><div id="poseBox"><b>Pilih pose</b><div id="poses"></div></div><div id="keyBox" hidden><p>Sisi ini seperti kunci rumah. Simpan gambarnya, dan jangan dikirim ke orang lain.</p><button id="cardRenew" class="btn plain sm" type="button">Kartu tersebar? Buat yang baru</button></div><button id="cardSave" class="btn go" type="button"></button><button class="btn plain" data-close type="button">Tutup</button></div></div></dialog>
     <dialog id="renewDialog"><form method="dialog"><h2>Buat kartu baru?</h2><p class="hint">Kartu lama langsung mati, dan perangkat lain harus masuk lagi dengan kartu yang baru.</p><button class="btn go" value="yes">Buat kartu baru</button><button class="btn plain" value="no">Batal</button></form></dialog>
     <dialog id="lookDialog" class="panel"><form method="dialog"><div class="lookhead"><img id="lookFace" alt=""><h2>Gaya karakter</h2><button id="lookRandom" class="btn alt sm" type="button">Acak</button></div><div id="lookRows" class="stylerows"></div><button class="btn go">Selesai</button></form></dialog>
+    <dialog id="settings"><form method="dialog"><h2>Pengaturan</h2><p class="hint">Berlaku di semua game dan diingat di HP ini.</p>
+      <fieldset id="setSteer"><legend>Cara menyetir balapan</legend>
+        <label><input type="radio" name="setSteer" value="sisi"><i class="hp" aria-hidden="true"><b>◀</b><b>▶</b></i><span><b>Kiri dan kanan layar</b><small>Rem dan Drift di atas tombol belok</small></span></label>
+        <label><input type="radio" name="setSteer" value="kiri"><i class="hp duo" aria-hidden="true"><b>◀</b><b>▶</b><em></em><em></em></i><span><b>Setir di kiri</b><small>Rem dan Drift di kanan</small></span></label>
+        <label><input type="radio" name="setSteer" value="gyro"><i class="hp tilt" aria-hidden="true"><em></em><em></em></i><span><b>Miringkan HP</b><small id="setGyroNote">Di layar hanya ada Rem dan Drift</small></span></label></fieldset>
+      <label class="check"><input type="checkbox" id="setGas"><span><b>Gas otomatis</b><small>Matikan bila ingin menahan tombol Gas sendiri</small></span></label>
+      <label for="setAssist">Bantuan menyetir</label><select id="setAssist"></select>
+      <label for="setCam">Posisi kamera</label><select id="setCam"></select><p class="hint left">Saat bermain, tombol 📷 mengganti kamera untuk game itu saja.</p>
+      <label class="check"><input type="checkbox" id="setTilt"><span><b>Sensor gerak di game lain</b><small id="setTiltNote">Pesawat, bola hamster, panah, dan lainnya</small></span></label>
+      <label class="check"><input type="checkbox" id="setSound"><span><b>Suara dan musik</b></span></label>
+      <label for="gfx">Grafis game 3D</label><select id="gfx"></select>
+      <button class="btn go">Selesai</button></form></dialog>
     <dialog id="exitDialog"><form method="dialog"><h2>Berhenti main?</h2>
       <button class="btn go" value="stay">Lanjut main</button><button class="btn alt" id="exitEnd" value="end">Akhiri untuk semua</button><button class="btn plain" value="leave">Keluar room</button></form></dialog>
   <dialog id="shareDialog"><form method="dialog"><h2>Ajak teman</h2><canvas id="qr"></canvas><b id="qrCode"></b><p class="hint">Pindai dengan kamera HP, atau ketik kodenya.</p><button id="shareLink" class="btn go" type="button">Bagikan tautan</button><button class="btn plain">Tutup</button></form></dialog>

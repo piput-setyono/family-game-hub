@@ -48,7 +48,7 @@ export class World {
   /** Satu baris di daftar pulau yang sedang buka. */
   list() { const row = { host: uid, name: this.who.name, char: this.who.char, play: PLAY, n: Math.max(1, count(this.data)), main: false }, sig = JSON.stringify(row); if (sig === this.sig) return; this.sig = sig; const r = fb.ref(db, `open/${this.code}`); fb.set(r, { ...row, at: fb.serverTimestamp() }).then(() => fb.onDisconnect(r).remove(), () => { this.sig = ""; }).catch(() => {}); }
   heard(r) {
-    if (this.dead) return; if (!r?.players?.[uid]) { if (this.data && this.online !== false) { this.data = null; if (r?.meta && this.kind !== "rumah") this.back(); else if (!r) this.back(); } return; }
+    if (this.dead) return; if (!r?.players?.[uid]) { if (this.data && !this.away && this.online !== false) { this.away = true; if ((r?.meta && this.kind !== "rumah") || !r) this.back(); } return; } this.away = false;
     this.data = r; if (this.kind === "rumah") this.list(); if (this.kind === "tamu" && !r.players[this.host]) return this.lost(); const boss = r.meta?.hostId; if (boss && boss !== uid && !r.players[boss]) this.claim(); this.onRoom(r);
   }
   /** Tersambung lagi: masuk kembali ke tempat yang sama. */

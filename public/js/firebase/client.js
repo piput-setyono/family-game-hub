@@ -42,6 +42,8 @@ async function start() {
   // Percobaan yang gagal selagi sinyal hilang juga meninggalkan tanda itu; dibersihkan begitu sinyal kembali.
   addEventListener("online", () => { try { localStorage.removeItem("firebase:previous_websocket_failure"); } catch { /* penyimpanan diblokir */ } });
   db = fb.getDatabase(app);
+  // Halaman yang ditinggalkan harus pamit sekarang juga. Bila tidak, server baru menghapusnya belakangan dan ikut menghapus kehadiran di halaman berikutnya.
+  addEventListener("pagehide", () => fb.goOffline(db)); addEventListener("pageshow", (e) => { if (e.persisted) fb.goOnline(db); });
   if (isEmulator) {
     const h = location.hostname;
     fb.connectAuthEmulator(auth, `http://${h}:${emulator.auth}`, { disableWarnings: true });

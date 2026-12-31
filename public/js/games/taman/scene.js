@@ -7,13 +7,16 @@ import { disposeMaterial, paletteMaterial } from "../../core/palette.js";
 import { showType } from "../../core/rider.js";
 import { BlobShadows, Sparks, instances, setInstance } from "../../core/scenery.js";
 import { ArcadeWorld, newFlyer, newRunner, newVehicle, stepFlyer, stepRunner, stepVehicle, wrapAngle } from "../../core/arcade-physics.js";
+import { prefs } from "../../core/prefs.js";
+import { tilt } from "../../core/tilt.js";
+import { raceLayout, steerKey } from "../common/race-layout.js";
 import { ISLAND, PLAZA, ROAD, ROAD_HALF, STARTS, buildPark, height } from "./layout.js";
 
 export const FILES = [CHARACTER_FILE, "vehicles/motor.glb", "aircraft/pesawat.glb", "environment/taman.glb"];
 const JUMP = { id: "jump", label: "Lompat", icon: "⬆️", keys: ["Space"], big: true };
 export const MODES = {
   jalan:   { name: "Jalan", icon: "🚶", camera: "follow", tip: "Kumpulkan bintang. Lompat dan meluncur!", layout: { stick: true, look: true, buttons: [{ id: "slide", label: "Luncur", icon: "🛝", keys: ["ShiftLeft", "KeyK"] }, JUMP] } },
-  motor:   { name: "Motor", icon: "🏍️", camera: "chase", tip: "Ikuti jalan, lompati papan miring!", layout: { tilt: "steer", look: true, buttons: [{ id: "left", label: "Kiri", icon: "◀", keys: ["ArrowLeft", "KeyA"], side: "left", big: true }, { id: "right", label: "Kanan", icon: "▶", keys: ["ArrowRight", "KeyD"], side: "left", big: true }, { id: "brake", label: "Rem", icon: "✋", keys: ["ArrowDown", "KeyS"] }, { id: "gas", label: "Gas", icon: "🔥", keys: ["ArrowUp", "KeyW"], big: true }] } },
+  motor:   { name: "Motor", icon: "🏍️", camera: "chase", tip: "Ikuti jalan, lompati papan miring!", get layout() { const L = raceLayout("moto"); return { ...L, buttons: L.buttons.filter((b) => b.id !== "reset") }; } },
   pesawat: { name: "Pesawat", icon: "✈️", camera: "follow", over: { dist: 8.5, high: 2.4, look: 0.5, ahead: 5, turn: 4.5, fov: 62, speedFov: 0.35 }, tip: "Terbang melewati cincin emas!", layout: { tilt: "fly", stick: true, look: true, buttons: [{ id: "down", label: "Turun", icon: "⬇️", keys: ["KeyK"] }, { id: "up", label: "Naik", icon: "⬆️", keys: ["KeyI"] }, { id: "boost", label: "Kencang", icon: "🚀", keys: ["Space"], big: true }] } },
   arena:   { name: "Arena", icon: "⭐", camera: "iso", tip: "Kamera dari atas. Magnet menarik bintang di dekatmu.", layout: { stick: true, buttons: [{ id: "magnet", label: "Magnet", icon: "🧲", keys: ["KeyE", "KeyK"] }, JUMP] } },
   gaya:    { name: "Gaya", icon: "👕", camera: "orbit", tip: "Atur gaya karaktermu.", layout: {} },
@@ -67,7 +70,10 @@ export class ParkScene {
     this.root.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); // bayangan nyala/mati mengubah shader
   }
 
+  /** Cara menyetir diganti (tombol atau sensor gerak): susun ulang tombol motor. */
+  relayout() { if (this.mode === "motor" && this.key !== steerKey()) { this.key = steerKey(); this.e.input.setLayout(MODES.motor.layout); } }
   setMode(id) {
+    if (!this.heard) { this.heard = () => this.relayout(); tilt.listeners.add(this.heard); prefs.listeners.add(this.heard); } this.key = steerKey();
     const m = MODES[id], s = STARTS[id]; this.mode = id; this.e.input.setLayout(m.layout); this.e.cameras.set(m.camera, m.over);
     this.moto.o.visible = id === "motor"; this.plane.o.visible = id === "pesawat"; const host = id === "motor" ? this.moto.seat : id === "pesawat" ? this.plane.seat : this.root;
     host.add(this.me.root); this.me.root.position.set(0, id === "motor" ? -0.5 : id === "pesawat" ? -0.42 : 0, 0); this.me.root.rotation.set(0, 0, 0);
@@ -80,7 +86,7 @@ export class ParkScene {
   step(dt) {
     const { input, cameras, audio } = this.e, b = this.b; this.prev = { x: b.x, y: b.y, z: b.z, a: b.a, pitch: b.pitch ?? 0, lean: b.lean ?? b.bank ?? 0 }; this.world.step(dt); this.time += dt;
     const mv = input.move();
-    if (this.mode === "motor") stepVehicle(b, { steer: input.steer() + mv.x, gas: input.held("gas"), brake: input.held("brake") }, this.world, dt);
+    if (this.mode === "motor") stepVehicle(b, { steer: input.steer() + mv.x, gas: prefs.gas === "auto" ? !input.held("brake") && b.v < (Math.abs(input.steer() + mv.x) > 0.3 ? 8 : 12) : input.held("gas"), brake: input.held("brake") }, this.world, dt);
     else if (this.mode === "pesawat") stepFlyer(b, { x: mv.x, y: Math.max(-1, Math.min(1, mv.y + (input.held("up") ? 1 : 0) - (input.held("down") ? 1 : 0))), boost: input.held("boost") }, this.world, dt);
     else {
       const w = this.mode === "gaya" ? { x: 0, z: 0 } : cameras.toWorld(mv.x, mv.y); stepRunner(b, { x: w.x, z: w.z, jump: input.take("jump"), slide: input.take("slide") }, this.world, dt);
@@ -118,5 +124,5 @@ export class ParkScene {
     this.sparks.update(dt); cameras.drag(input.takeLook()); cameras.update({ x, y, z, a, v: b.v }, dt, height);
     if (this.sun.castShadow) { this.sun.position.set(x + 9, y + 22, z + 7); this.sun.target.position.set(x, y, z); }
   }
-  destroy() { this.me?.destroy(); this.friends?.forEach((f) => f.destroy()); for (const t of this.trash) t.destroy ? t.destroy() : t.dispose?.(); this.groundGeo?.dispose(); for (const m of [this.mat, this.moto?.mat, this.plane?.mat]) if (m) disposeMaterial(m); this.root.clear(); }
+  destroy() { tilt.listeners.delete(this.heard); prefs.listeners.delete(this.heard); this.me?.destroy(); this.friends?.forEach((f) => f.destroy()); for (const t of this.trash) t.destroy ? t.destroy() : t.dispose?.(); this.groundGeo?.dispose(); for (const m of [this.mat, this.moto?.mat, this.plane?.mat]) if (m) disposeMaterial(m); this.root.clear(); }
 }

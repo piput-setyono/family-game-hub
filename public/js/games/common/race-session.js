@@ -4,6 +4,7 @@ import { $, mmss } from "../../ui/dom.js";
 import { ASSIST, MOTO, distance, lateMs, standings } from "../../shared/moto.js";
 import { rideOf } from "../../shared/rides.js";
 import { clockText } from "../../shared/naga.js";
+import { prefs } from "../../core/prefs.js";
 import { Session3D, colorOf } from "./session3d.js";
 
 const KEY = "fk.assist", savedAssist = () => { try { const a = localStorage.getItem(KEY); return Object.hasOwn(ASSIST, a ?? "") ? a : "ringan"; } catch { return "ringan"; } };
@@ -15,7 +16,7 @@ export class RaceSession extends Session3D {
   paintAssist(a = savedAssist()) { this.assist = a; if (this.scene) this.scene.assist = a; $("r3Assist").textContent = ASSIST[a]; }
   sceneSpec() { return { Scene: this.Scene, params: { ...this.params, game: this.game, track: this.track, onGate: (e) => this.gate(e) } }; }
   otherInfo(p, sc) { return { ...super.otherInfo(p, sc), part: rideOf(this.game, p.ride).part }; }
-  hint() { return this.assist === "penuh" ? "Berjalan sendiri. Bantu belok ya!" : "Tahan Gas saat hitungan selesai!"; }
+  hint() { return this.assist === "penuh" ? "Berjalan sendiri. Bantu belok ya!" : prefs.gas === "auto" ? "Melaju sendiri. Tinggal belok kiri dan kanan!" : "Tahan Gas saat hitungan selesai!"; }
   ready(s, live) { s.assist = this.assist; if (live.fin) { s.finished = true; this.fin = live.fin; } this.lapAt = this.race.startAt; }
   extraFrame() { const s = this.scene; if (s.wrong > 1.1) { s.wrong = -2; this.msg("↩ Balik arah!", 1600); } }
   gate(ev) {

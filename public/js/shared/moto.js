@@ -43,6 +43,8 @@ export function assistInput(track, b, inp, level, lane = 0) {
   let bend = 0; for (let o = 4; o < 22; o += 6) bend = Math.max(bend, Math.abs(track.at(q.s + o).k)); const safe = bend > 0.02 ? Math.sqrt(16 / bend) : 99;
   return { ...inp, steer: Math.max(-1, Math.min(1, inp.steer * 0.8 + want * (1 - own * 0.8))), gas: !inp.brake && (inp.gas || b.v < safe), brake: inp.brake || b.v > safe + 4 };
 }
+/** Gas otomatis: melaju sendiri, mengendur sedikit di tikungan tajam, dan berhenti selama rem ditekan. */
+export function autoGas(track, b, inp) { if (inp.brake) return false; const s = track.near(b.x, b.z).s; let bend = 0; for (let o = 4; o < 22; o += 6) bend = Math.max(bend, Math.abs(track.at(s + o).k)); return bend < 0.02 || b.v < Math.sqrt(16 / bend) * 1.2; }
 const turnTo = (a, t, k) => { const d = wrapA(t - a); return wrapA(a + Math.max(-k, Math.min(k, d))); };
 /** Gas ditekan tetapi motor diam (menempel pagar atau papan miring): putar ke arah jalan. true = sudah terlalu lama, kembalikan ke jalan. */
 export function unstick(track, b, gas, q, dt) {

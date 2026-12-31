@@ -19,7 +19,7 @@ export class Engine3D {
     this.loop = this.loop.bind(this); this.timer = setInterval(() => this.backup(), 33);
   }
   async start(SceneClass, params, onProgress) {
-    this.scene?.destroy(); this.scene = null; const s = new SceneClass(this, params);
+    this.cameras.player(null); this.scene?.destroy(); this.scene = null; const s = new SceneClass(this, params);
     try { await s.load(onProgress ?? (() => {})); } catch (e) { s.destroy(); throw e; }
     if (!this.alive) { s.destroy(); return null; } // pemain sudah keluar selagi memuat
     this.scene = s; this.last = 0; this.perf.reset(); cancelAnimationFrame(this.raf); this.raf = requestAnimationFrame(this.loop); return s;

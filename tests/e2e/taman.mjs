@@ -4,6 +4,7 @@ export async function playPark({ P, on, step, shot, sleep, assert }) {
   const cdp = await A.context().newCDPSession(A), touch = (type, pts) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
   const box = async (sel) => { const b = await A.locator(sel).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
   const mode = async (m) => { await A.click(`#w3Modes [data-mode=${m}]`); await A.waitForFunction((x) => window.__fk.park.scene.mode === x, m); await sleep(150); };
+  await A.evaluate(async () => { (await import("./js/core/prefs.js")).prefs.setGas("manual"); });
   // Aset gagal dimuat -> pesan jelas -> coba lagi berhasil
   await A.route("**/motor.glb", (r) => r.abort()); await A.click("#openPark"); await A.waitForSelector("#w3Error:not([hidden])", { timeout: 40000 }); assert.match(await A.textContent("#w3ErrorText"), /sinyal/); await A.unroute("**/motor.glb");
   await A.click("#w3Retry"); await A.waitForSelector("#w3Modes button", { timeout: 40000 }); await A.waitForSelector("#w3Load", { state: "hidden" }); step("taman 3D: gagal memuat menampilkan pesan, tombol coba lagi berhasil");

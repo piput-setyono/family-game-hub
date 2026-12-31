@@ -7,7 +7,7 @@ export const PLACES = [
 ];
 PLACES.push({ id: "papan", name: "Papan Hadir", icon: "📋", note: "Lihat siapa yang ada, lalu ajak bertanding.", act: "Lihat", x: -9.6, z: -2.6, a: Math.PI / 2, r: 1.8, door: { x: -7.6, z: -2.2 } });
 /** Kampung bersama: paling banyak 8 pemain; bila penuh, kampung berikutnya dibuka. */
-export const CROWD = { SEATS: 8, CODES: ["KMPG2", "KMPG3", "KMPG4", "KMPG5"], WAIT: 20000, READY: 25000, AIM: 15000, GONE: 18000, REST: 90000 };
+export const CROWD = { HOLD: 7000, SEATS: 8, CODES: ["KMPG2", "KMPG3", "KMPG4", "KMPG5"], WAIT: 20000, READY: 25000, AIM: 15000, GONE: 18000, REST: 90000 };
 export const DOING = { jalan: 0, tanding: 1, bengkel: 2 };
 export const EMOTES = [["👋", "Halo!"], ["😄", "Senang!"], ["👍", "Hebat!"], ["🎉", "Hore!"], ["🙏", "Terima kasih!"], ["⚔️", "Ayo tanding!"], ["🏃", "Ikut aku!"], ["😴", "Istirahat dulu"]];
 export const near = (x, z) => PLACES.find((p) => Math.hypot(x - p.door.x, z - p.door.z) < 2.9) ?? null;

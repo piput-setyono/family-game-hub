@@ -1,5 +1,6 @@
 // Menyetir dengan memiringkan perangkat. Dihitung dari sikap perangkat terhadap gravitasi, jadi tidak melenceng lama-lama,
 // dan tandanya sama di Android maupun iPhone/iPad. Dipakai bersama semua game; pilihan nyala/mati diingat di perangkat.
+import { prefs } from "./prefs.js";
 import { gyroAim } from "../shared/panah.js";
 
 const KEY = "fk.tilt", RAD = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), LOCK = 27, DEAD = 3;
@@ -16,9 +17,11 @@ class Tilt {
   get supported() { return typeof DeviceOrientationEvent !== "undefined" && matchMedia("(pointer: coarse)").matches; }
   get active() { return this.on && !!this.mode; }
   /** Game memberi tahu cara memakainya: "steer" (setir), "stick" (menggelinding), "fly" (pesawat), "look" (menoleh), atau null. */
-  use(mode) { this.mode = mode ?? null; this.zero = null; this.x = this.y = 0; this.look = { yaw: 0, pitch: 0 }; this.notify(); if (mode && this.wanted && !this.on && this.supported) this.resume(); }
+  use(mode) { this.mode = mode ?? null; this.zero = null; this.x = this.y = 0; this.look = { yaw: 0, pitch: 0 }; this.notify(); if (this.mode && !this.asked && this.on) this.stop(); else if (this.asked && !this.on && this.supported) this.resume(); }
+  /** Balapan memakai sensor hanya bila cara menyetirnya "Miringkan HP"; game lain memakai pilihannya sendiri. */
+  get asked() { return !!this.mode && (this.mode === "steer" ? prefs.steer === "gyro" : this.wanted); }
   resume() { // iPhone/iPad hanya memberi izin sesudah ketukan, jadi tunggu ketukan pertama
-    if (!DeviceOrientationEvent.requestPermission) return void this.start(); if (this.waiting) return; this.waiting = () => { removeEventListener("pointerup", this.waiting, true); this.waiting = null; if (this.wanted && this.mode && !this.on) this.start(); }; addEventListener("pointerup", this.waiting, true);
+    if (!DeviceOrientationEvent.requestPermission) return void this.start(); if (this.waiting) return; this.waiting = () => { removeEventListener("pointerup", this.waiting, true); this.waiting = null; if (this.asked && !this.on) this.start(); }; addEventListener("pointerup", this.waiting, true);
   }
   /** Mengembalikan pesan kesalahan, atau null bila sensornya terbaca. */
   async start() {
@@ -27,8 +30,8 @@ class Tilt {
     this.seen = false; this.zero = null; addEventListener("deviceorientation", this.turn); addEventListener("devicemotion", this.spin); this.on = true; this.notify(); await new Promise((ok) => setTimeout(ok, 900)); if (!this.seen && this.on) { this.stop(); return "Sensor gerak tidak terbaca. Pakai tombol di layar ya."; } return null;
   }
   stop() { removeEventListener("deviceorientation", this.turn); removeEventListener("devicemotion", this.spin); this.on = false; this.x = this.y = 0; this.look = { yaw: 0, pitch: 0 }; this.last = undefined; this.notify(); }
-  async toggle() { if (this.on) { this.stop(); this.want(false); return null; } const why = await this.start(); this.want(!why); return why; }
-  want(v) { this.wanted = v; try { localStorage.setItem(KEY, v ? "1" : "0"); } catch { /* penyimpanan diblokir */ } }
+  async toggle() { if (this.on) { this.stop(); this.want(false); return null; } const why = await this.start(); if (!why) this.want(true); return why; }
+  want(v) { if (this.mode === "steer") return prefs.setSteer(v ? "gyro" : prefs.btn); this.wanted = v; try { localStorage.setItem(KEY, v ? "1" : "0"); } catch { /* penyimpanan diblokir */ } }
   read(e) {
     if (e.beta === null || e.gamma === null) return; this.seen = true; const a = attitude(e.beta, e.gamma, screen.orientation?.angle ?? window.orientation ?? 0); this.zero ??= { roll: Math.abs(a.roll) < 20 ? a.roll : 0, lean: a.lean }; const k = 0.45, dl = ((a.lean - this.zero.lean + 540) % 360) - 180;
     this.x += (curve(a.roll - this.zero.roll) - this.x) * k; this.y += (curve(dl, 22) - this.y) * k; if (Math.abs(this.x) < 0.02) this.x = 0; if (Math.abs(this.y) < 0.02) this.y = 0;

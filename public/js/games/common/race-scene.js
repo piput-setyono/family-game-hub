@@ -3,8 +3,10 @@ import { CHARACTER_FILE } from "../../core/character.js";
 import { ArcadeWorld, newVehicle, stepVehicle, wrapAngle } from "../../core/arcade-physics.js";
 import { Rider } from "../../core/rider.js";
 import { TRACK_FILES, TrackWorld } from "../../core/track-world.js";
-import { MOTO, advance, assistInput, fence, gridSpot, newProgress, onRoadFactor, unstick } from "../../shared/moto.js";
+import { MOTO, advance, assistInput, autoGas, fence, gridSpot, newProgress, onRoadFactor, unstick } from "../../shared/moto.js";
 import { rideOf, RIDES } from "../../shared/rides.js";
+import { prefs } from "../../core/prefs.js";
+import { raceLayout } from "./race-layout.js";
 import { MatchScene } from "./match-scene.js";
 
 export class RaceScene extends MatchScene {
@@ -18,8 +20,9 @@ export class RaceScene extends MatchScene {
     this.view = new TrackWorld(this.root, track, theme, g, MOTO.GATES, this.e.perf.spec); this.me = new Rider(this.kit, { ...this.p, part: rideOf(this.p.game, this.p.ride).part, tag: false }); this.root.add(this.me.root); this.setupFx();
     this.blobs.begin(); for (const u of this.view.used) if (this.blobs.n < 100 && u.s > 1) this.blobs.add(u.x, u.y, u.z, 1.1 * u.s); this.fixed = this.blobs.n;
     const s = gridSpot(track, slot); this.b = newVehicle(s.x, s.z, s.a, s.y); this.prev = { ...this.b }; this.pr = newProgress(s.s); this.q = track.near(s.x, s.z); this.spec = this.p.spec; this.top = this.spec.top; await this.extraLoad?.(g);
-    this.quality(this.e.perf.spec); this.e.input.setLayout(this.p.layout); this.e.cameras.set("orbit", { dist: 5.4, high: 1.9, look: 1 }); this.intro = true;
+    this.quality(this.e.perf.spec); this.relayout(); this.e.cameras.set("orbit", { dist: 5.4, high: 1.9, look: 1 }); this.intro = true;
   }
+  relayout() { this.e.input.setLayout(raceLayout(this.p.game)); this.showItem?.(); this.lit = undefined; }
   makeBody(info) { return new Rider(this.kit, info); }
   /** Melanjutkan setelah halaman dimuat ulang. */
   restore(pos, live) { const q = this.track.near(pos.x, pos.z), s = this.track.at(q.s, Math.max(-3, Math.min(3, q.d))); this.b = newVehicle(s.x, s.z, s.a, s.y); this.prev = { ...this.b }; this.pr = { ...newProgress(q.s), n: live.n ?? 0 }; this.q = this.track.near(s.x, s.z); }
@@ -31,7 +34,7 @@ export class RaceScene extends MatchScene {
   step(dt) {
     const { input, audio, cameras } = this.e, b = this.b, t = this.track; this.prev = { x: b.x, y: b.y, z: b.z, a: b.a, pitch: b.pitch, lean: b.lean }; this.time += dt;
     let inp = { steer: input.steer(), gas: input.held("gas"), brake: input.held("brake") };
-    if (!this.running) inp = { steer: 0, gas: false, brake: false }; else if (this.finished) { inp = assistInput(t, b, { steer: 0, gas: false, brake: false }, "penuh"); if (b.v > 9) inp.gas = false; } else inp = assistInput(t, b, inp, this.assist);
+    if (!this.running) inp = { steer: 0, gas: false, brake: false }; else if (this.finished) { inp = assistInput(t, b, { steer: 0, gas: false, brake: false }, "penuh"); if (b.v > 9) inp.gas = false; } else { if (prefs.gas === "auto") inp.gas = autoGas(t, b, inp); inp = assistInput(t, b, inp, this.assist); }
     if (this.running && !this.finished && input.take("reset")) this.reset();
     const k = this.spec; k.top = this.top * onRoadFactor(t, this.q, k.rough) * this.pull; if (this.running && !this.finished) this.drive?.(inp, k, dt); this.boost = Math.max(0, this.boost - dt); inp.boost = this.boost > 0;
     stepVehicle(b, inp, this.world, dt, k); const f = fence(t, b); this.q = f.q; if (f.hit) b.ev.push("hit");

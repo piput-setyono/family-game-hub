@@ -57,9 +57,14 @@ Cara kerja game 3D dijelaskan di [docs/GAME-3D.md](docs/GAME-3D.md).
 ![Juara Atletik 3D](docs/atletik.png)
 ![Taman 3D](docs/taman.png)
 
-## Menyetir dengan memiringkan HP
+## Pengaturan semua game (⚙️ di beranda)
 
-Tekan ikon **📱** di layar permainan. Moto Rush, Super Kart, Jalan Raya, Kart Racing, dan Taman 3D: miringkan seperti setir. Sky Fighter: miring untuk berbelok, tarik ke badan untuk naik. Bola Hamster: miring ke arah tujuan. Motocross: mengatur moncong saat melayang. Maze Room: menoleh. Jago Bidik punya tombolnya sendiri. Pilihan diingat, tombol di layar tetap berfungsi, dan posisi HP saat mulai dianggap lurus.
+Kode: `core/prefs.js` (pilihan pemain, disimpan di HP), `games/common/race-layout.js` (susunan tombol), `ui/settings.js` (layar pengaturan).
+
+- **Cara menyetir balapan.** *Kiri dan kanan layar* (bawaan): belok di pojok kiri dan kanan, Rem dan Drift/Turbo di atasnya. *Setir di kiri*: kedua tombol belok di kiri, sisanya di kanan. *Miringkan HP*: tanpa tombol belok; bila sensornya mati, tombol belok muncul lagi.
+- **Gas otomatis** menyala sejak awal dan mengendur sedikit di tikungan tajam. Bisa dimatikan.
+- **Kamera**: sesuai game, belakang, mata pemain, atau dari atas. Tombol 📷 saat bermain mengganti kamera untuk game itu saja. Game dengan kamera khusus (atletik, panah, karambol, bisbol, petualang, zuma, benteng, Maze Room, dan Kart klasik 2D) tidak ikut berubah.
+- **Sensor gerak** (`core/tilt.js`): di balapan mengikuti cara menyetir; di pesawat, hamster, panah, dan lainnya mengikuti pilihannya sendiri. Dihitung dari arah gravitasi sehingga tidak melenceng. iPhone/iPad meminta izin lewat ketukan. Kunci rotasi layar supaya tampilan tidak berputar.
 
 ## Obrolan suara
 

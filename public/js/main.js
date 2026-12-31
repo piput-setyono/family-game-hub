@@ -10,12 +10,15 @@ import { call } from "./backend/index.js";
 import { Room } from "./net/room.js";
 import { Voice } from "./net/voice.js";
 import { tilt } from "./core/tilt.js";
+import { prefs } from "./core/prefs.js";
+import { steerNow } from "./games/common/race-layout.js";
+import { bindSettings } from "./ui/settings.js";
 import { KartSession, preload as preloadKart } from "./games/kart/session.js";
 import { FaceSession } from "./games/face/session.js";
 import { NagaSession } from "./games/naga/session.js";
 import { openBank, bankCounts } from "./games/face/bank.js";
 import { CHARACTER_IDS, ROOM } from "./shared/config.js";
-import { QUALITY, savedQuality, saveQuality } from "./core/performance-manager.js";
+import { QUALITY } from "./core/performance-manager.js";
 import { packAvatar, randomAvatar, savedAvatar, saveAvatar, unpackAvatar } from "./core/avatar.js";
 import { show3d, styleRows } from "./ui/avatar-view.js";
 import { closeGuide, firstSetup, guideOnce, openGuide } from "./ui/start.js";
@@ -71,7 +74,7 @@ function useAccount(a) {
 }
 acc.listeners.add(useAccount);
 
-const PAGES = { home: () => {}, ranks: () => openBoard(), profile: () => { $("gfx").value = savedQuality(); paintMyLook(); openProfile(); } };
+const PAGES = { home: () => {}, ranks: () => openBoard(), profile: () => { paintMyLook(); openProfile(); } };
 function go(page) { show(page); rooms(page === "home"); PAGES[page](); for (const b of document.querySelectorAll("#nav [data-go]")) b.setAttribute("aria-current", b.dataset.go === page ? "page" : "false"); }
 for (const b of document.querySelectorAll("[data-go]")) b.onclick = () => { audio.play("tap"); go(b.dataset.go); };
 $("chipFace").closest("button").onclick = () => { audio.play("tap"); if (acc.accounts().length) openWho(); else go("profile"); };
@@ -112,7 +115,6 @@ $("openPark").onclick = (e) => { audio.play("tap"); busy(e.currentTarget, openPa
 $("w3Retry").onclick = (e) => busy(e.currentTarget, openPark);
 $("w3Back").onclick = () => { closePark(); go("home"); };
 $("gfx").replaceChildren(...Object.entries(QUALITY).map(([v, q]) => new Option(q.name, v)));
-$("gfx").onchange = () => { saveQuality($("gfx").value); audio.play("tap"); };
 
 // ---- Gaya karakter 3D (dipakai semua game 3D) ---------------------------------
 function paintLook(avatar) { styleRows($("lookRows"), avatar, setLook); show3d($("lookFace"), packAvatar(avatar)); }
@@ -246,7 +248,7 @@ $("rematch").onclick = (e) => solo ? (solo.start(), playSolo()) : busy(e.current
 const paintMute = () => document.querySelectorAll("[data-mute]").forEach((b) => { b.textContent = audio.isMuted() ? "🔇" : "🔊"; b.setAttribute("aria-label", audio.isMuted() ? "Nyalakan suara" : "Matikan suara"); });
 document.querySelectorAll("[data-mute]").forEach((b) => (b.onclick = () => { audio.setMuted(!audio.isMuted()); paintMute(); }));
 paintMute();
-$("controls").dataset.steer = store.get("steer") === "buttons" ? "buttons" : "stick";
+const paintSteer = () => { const how = steerNow(), d = $("controls").dataset; d.setir = how; d.gas = prefs.gas; d.steer = how === "kiri" && store.get("steer") === "stick" ? "stick" : "buttons"; $("steerMode").hidden = how !== "kiri"; }; paintSteer(); tilt.listeners.add(paintSteer); prefs.listeners.add(paintSteer); bindSettings({ audio, paintMute });
 $("steerMode").onclick = () => { const m = $("controls").dataset.steer === "stick" ? "buttons" : "stick"; store.set("steer", m); session?.controls ? session.controls.setMode(m) : ($("controls").dataset.steer = m); };
 
 guardTouch();

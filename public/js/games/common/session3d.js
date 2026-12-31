@@ -7,6 +7,9 @@ import { packAvatar, savedAvatar } from "../../core/avatar.js";
 import { SLOT_COLORS } from "../../core/rider.js";
 import { RemoteTrack3D, Sender3D } from "../../net/track3d.js";
 import { isBot } from "../../shared/bots.js";
+import { GAME_CAMERAS, prefs } from "../../core/prefs.js";
+import { tilt } from "../../core/tilt.js";
+import { steerKey } from "./race-layout.js";
 import { BotCrew } from "./bot-crew.js";
 
 /** Mengunduh model selagi menunggu di lobby; browser menyimpannya di cache. */
@@ -18,8 +21,14 @@ export class Session3D {
   constructor(room) {
     const { data } = room; this.room = room; this.round = data.meta.round; this.race = data.race; this.opt = data.options; this.alive = true; this.tracks = {}; this.wait = null; this.pend = null;
     show("race3d"); $("race3d").dataset.game = data.meta.game; $("r3Load").hidden = false; $("r3Bar").style.transform = "scaleX(0)"; $("r3Error").hidden = true; $("r3Msg").replaceChildren(); $("r3Assist").hidden = $("r3Map").hidden = $("r3Dash").hidden = $("r3Gauge").hidden = true; $("r3Gauge").className = ""; $("r3Info").textContent = "";
-    $("r3Retry").onclick = () => this.open();
+    $("r3Retry").onclick = () => this.open(); $("r3Cam").hidden = true; $("r3Cam").onclick = () => this.nextCamera(); this.offPrefs = () => { prefs.listeners.delete(this.heard); tilt.listeners.delete(this.sensor); }; this.heard = () => this.onPrefs(); prefs.listeners.add(this.heard); this.key = steerKey(); this.sensor = () => { if (this.key === steerKey()) return; this.key = steerKey(); this.scene?.relayout?.(); }; tilt.listeners.add(this.sensor);
   }
+  get camGame() { const g = this.room.data.meta.game; return g === "olahraga" && this.opt.sport === "bisbol" ? "bisbol" : g; }
+  /** Kamera pilihan pemain: diingat per game, bawaannya dari Pengaturan. */
+  setCamera(view) { const s = this.scene, C = this.engine?.cameras, list = GAME_CAMERAS[this.camGame]; $("r3Cam").hidden = !list; if (!s || !C || !list) return; if (C.scene !== s) C.player(s, this.camGame, view); else C.look(view); if (this.camGame === "trail") s.relayout(); }
+  nextCamera() { const list = GAME_CAMERAS[this.camGame], k = Object.keys(list ?? {}); if (!k.length) return; const v = k[(k.indexOf(prefs.camOf(this.camGame)) + 1) % k.length]; prefs.setCamOf(this.camGame, v); toast(`Kamera: ${list[v]}`); this.engine?.audio.play("tap"); }
+  /** Pengaturan diganti saat bermain. */
+  onPrefs() { this.key = steerKey(); this.setCamera(prefs.camOf(this.camGame)); this.scene?.relayout?.(); this.paintAssist?.(); }
   /** Dipanggil anak kelas setelah siap. */
   begin() { if (BotCrew.has(this.live)) this.crew = new BotCrew(this, this.call); this.offPos = this.room.onPos3((all) => this.onPositions(all)); this.timer = setInterval(() => this.tick(), 250); this.open(); this.tick(); }
   labels(a, b) { $("r3PlaceL").textContent = a; $("r3LapL").textContent = b; }
@@ -36,7 +45,7 @@ export class Session3D {
     try {
       this.engine?.destroy(); this.engine = new Engine3D($("r3View"), { onNotice: toast }); const { Scene, params } = this.sceneSpec();
       const s = await this.engine.start(Scene, { ...params, slot: this.mine?.slot ?? 0, team: this.mine?.team, color: colorOf(this.mine), look: packAvatar(savedAvatar()), name: me.name, ride: me.ride, clock: () => this.clock(), onFrame: (dt) => this.frame(dt), onEvent: (t, ms = 900) => this.msg(t, ms) }, (p) => { if (this.alive) $("r3Bar").style.transform = `scaleX(${p})`; });
-      if (!this.alive || !s) return; this.scene = s;
+      if (!this.alive || !s) return; this.scene = s; this.setCamera(prefs.camOf(this.camGame));
     } catch (e) { console.warn("game 3D", e); if (!this.alive) return; this.engine?.destroy(); this.engine = null; $("r3Load").hidden = true; $("r3Error").hidden = false; $("r3ErrorText").textContent = ["GraphicsError", "AssetError"].includes(e.name) ? e.message : "Permainan belum bisa dibuka. Coba lagi ya."; return; }
     $("r3Load").hidden = true; this.room.sceneReady?.(); this.sender = new Sender3D((p) => this.room.writePos3(p)); const live = this.mine ?? {}, late = serverNow() > this.race.startAt + 1500;
     if (this.selfPos && late) this.scene.restore(this.selfPos, live); this.ready?.(this.scene, live, late); if (serverNow() > this.race.startAt - 3400) this.scene.begin();
@@ -75,5 +84,5 @@ export class Session3D {
   board(rows) { $("r3Board").replaceChildren(...rows.slice(0, 8).map((r) => { const dot = el("i"); dot.style.background = r.color; return el("li", { class: `${r.me ? "me" : ""}${r.me || this.room.isOnline(r.id) ? "" : " off"}` }, dot, el("b", { textContent: r.name }), el("span", { textContent: r.note ?? "" })); })); }
   time(text, low = false) { $("r3Time").textContent = text; $("r3Time").classList.toggle("low", low); }
   resumeAudio() { this.engine?.audio.resume(); }
-  destroy() { this.alive = false; clearInterval(this.timer); this.offPos?.(); this.engine?.destroy(); this.engine = null; this.scene = null; $("r3Msg").replaceChildren(); }
+  destroy() { this.alive = false; this.offPrefs?.(); clearInterval(this.timer); this.offPos?.(); this.engine?.destroy(); this.engine = null; this.scene = null; $("r3Msg").replaceChildren(); }
 }
