@@ -1,6 +1,7 @@
 // Lambang roh tiap keluarga: digambar sendiri dari bidang sederhana, dipakai di tengah gangsing, di kartu, dan sebagai roh saat jurus.
-import { CanvasTexture, SRGBColorSpace } from "../../../vendor/three.js";
-import { FAMILIES } from "../data/parts.js";
+import { CanvasTexture, Color, SRGBColorSpace } from "../../../vendor/three.js";
+import { BLADES, CORES, FAMILIES, FEET, LAUNCHERS } from "../data/parts.js";
+import { bladeLook, coreLook, footLook } from "./looks.js";
 
 /** Titik sisi kanan; sisi kiri dicerminkan. Tiap bidang: [warna, titik, cermin terpisah?] */
 const INK = "#1b1440", ART = {
@@ -23,3 +24,16 @@ const urls = {};
 /** Gambar untuk antarmuka. */
 export function emblemUrl(fam) { if (!urls[fam]) { const cv = document.createElement("canvas"); cv.width = cv.height = 128; drawEmblem(cv.getContext("2d"), 128, fam); urls[fam] = cv.toDataURL(); } return urls[fam]; }
 export function emblemTexture(fam, opt) { const cv = document.createElement("canvas"); cv.width = cv.height = 256; drawEmblem(cv.getContext("2d"), 256, fam, opt); const t = new CanvasTexture(cv); t.colorSpace = SRGBColorSpace; return t; }
+
+// ---- Gambar komponen untuk kartu: dilihat dari atas (Bilah, Inti) atau dari samping (Kaki) ----
+const pics = {}, hsl = (id) => { const L = bladeLook(id); return `#${new Color(FAMILIES[BLADES[id].fam].color).offsetHSL(L.hue, 0, L.light).getHexString()}`; };
+const round = (c, f, k, color, line = INK, w = 5) => { c.beginPath(); for (let i = 0; i <= 90; i++) { const t = (i / 90) * 2 * Math.PI, r = f(t) * k; c[i ? "lineTo" : "moveTo"](Math.sin(t) * r, -Math.cos(t) * r); } c.closePath(); c.fillStyle = color; c.fill(); if (w) { c.lineWidth = w; c.strokeStyle = line; c.stroke(); } };
+function drawPart(c, slot, id, evo) {
+  if (slot === "blade") {
+    const L = bladeLook(id), F = FAMILIES[BLADES[id].fam], k = 57; if (evo >= 3) round(c, () => 1.06, k, F.glow, F.glow, 0); round(c, L.low, k * (evo ? 0.98 : 1), hsl(id), evo ? "#c77f14" : INK, evo ? 6 : 4); round(c, L.high, k, L.metal, INK, 3); if (evo >= 2) for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.62; c.save(); c.rotate(a); c.fillStyle = "#ffc53d"; c.fillRect(-7, -k * 0.84, 14, 11); c.strokeStyle = INK; c.lineWidth = 2; c.strokeRect(-7, -k * 0.84, 14, 11); c.restore(); }
+    for (let i = 0; i < L.gems; i++) { const a = (i / L.gems) * 6.283 + 0.5; c.beginPath(); c.arc(Math.sin(a) * k * 0.66, -Math.cos(a) * k * 0.66, 4.5, 0, 7); c.fillStyle = F.glow; c.fill(); } const e = document.createElement("canvas"); e.width = e.height = 128; drawEmblem(e.getContext("2d"), 128, BLADES[id].fam); c.drawImage(e, -27, -27, 54, 54);
+  } else if (slot === "core") { const L = coreLook(id), C = CORES[id]; if (L.ring) round(c, () => 1, 58, "#ffffff"); const f = L.n < 20 ? (t) => { const s = (2 * Math.PI) / L.n, q = ((t % s) + s) % s; return (0.95 * Math.cos(s / 2)) / Math.cos(q - s / 2); } : (t) => L.r(t) * 2.05; round(c, f, 54, C.color); round(c, () => 0.55, 54, "#fffaf0", INK, 4); }
+  else if (slot === "foot") { const L = footLook(id), f = FEET[id], P = [...L.rings, [0.12, 0.224], [0.17, 0.235]], X = 235, Y = 560; c.beginPath(); for (const [y, r] of P) c.lineTo(r * X, 48 - y * Y); for (const [y, r] of [...P].reverse()) c.lineTo(-r * X, 48 - y * Y); c.closePath(); c.fillStyle = f.color; c.lineWidth = 5; c.strokeStyle = INK; c.stroke(); c.fill(); for (let i = 0; i < L.studs; i++) { c.fillStyle = "#ffffffc0"; const x = ((i + 0.5) / L.studs - 0.5) * 70; c.fillRect(x - 4, -6, 8, 20); } }
+  else { const L = LAUNCHERS[id]; c.fillStyle = L.color; c.strokeStyle = INK; c.lineWidth = 5; c.beginPath(); c.roundRect(-34, -22, 50, 48, 12); c.fill(); c.stroke(); c.beginPath(); c.roundRect(-20, 18, 20, 36, 8); c.fill(); c.stroke(); c.beginPath(); c.moveTo(16, -4); c.lineTo(42, -4); c.stroke(); c.beginPath(); c.arc(48, -4, 9, 0, 7); c.fillStyle = "#fffaf0"; c.fill(); c.stroke(); }
+}
+export function partUrl(slot, id, evo = 0) { const k = `${slot}/${id}/${evo}`; if (!pics[k]) { const cv = document.createElement("canvas"); cv.width = cv.height = 128; const c = cv.getContext("2d"); c.translate(64, 64); c.lineJoin = "round"; drawPart(c, slot, id, evo); pics[k] = cv.toDataURL(); } return pics[k]; }

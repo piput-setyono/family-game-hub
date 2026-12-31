@@ -16,7 +16,7 @@ import { addSky } from "../../../monster/js/scenes/sky.js";
 const FILES = [CHARACTER_FILE, "environment/taman.glb"], TABLE = { x: 9.9, y: 1.06, z: -5.2 }, POD = { y: 1.02 }, WOOD = "#b9743c", WOOD2 = "#8a5128", CREAM = "#fff1d0", RED = "#f0503c", BLUE = "#2f7df6", GOLD = "#ffc53d";
 const LAYOUT = { stick: true, look: true, buttons: [{ id: "jump", label: "Lompat", icon: "⬆️", keys: ["Space"], big: true }] };
 export class VillageScene {
-  constructor(engine, { kit, start = START, onPlace = () => {} }) { this.e = engine; this.kit = kit; this.start = start; this.onPlace = onPlace; this.root = new Scene(); this.trash = []; this.time = 0; this.pop = 0; this.turn = 0.4; }
+  constructor(engine, { kit, evo = 0, start = START, onPlace = () => {} }) { this.e = engine; this.kit = kit; this.evo = evo; this.start = start; this.onPlace = onPlace; this.root = new Scene(); this.trash = []; this.time = 0; this.pop = 0; this.turn = 0.4; }
   own(x) { this.trash.push(x); return x; }
   async load(progress) {
     const g = await this.e.assets.loadAll(FILES, progress), list = plants(); this.sun = addSky(this.root, (x) => this.own(x)); this.mat = paletteMaterial(); this.flat = this.own(new MeshLambertMaterial({ vertexColors: true }));
@@ -24,18 +24,18 @@ export class VillageScene {
     add(instances(AssetManager.geometry(g[FILES[1]], "awan"), this.mat, Array.from({ length: 8 }, (_, i) => ({ x: Math.cos(i * 0.8) * (34 + (i % 3) * 12), y: 18 + (i % 4) * 3, z: Math.sin(i * 0.8) * (34 + (i % 3) * 12), s: 1.5 + (i % 3) * 0.6, a: i }))));
     const far = this.own(new CircleGeometry(120, 40)); far.rotateX(-Math.PI / 2); const grass = new Mesh(far, this.own(new MeshLambertMaterial({ color: 0x86dc7c }))); grass.position.y = -0.03; this.root.add(grass);
     for (const s of [this.ground(), this.build()]) { const m = new Mesh(this.own(s.geometry()), this.flat); m.receiveShadow = true; m.castShadow = s.tall; this.root.add(m); }
-    const post = (x, z, r, top = 3) => ({ x, y: 0, z, r, top }), [A, B, C] = PLACES;
-    this.world = new ArcadeWorld({ height: () => 0, radius: EDGE, boxes: [{ x: B.x + 0.6, y: 1.6, z: B.z, hx: 2.6, hy: 1.6, hz: 2.6 }], posts: [post(0, 0, 1.5, 1), post(A.x, A.z, 4.4), post(-2.7, -8.3, 0.4), post(2.7, -8.3, 0.4), post(TABLE.x, TABLE.z, 0.85, 1), post(C.x, C.z - 1.1, 0.35), post(C.x, C.z, 0.35), post(C.x, C.z + 1.1, 0.35), ...list.filter((p) => p.big).map((p) => post(p.x, p.z, 0.45 * p.s))] });
-    this.top = new TopView(this.kit, { scale: 2 }); this.root.add(this.top.root); this.bench = new TopView(this.kit, { scale: 1.15 }); this.root.add(this.bench.root); this.blobs = this.own(new BlobShadows(76)); this.blobs.begin(); for (const p of list) if (p.big) this.blobs.add(p.x, 0, p.z, p.s); this.fixed = this.blobs.n; this.root.add(this.blobs.mesh); this.sparks = this.own(new Sparks(36)); this.root.add(this.sparks.mesh);
+    const post = (x, z, r, top = 3) => ({ x, y: 0, z, r, top }), [A, B, T, H, C] = PLACES;
+    this.world = new ArcadeWorld({ height: () => 0, radius: EDGE, boxes: [{ x: B.x + 0.6, y: 1.6, z: B.z, hx: 2.6, hy: 1.6, hz: 2.6 }], posts: [post(0, 0, 1.5, 1), post(A.x, A.z, 4.4), post(-2.7, -8.3, 0.4), post(2.7, -8.3, 0.4), post(TABLE.x, TABLE.z, 0.85, 1), post(T.x, T.z, 2.7), post(H.x, H.z, 3), post(C.x, C.z - 1.1, 0.35), post(C.x, C.z, 0.35), post(C.x, C.z + 1.1, 0.35), ...list.filter((p) => p.big).map((p) => post(p.x, p.z, 0.45 * p.s))] });
+    this.top = new TopView(this.kit, { scale: 2, evo: this.evo }); this.root.add(this.top.root); this.bench = new TopView(this.kit, { scale: 1.15, evo: this.evo }); this.root.add(this.bench.root); this.blobs = this.own(new BlobShadows(76)); this.blobs.begin(); for (const p of list) if (p.big) this.blobs.add(p.x, 0, p.z, p.s); this.fixed = this.blobs.n; this.root.add(this.blobs.mesh); this.sparks = this.own(new Sparks(36)); this.root.add(this.sparks.mesh);
     this.me = new Character(g[FILES[0]], savedAvatar()); this.root.add(this.me.root); this.b = newRunner(this.start.x, this.start.z, this.start.a); this.prev = { ...this.b }; this.e.input.enabled = true; this.e.input.root.hidden = false; this.e.input.setLayout(LAYOUT); this.setShop(false); this.e.cameras.player(this, "kampung", prefs.cam === "belakang" ? "bawaan" : prefs.cam); this.quality(this.e.perf.spec);
   }
   ground() {
     const s = new Solid(), ring = (r0, r1, y, colors, n = 48) => s.loft([{ y, r: r1, c: (i) => colors[i % colors.length] }, { y: y + 0.001, r: r0, c: colors[0] }], { n }); ring(6.4, 9, 0.02, ["#ffd99a", "#fbcf86"]); ring(5.9, 6.4, 0.03, ["#ff9f6b", "#fff1d0"]); ring(0, 5.9, 0.02, ["#ffe9bf", "#ffe2ae"]); ring(2.1, 2.5, 0.035, [BLUE, CREAM], 24);
     const path = (x0, z0, x1, z1, w) => { const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz), n = Math.round(l / 1.1), px = (dz / l) * w, pz = (-dx / l) * w; for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n, P = (t, k) => [x0 + dx * t + px * k, 0.015, z0 + dz * t + pz * k]; s.quad(P(a, -1), P(a, 1), P(b, 1), P(b, -1), i % 2 ? "#ffd99a" : "#fbcf86"); } };
-    path(0, 8.4, 0, 20, 1.7); path(0, -8.4, 0, -13, 2.1); path(8.2, -2.5, 13, -2.5, 1.9); path(-8.2, 0, -20, 0, 1.4); return s;
+    path(0, 8.4, 0, 20, 1.7); path(0, -8.4, 0, -13, 2.1); path(8.2, -2.5, 13, -2.5, 1.9); path(-8.2, 0, -20, 0, 1.4); path(7, 4.6, 10.4, 6.8, 1.7); path(-7, 4.6, -10.4, 6.8, 1.7); return s;
   }
   build() {
-    const s = new Solid(); s.tall = true; const [A, B, C] = PLACES, star = (t) => 0.62 + 0.38 * Math.max(0, Math.cos(t * 5)) ** 2;
+    const s = new Solid(); s.tall = true; const [A, B, T, H, C] = PLACES, star = (t) => 0.62 + 0.38 * Math.max(0, Math.cos(t * 5)) ** 2;
     // Panggung tengah untuk gangsing andalan
     s.move(0, 0, 0); s.loft([{ y: 0, r: 1.55, c: WOOD2 }, { y: 0.32, r: 1.45, c: RED }, { y: 0.42, r: 1.45, c: CREAM }, { y: 0.46, r: 1.15, c: WOOD }, { y: 0.92, r: 0.95, c: GOLD }, { y: 1, r: 0.95, c: CREAM }], { n: 24, cap: CREAM });
     // Arena: gelanggang kayu bundar dengan atap terbuka dan umbul-umbul
@@ -49,6 +49,13 @@ export class VillageScene {
     const f = B.x - 1.63; s.move(f, 0.25, B.z, B.a); s.box(1.3, 1.9, 0.08, WOOD); for (const z of [-1.5, 1.5]) { s.move(f, 1.15, B.z + z, B.a); s.box(0.9, 0.9, 0.08, "#8fdcff"); } s.move(f - 0.25, 2.2, B.z, B.a); s.box(3.6, 0.1, 0.8, RED);
     // Meja kerja di samping bengkel
     s.move(TABLE.x, 0, TABLE.z); s.loft([{ y: 0, r: 0.35, c: WOOD2 }, { y: 0.8, r: 0.28, c: WOOD2 }, { y: 0.85, r: 0.95, c: WOOD }, { y: 1, r: 0.95, c: "#d99a5b" }], { n: 20, cap: "#e8b87a" });
+    // Toko: kios bundar beratap garis dengan dagangan di meja
+    s.move(T.x, 0, T.z, T.a); s.loft([{ y: 0, r: 2.75, c: "#c9b8a0" }, { y: 0.2, r: 2.7, c: "#e8d9bd" }], { n: 20, cap: "#e8d9bd" }); s.loft([{ y: 0.2, r: 2, c: CREAM }, { y: 2.5, r: 2, c: CREAM }], { n: 12 }); s.loft([{ y: 2.35, r: 3.05, c: (i) => (i % 2 ? GOLD : CREAM) }, { y: 2.6, r: 2.95, c: (i) => (i % 2 ? GOLD : CREAM) }, { y: 4, r: 0.5, c: RED }, { y: 4.25, r: 0.5, c: RED }], { n: 16, cap: RED, base: "#d9932b" });
+    const at = (P, lx, y, lz, turn = 0) => { const c = Math.cos(P.a), q = Math.sin(P.a); s.move(P.x + lx * c + lz * q, y, P.z - lx * q + lz * c, P.a + turn); }; at(T, 0, 0.2, 1.95); s.box(2.9, 0.95, 0.8, WOOD, "#d99a5b"); at(T, 0, 1.3, 1.72); s.box(2.6, 0.9, 0.5, "#5a3a22"); Object.values(FAMILIES).slice(0, 5).forEach((F, i) => { at(T, -1.1 + i * 0.55, 1.16, 2.1); s.loft([{ y: 0, r: 0.08, c: F.color }, { y: 0.09, r: (t) => 0.21 * star(t), c: F.color }, { y: 0.16, r: (t) => 0.19 * star(t), c: F.glow }], { n: 20, cap: F.glow }); });
+    at(T, 0, 4.25, 0); s.loft([{ y: 0, r: 0.12, c: GOLD }, { y: 0.2, r: 0.12, c: GOLD }], { n: 8 }); at(T, 0, 4.45, 0, 0); for (const k of [0.08, -0.08]) { at(T, 0, 5.05, k); for (let i = 0; i < 20; i++) { const a = (i / 20) * 6.283, b = ((i + 1) / 20) * 6.283, P = [[0, 0, 0], [Math.cos(a) * 0.62, Math.sin(a) * 0.62, 0], [Math.cos(b) * 0.62, Math.sin(b) * 0.62, 0]]; k > 0 ? s.tri(P[0], P[1], P[2], i % 4 ? GOLD : "#ffe08a") : s.tri(P[0], P[2], P[1], GOLD); } }
+    // Balai Koleksi: pendapa bundar bertiang dengan kubah
+    s.move(H.x, 0, H.z, H.a); s.loft([{ y: 0, r: 3.1, c: "#d8c9ae" }, { y: 0.18, r: 3.1, c: "#efe2c6" }, { y: 0.18, r: 2.85, c: "#d8c9ae" }, { y: 0.38, r: 2.85, c: "#efe2c6" }], { n: 28, cap: "#efe2c6" }); s.loft([{ y: 0.38, r: 1.75, c: "#7a5cd0" }, { y: 2.7, r: 1.75, c: "#7a5cd0" }], { n: 24 }); for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283 + 0.39; at(H, Math.sin(a) * 2.4, 0.38, Math.cos(a) * 2.4); s.loft([{ y: 0, r: 0.27, c: GOLD }, { y: 0.16, r: 0.19, c: CREAM }, { y: 2.1, r: 0.17, c: CREAM }, { y: 2.32, r: 0.28, c: GOLD }], { n: 10 }); }
+    s.move(H.x, 2.7, H.z, H.a); s.loft([{ y: 0, r: 2.95, c: CREAM }, { y: 0.35, r: 2.95, c: GOLD }, { y: 0.45, r: 2.5, c: "#8f6fe6" }, { y: 1.2, r: 2.15, c: "#7a5cd0" }, { y: 1.8, r: 1.35, c: "#8f6fe6" }, { y: 2.1, r: 0.4, c: GOLD }, { y: 2.4, r: 0.12, c: GOLD }], { n: 24, base: "#c8b48c" }); s.move(H.x, 5.05, H.z); s.loft([{ y: 0, r: 0.08, c: GOLD }, { y: 0.24, r: (t) => 0.7 * star(t), c: GOLD }, { y: 0.4, r: (t) => 0.7 * star(t), c: "#ffe08a" }, { y: 0.55, r: 0.2, c: RED }], { n: 40, cap: RED }); at(H, 0, 0.38, 1.72); s.box(1.1, 1.8, 0.12, "#3b2a7a");
     // Papan Hadir
     for (const z of [-1.25, 1.25]) { s.move(C.x, 0, C.z + z); s.box(0.26, 2.7, 0.26, WOOD2); } s.move(C.x, 0.85, C.z, C.a); s.box(2.9, 1.7, 0.16, WOOD); s.move(C.x + 0.09, 1.0, C.z, C.a); s.box(2.6, 1.4, 0.06, CREAM); Object.values(FAMILIES).forEach((F, i) => { s.move(C.x + 0.16, 1.12 + (i % 2) * 0.6, C.z - 0.85 + Math.floor(i / 2) * 0.85, C.a); s.box(0.62, 0.42, 0.04, F.color); }); s.move(C.x, 2.6, C.z, C.a); s.box(3.4, 0.16, 0.9, BLUE, BLUE);
     // Pagar rendah di tepi kampung
@@ -57,7 +64,9 @@ export class VillageScene {
   quality(q) { this.e.cameras.resize(this.e.renderer.width, this.e.renderer.height, q.far * 1.5); this.sun.castShadow = q.shadows; this.me.shadows(q.shadows); for (const k of ["semak", "bunga"]) { const m = this.plants[k]; m.userData.all ??= m.count; m.count = Math.round(m.userData.all * q.density); } this.root.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); }
   /** Masuk atau keluar bengkel: kamera mendekati gangsing di meja. */
   setShop(on) { this.shop = on; const wide = this.e.renderer.width >= this.e.renderer.height; this.e.input.enabled = !on; this.e.input.root.hidden = on; if (on) { this.e.cameras.set("iso", { dist: 2.7, high: 1.9, look: 0.12, fov: 38, yaw: Math.PI * 0.76 }); this.e.cameras.shift(wide ? 0.24 : 0, wide ? 0 : 0.27); } else this.e.cameras.set("follow", { dist: 6.4, high: 3.2, look: 1.2 }); this.me.root.visible = !on; }
-  setKit(kit, show = true) { this.kit = kit; this.top.set(kit); this.bench.set(kit); if (show) this.pop = 1; }
+  setKit(kit, evo = 0) { this.kit = kit; this.evo = evo; this.top.set(kit, evo); this.preview(kit, evo); }
+  /** Hanya gangsing di meja, untuk melihat komponen yang belum dimiliki. */
+  preview(kit, evo = 0) { this.bench.set(kit, evo); this.pop = 1; }
   screen(x, y, z) { const v = (this.v3 ??= this.e.cameras.camera.position.clone()).set(x, y, z).project(this.e.cameras.camera); return v.z > 1 ? null : { x: ((v.x + 1) / 2) * this.e.renderer.width, y: ((1 - v.y) / 2) * this.e.renderer.height }; }
   cheer() { this.wave = 1.2; }
   step(dt) {

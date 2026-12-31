@@ -12,6 +12,7 @@ import { spec } from "../systems/battle.js";
 import { packCard, readCard } from "../systems/save.js";
 
 const fk = (k) => { try { return localStorage.getItem(`fk.${k}`); } catch { return null; } }, b36 = (n) => Math.floor(n).toString(36);
+const OLD = "Versi game di kedua HP berbeda. Muat ulang halaman ini di kedua HP.";
 export class Crowd {
   /** c: { scene(), save(), busy(), doing(), ask(judul, isi, ya, tidak), play(), paint(), duel(q), over(q, hasil), closeAll() } */
   constructor(c) { this.c = c; this.net = null; this.tries = 0; this.gone = {}; this.rows = {}; this.last = { x: 0, y: 0, z: 0, a: 0, v: 0 }; setInterval(() => this.tick(), 50); document.addEventListener("visibilitychange", () => this.rest()); }
@@ -49,7 +50,7 @@ export class Crowd {
 
   // ---- Ajakan ----
   challenge(id) {
-    const r = this.net?.data, name = cleanName(r?.players[id]?.name, 14) || "Teman"; if (!r?.players[id] || this.asked || this.duel) return; const a = (this.asked = { to: id, name, t: now() }); this.net.write(`live/q/${id}/${me()}`, { t: Math.floor(now()) }).catch(() => {}); toast(`Mengajak ${name} bertanding. Tunggu jawabannya…`); this.c.paint();
+    const r = this.net?.data, name = cleanName(r?.players[id]?.name, 14) || "Teman"; if (!r?.players[id] || this.asked || this.duel) return; if (!this.same(id)) return toast(OLD); const a = (this.asked = { to: id, name, t: now() }); this.net.write(`live/q/${id}/${me()}`, { t: Math.floor(now()) }).catch(() => {}); toast(`Mengajak ${name} bertanding. Tunggu jawabannya…`); this.c.paint();
     setTimeout(() => { if (this.asked !== a) return; this.asked = null; this.net?.write(`live/q/${id}/${me()}`, null).catch(() => {}); toast(`${name} belum menjawab.`); this.c.paint(); }, CROWD.WAIT);
   }
   async mail(box, r) {
@@ -57,10 +58,12 @@ export class Crowd {
       const key = `${from}-${v?.t}`; if (this.read?.has(key)) continue; (this.read ??= new Set()).add(key); this.net.write(`live/q/${me()}/${from}`, null).catch(() => {}); const name = cleanName(r.players[from]?.name, 14) || "Teman";
       if (v?.no) { if (this.asked?.to === from) { this.asked = null; toast(v.no === "sibuk" ? `${name} sedang sibuk. Coba sebentar lagi.` : `${name} belum mau bertanding.`); this.c.paint(); } continue; } if (!r.players[from] || now() - v.t > CROWD.WAIT) continue;
       const no = (why) => this.net?.write(`live/q/${from}/${me()}`, { no: why, t: Math.floor(now()) }).catch(() => {}), mutual = this.asked?.to === from; if (mutual && from < me()) continue; if (this.duel || this.asking || (this.asked && !mutual) || (!mutual && this.c.busy())) { no("sibuk"); continue; }
-      const net = this.net; this.c.play("gem"); this.asking = true; const yes = mutual || (await this.c.ask(`${name} mengajak tanding!`, "Kekuatan disamakan. Dua ronde memenangkan pertandingan.", "Mau!", "Nanti dulu", CROWD.WAIT)); this.asking = false; if (this.net !== net || !net) return;
+      if (!this.same(from)) { no("tolak"); toast(OLD); continue; } const net = this.net; this.c.play("gem"); this.asking = true; const yes = mutual || (await this.c.ask(`${name} mengajak tanding!`, "Kekuatan disamakan. Dua ronde memenangkan pertandingan.", "Mau!", "Nanti dulu", CROWD.WAIT)); this.asking = false; if (this.net !== net || !net) return;
       if (!yes) no("tolak"); else if (!net.data?.players[from] || now() - v.t > CROWD.WAIT + 3000) toast(`${name} sudah tidak menunggu.`); else this.open(from);
     }
   }
+  /** Kedua HP harus memakai angka komponen yang sama, atau hasilnya bisa berbeda. */
+  same(id) { return readCard(this.net?.data?.live?.c?.[id])?.same === true; }
   open(a) { this.net.write(`live/d/${b36(now())}${a.slice(-4)}`, { a, b: me(), t: Math.floor(now()) }).catch(() => toast("Belum tersambung. Coba lagi ya.")); }
 
   // ---- Duel ----
@@ -70,7 +73,7 @@ export class Crowd {
     this.put(`r/${me()}`, q.card); this.news(d, r); }
   news(d, r) {
     const q = this.duel; if (!q || q.over) { if (q?.over) this.again(d, r); return; } q.d = d; if (r.players[q.foe]) q.seen = now(); const theirs = readCard(d.r?.[q.foe]);
-    if (theirs && !q.sides) { const mine = readCard(q.card); q.sides = [{ name: "Kamu", spec: spec(mine.kit) }, { name: q.name, spec: spec(theirs.kit), look: q.look }]; this.c.duel(q); }
+    if (theirs && !q.sides) { const mine = readCard(q.card); q.sides = [{ name: "Kamu", spec: spec(mine.kit), evo: mine.evo }, { name: q.name, spec: spec(theirs.kit), evo: theirs.evo, look: q.look }]; this.c.duel(q); }
     if (d.e) return this.finish(d.e.why === "berhenti" ? (d.e.w === me() ? "menang-berhenti" : "kalah-berhenti") : "putus"); const n = q.scene?.n; if (!n) return; const L = d.l?.[n];
     if (L?.[me()] && L?.[q.foe] && !d.t0?.[n] && q.first && q.set !== n) { q.set = n; this.put(`t0/${n}`, Math.floor(now() + 1300)); } if (L?.[me()] && L?.[q.foe] && d.t0?.[n] && !q.rounds[n]) this.launch(n, L, d.t0[n]);
     for (const k of Object.keys(q.rounds)) { const text = d.s?.[q.foe]?.[k]; if (text && text !== q.rounds[k].text) { q.rounds[k].text = text; q.rounds[k].net.receive(text, now()); q.fresh = now(); } }

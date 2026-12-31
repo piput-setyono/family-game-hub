@@ -16,7 +16,7 @@ export class Peers {
     const live = r.live ?? {}, t = this.now(); for (const id of this.list.keys()) if (!r.players[id]) this.drop(id);
     for (const [id, p] of Object.entries(r.players)) {
       if (id === this.me) continue; let q = this.list.get(id); if (!q) { q = { id, track: new RemoteTrack3D(), tag: $("world3d").insertBefore(el("div", { class: "tag" }, el("b"), el("span")), $("area")), at: null }; q.place = { id: `teman-${id}`, peer: id }; q.tag.hidden = true; this.list.set(id, q); }
-      q.name = cleanName(p.name, 14) || "Teman"; q.look = p.look ?? null; const pos = readPos(live.m?.[id]); if (pos) { q.track.push(pos, t); q.f = pos.f; } if (live.c?.[id] !== q.card) { q.card = live.c?.[id]; q.info = readCard(q.card); if (q.info) { if (q.top) q.top.set(q.info.kit); else { q.top = new TopView(q.info.kit, { scale: 0.62 }); q.top.root.visible = false; this.s.root.add(q.top.root); } } }
+      q.name = cleanName(p.name, 14) || "Teman"; q.look = p.look ?? null; const pos = readPos(live.m?.[id]); if (pos) { q.track.push(pos, t); q.f = pos.f; } if (live.c?.[id] !== q.card) { q.card = live.c?.[id]; q.info = readCard(q.card); if (q.info) { if (q.top) q.top.set(q.info.kit, q.info.evo); else { q.top = new TopView(q.info.kit, { scale: 0.62, evo: q.info.evo }); q.top.root.visible = false; this.s.root.add(q.top.root); } } }
       if (!q.body && !q.loading) this.body(q); const e = String(live.e?.[id] ?? "").split("|"); if (e[0] && e[0] !== q.hello) { const first = q.hello === undefined && t - parseInt(e[0], 36) > LAST; q.hello = e[0]; if (!first && EMOTES[e[1]]) { q.say = EMOTES[e[1]]; q.until = performance.now() + LAST; this.s.e.audio.play("gem"); } } else q.hello ??= "";
     }
   }

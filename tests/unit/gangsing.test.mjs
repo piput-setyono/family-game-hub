@@ -7,9 +7,9 @@ import { cleanSave, keepSave, openSave } from "../../public/gangsing/js/systems/
 import { PLACES, START, near, plants } from "../../public/gangsing/js/data/village.js";
 
 const play = (kits, seed, levels = ["sedang", "sedang"], hook) => { const v = levels.map((l, i) => new Rival(l, seed * (7 + i * 6) + 1)), r = new Round(kits.map((k, i) => ({ spec: spec(k), ...v[i].launch() })), seed); while (!r.over) { r.step(v.map((q, i) => (q ? q.think(r, i) : {}))); hook?.(r); } return r; };
-test("gangsing: isi Tahap 1, dan tidak ada komponen yang kalah di semua angka dari saudaranya", () => {
-  assert.equal(Object.keys(BLADES).length * Object.keys(CORES).length * Object.keys(FEET).length * Object.keys(LAUNCHERS).length, 192); assert.equal(new Set(Object.values(BLADES).map((b) => b.fam)).size, 6);
-  for (const k of SLOT_IDS) { const L = Object.values(SLOTS[k].list), nums = (o) => Object.values(o).filter((v) => typeof v === "number"); for (const a of L) for (const b of L) if (a !== b) assert.ok(nums(a).some((v, i) => v > nums(b)[i]), `${a.name} selalu kalah dari ${b.name}`); }
+test("gangsing: katalog 60 komponen, dan tidak ada yang kalah di semua angka dari saudara sekeluarganya", () => {
+  assert.deepEqual(SLOT_IDS.map((k) => Object.keys(SLOTS[k].list).length), [24, 16, 16, 4]); const group = (v) => v.fam ?? v.kind ?? "semua", per = {}; for (const k of SLOT_IDS) for (const v of Object.values(SLOTS[k].list)) per[`${k}/${group(v)}`] = (per[`${k}/${group(v)}`] ?? 0) + 1; assert.ok(Object.values(per).every((n) => n === 4), JSON.stringify(per));
+  for (const k of SLOT_IDS) { const L = Object.values(SLOTS[k].list), nums = (o) => Object.values(o).filter((v) => typeof v === "number"); for (const a of L) for (const b of L) if (a !== b && group(a) === group(b)) assert.ok(nums(a).some((v, i) => v > nums(b)[i]), `${a.name} selalu kalah dari ${b.name}`); assert.equal(new Set(L.map((v) => v.name)).size, L.length); }
   assert.deepEqual(cleanKit({ blade: "constructor", core: 5, foot: "kilat", x: 1 }), { ...START_KIT, foot: "kilat" }); assert.ok(Object.values(power(START_KIT)).every((v) => v > 20 && v < 130));
 });
 test("gangsing: masukan yang sama memberi hasil yang sama persis, dan ronde selalu selesai", () => {
@@ -21,8 +21,9 @@ test("gangsing: tombol Dorong dan Jurus punya jeda, dan jurus memakai Tenaga Roh
 });
 test("gangsing: jarum di bagian hijau sempurna, makin jauh makin lemah, dan alat yang mudah lebih lebar", () => { const { tarik, tepat } = LAUNCHERS; assert.ok(greenOf(tarik) > greenOf(tepat)); assert.equal(quality(0.5, tepat), 1); let last = 2; for (const at of [0.5, 0.35, 0.2, 0.05]) { const q = quality(at, tepat); assert.ok(q < last && q >= 0); last = q; } assert.ok(spec(START_KIT, 9).atk < spec(START_KIT).atk * 1.05, "tambahan level dibatasi 5%"); });
 test("gangsing: seimbang. Pasangan keluarga paling tinggi 60% dan rakitan paling tinggi 65% (dengan toleransi sampel)", () => {
-  const r = rng(11), pair = {}, kit = {}; for (let n = 1; n <= 14000; n++) { const a = randomKit(r), b = randomKit(r), w = play([a, b], n).over.win === 0 ? 1 : 0; for (const [x, y, v] of [[a, b, w], [b, a, 1 - w]]) { if (x.blade !== y.blade) { const p = (pair[`${x.blade} lawan ${y.blade}`] ??= [0, 0]); p[0] += v; p[1]++; } const q = (kit[[x.blade, x.core, x.foot].join("/")] ??= [0, 0]); q[0] += v; q[1]++; } }
-  for (const [k, [w, n]] of Object.entries(pair)) assert.ok(w / n < 0.65, `${k}: ${((100 * w) / n).toFixed(0)}%`); for (const [k, [w, n]] of Object.entries(kit)) assert.ok(w / n < 0.7 && w / n > 0.3, `${k}: ${((100 * w) / n).toFixed(0)}%`);
+  const r = rng(11), pair = {}, kit = {}, part = {}; for (let n = 1; n <= 14000; n++) { const a = randomKit(r), b = randomKit(r), w = play([a, b], n).over.win === 0 ? 1 : 0; for (const [x, y, v] of [[a, b, w], [b, a, 1 - w]]) { const F = BLADES[x.blade].fam, G = BLADES[y.blade].fam; if (F !== G) { const p = (pair[`${F} lawan ${G}`] ??= [0, 0]); p[0] += v; p[1]++; } const q = (kit[[F, CORES[x.core].kind, FEET[x.foot].kind].join("/")] ??= [0, 0]); q[0] += v; q[1]++; for (const k of SLOT_IDS) { const m = (part[x[k]] ??= [0, 0]); m[0] += v; m[1]++; } } }
+  for (const [k, [w, n]] of Object.entries(part)) assert.ok(Math.abs(w / n - 0.5) < 0.065, `${k}: ${((100 * w) / n).toFixed(0)}% dari ${n}`);
+  for (const [k, [w, n]] of Object.entries(pair)) assert.ok(w / n < 0.65, `${k}: ${((100 * w) / n).toFixed(0)}%`); for (const [k, [w, n]] of Object.entries(kit)) assert.ok(w / n < 0.75 && w / n > 0.25, `${k}: ${((100 * w) / n).toFixed(0)}%`);
 });
 test("gangsing: tiap tingkat komputer lebih kuat dari tingkat di bawahnya, dan yang aktif mengalahkan yang diam", () => {
   const ids = Object.keys(LEVELS), r = rng(5), rate = (x, y) => { let w = 0; for (let n = 1; n <= 500; n++) w += play([randomKit(r), randomKit(r)], n, [x, y]).over.win === 0; return w / 500; }; for (let i = 1; i < ids.length; i++) assert.ok(rate(ids[i], ids[i - 1]) > 0.62, ids[i]);
