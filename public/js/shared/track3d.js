@@ -20,7 +20,12 @@ export class Track3D {
     // Kisi: titik terdekat tiap petak, supaya pencarian tetap cepat di HP.
     const xs = this.p.map((p) => p.x), zs = this.p.map((p) => p.z), m = 46; this.box = { x0: Math.min(...xs) - m, x1: Math.max(...xs) + m, z0: Math.min(...zs) - m, z1: Math.max(...zs) + m };
     this.gw = Math.ceil((this.box.x1 - this.box.x0) / CELL); this.gh = Math.ceil((this.box.z1 - this.box.z0) / CELL); this.grid = new Int16Array(this.gw * this.gh);
-    for (let j = 0; j < this.gh; j++) for (let i = 0; i < this.gw; i++) { const x = this.box.x0 + (i + 0.5) * CELL, z = this.box.z0 + (j + 0.5) * CELL; let best = 0, bd = Infinity; for (let q = 0; q < this.n; q++) { const d = (this.p[q].x - x) ** 2 + (this.p[q].z - z) ** 2; if (d < bd) { bd = d; best = q; } } this.grid[j * this.gw + i] = best; }
+    const B = 24, bw = Math.ceil((this.box.x1 - this.box.x0) / B), bh = Math.ceil((this.box.z1 - this.box.z0) / B), bins = Array.from({ length: bw * bh }, () => []); this.p.forEach((q, i) => bins[Math.floor((q.z - this.box.z0) / B) * bw + Math.floor((q.x - this.box.x0) / B)].push(i));
+    // Titik terdekat dicari per kotak 24 m, dari yang dekat ke yang jauh, supaya sirkuit 10 km pun cepat disiapkan.
+    for (let j = 0; j < this.gh; j++) for (let i = 0; i < this.gw; i++) {
+      const x = this.box.x0 + (i + 0.5) * CELL, z = this.box.z0 + (j + 0.5) * CELL, I = Math.floor((x - this.box.x0) / B), J = Math.floor((z - this.box.z0) / B); let best = 0, bd = Infinity;
+      for (let r = 0; r < bw + bh && bd > ((r - 1) * B) ** 2; r++) for (let b = J - r; b <= J + r; b++) { if (b < 0 || b >= bh) continue; for (let a = I - r; a <= I + r; a += Math.abs(b - J) === r ? 1 : Math.max(1, 2 * r)) { if (a < 0 || a >= bw) continue; for (const q of bins[b * bw + a]) { const d = (this.p[q].x - x) ** 2 + (this.p[q].z - z) ** 2; if (d < bd || (d === bd && q < best)) { bd = d; best = q; } } } } this.grid[j * this.gw + i] = best;
+    }
     // Jalan pintas: jalur sempit dari jarak s1 ke s2. Posisi di jalur ini tetap dihitung sebagai jarak pada jalan utama.
     this.cuts = cuts.map((c) => {
       const s1 = c.from * this.length, s2 = c.to * this.length, A = this.at(s1), B = this.at(s2), ctl = [[A.x, A.z], ...c.via, [B.x, B.z]], P = [];

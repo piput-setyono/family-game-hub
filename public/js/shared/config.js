@@ -4,7 +4,7 @@ export const ROOM = {
   CODE_ALPHABET: "ABCDEFGHJKMNPQRSTUVWXYZ23456789", // tanpa I, L, O, 0, 1 agar anak tidak salah baca
   CODE_LENGTH: 5,
   MIN_PLAYERS: 2,
-  MAX_PLAYERS: 6,
+  MAX_PLAYERS: 8,
   TTL_MS: 2 * 60 * 60 * 1000, // room kedaluwarsa 2 jam setelah aktivitas terakhir
   NAME_MAX: 14,
   HOST_OFFLINE_MS: 8000, // host boleh digantikan setelah offline selama ini

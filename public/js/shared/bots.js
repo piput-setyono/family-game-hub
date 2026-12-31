@@ -10,7 +10,7 @@ export const isBot = (id) => Object.hasOwn(BOTS, id);
 /** Game yang punya pemain komputer umum ini. Yang lain punya lawan komputernya sendiri atau dimainkan bergiliran. */
 export const BOT_GAMES = ["arena", "hamster", "runner", "ninja", "petualang", "sky", "moto", "superkart", "trail", "traffic", "rakit"];
 /** Kecepatan, peluang salah langkah, jeda berpikir (detik), dan seberapa besar ia mengalah bila jauh di depan. */
-export const BOT_LEVEL = { mudah: { pace: 0.74, miss: 0.34, think: 0.9, ease: 0.34 }, sedang: { pace: 0.89, miss: 0.17, think: 0.5, ease: 0.2 }, sulit: { pace: 1, miss: 0.05, think: 0.25, ease: 0.08 } };
+export const BOT_LEVEL = { mudah: { pace: 0.74, miss: 0.34, think: 0.9, ease: 0.34 }, sedang: { pace: 0.89, miss: 0.17, think: 0.5, ease: 0.2 }, sulit: { pace: 1, miss: 0.05, think: 0.25, ease: 0.08 }, ahli: { pace: 1.05, miss: 0.01, think: 0.14, ease: 0.02 } };
 /** Jumlah pemain komputer. "auto" = tiga bila pemainnya sendirian. Tidak pernah melebihi sisa tempat. */
 export function botCount(game, options, humans, max) { if (game === "petualang" && options?.mode === "tim") return 0; const n = options?.bots === "auto" ? (humans === 1 ? AUTO_BOTS : 0) : Number(options?.bots) || 0; return Math.max(0, Math.min(BOT_IDS.length, max - humans, n)); }
 export const botEntries = (n) => BOT_IDS.slice(0, n).map((id) => [id, BOTS[id]]);

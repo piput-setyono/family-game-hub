@@ -8,7 +8,7 @@ export const COURT = {
   basket: { L: 14, W: 8, r: 0.24, bounce: 0.74, roll: 0.35, field: 3, shoot: 7.6, kick: 0, own: 0.5, HOOP: 12.1, RIM: 2.9, THREE: 6.4 },
 };
 export const GOAL = { W: 2.42, H: 2.1 }, HOLD = 700, AFTER = 2300;
-export const LEVEL = { mudah: { v: 4.1, steal: 1.25, keeper: 2.7, aim: 1.5, hoop: 0.42, think: 0.55 }, sedang: { v: 4.9, steal: 0.8, keeper: 3.7, aim: 1.05, hoop: 0.56, think: 0.35 }, sulit: { v: 5.6, steal: 0.5, keeper: 4.8, aim: 0.7, hoop: 0.7, think: 0.2 } };
+export const LEVEL = { mudah: { v: 4.1, steal: 1.25, keeper: 2.7, aim: 1.5, hoop: 0.42, think: 0.55 }, sedang: { v: 4.9, steal: 0.8, keeper: 3.7, aim: 1.05, hoop: 0.56, think: 0.35 }, sulit: { v: 5.6, steal: 0.5, keeper: 4.8, aim: 0.7, hoop: 0.7, think: 0.2 }, ahli: { v: 6.1, steal: 0.36, keeper: 5.6, aim: 0.5, hoop: 0.8, think: 0.13 } };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), r2 = (n) => Math.round(n * 1000) / 1000, D = 1 / 60;
 /** Tim 0 menyerang ke +x, tim 1 ke -x. */
 export const dirOf = (team) => (team ? -1 : 1);

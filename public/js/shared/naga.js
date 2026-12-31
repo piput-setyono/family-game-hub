@@ -2,15 +2,16 @@
 import { mulberry32 } from "./track.js";
 
 export const ROLES = {
-  kecil:  { name: "Si Kecil",   age: "4-5 tahun", icon: "🐣", job: "mengetuk" },
-  tengah: { name: "Penjelajah", age: "6-7 tahun", icon: "🦊", job: "memilih" },
-  besar:  { name: "Pemandu",    age: "8-9 tahun", icon: "🦉", job: "memberi petunjuk" },
+  kecil:  { name: "Pengetuk",   age: "paling mudah", icon: "🐣", job: "mengetuk" },
+  tengah: { name: "Penjelajah", age: "sedang", icon: "🦊", job: "memilih" },
+  besar:  { name: "Pemandu",    age: "menantang", icon: "🦉", job: "memberi petunjuk" },
 };
 export const ROLE_IDS = Object.keys(ROLES);
 export const NAGA_LEVEL = {
   mudah:  { planks: 4, pieces: 4, meals: 2, max: 3, gates: 5, math: "gambar", par: 110000 },
   sedang: { planks: 5, pieces: 5, meals: 3, max: 5, gates: 6, math: "tambah", par: 160000 },
   sulit:  { planks: 7, pieces: 6, meals: 3, max: 8, gates: 9, math: "kali", par: 210000 },
+  ahli:   { planks: 9, pieces: 6, meals: 4, max: 9, gates: 12, math: "campur", par: 280000 },
 };
 export const PIECES = {
   bintang: { name: "Bintang merah", color: "#ff6f5e" }, matahari: { name: "Matahari kuning", color: "#ffd23f" }, daun: { name: "Daun hijau", color: "#3ecf7a" },
@@ -24,6 +25,7 @@ export const NAGA = { STORY_MS: 9000, CHEER_MS: 5000, INTRO_MS: 5000, END_MS: 70
 function write(n, math, rnd) {
   if (math === "gambar") return null; // ditampilkan sebagai gambar buah
   if (math === "kali") for (const a of [2, 3]) if (n >= 4 && n % a === 0) return `${a} × ${n / a}`;
+  if (math === "campur") { const k = Math.floor(rnd() * 4), a = 2 + Math.floor(rnd() * 5); if (k === 0) return `${n * a} : ${a}`; if (k === 1) return `${n + a * 7} − ${a * 7}`; if (k === 2) { const m = [2, 3, 4].filter((q) => n % q === 0).at(-1); if (m && n > m) return `${m} × ${n / m}`; } return `${n + a} − ${a}`; }
   if (n < 2) return `${n}`;
   const a = 1 + Math.floor(rnd() * (n - 1)); return `${a} + ${n - a}`;
 }

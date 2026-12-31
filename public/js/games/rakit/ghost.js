@@ -14,5 +14,5 @@ export function ghostAt(g, t) {
 /** Pelatih: pembalap komputer yang menjalankan lintasan ini lebih dulu, dengan fisika yang sama. */
 export function coach(options, level = "sedang", seed = 21) {
   const T = rakitTrack(trackId(options)), goal = goalOf(options), world = new ArcadeWorld({ height: (x, z) => T.height(x, z), boxes: T.ramps }), kit = botKit(T, level, seed, 1), c = newCar(T, 1, kit), m = newMind(level, mulberry32(seed)), rec = new Recorder(); let t = 0;
-  while (t < 600) { rec.add(t, c.b); t += 1 / 60; const { gate } = stepCar(c, think(c, m, T, [], 1 / 60, t), T, world, 1 / 60, [], t); if (gate?.n >= goal) return { p: rec.p, ms: Math.round(t * 1000), kit, coach: true }; } return null;
+  while (t < 1500) { rec.add(t, c.b); t += 1 / 60; const { gate } = stepCar(c, think(c, m, T, [], 1 / 60, t), T, world, 1 / 60, [], t); if (gate?.n >= goal) return { p: rec.p, ms: Math.round(t * 1000), kit, coach: true }; } return null;
 }

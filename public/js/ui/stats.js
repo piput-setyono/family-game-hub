@@ -26,7 +26,7 @@ export async function openBoard(game = tab) {
     }
     if (game === "naga") {
       const { records } = await call("getRecords", {}); if (tab !== game) return;
-      $("recordList").replaceChildren(...Object.keys(NAGA_LEVEL).flatMap((lv) => [2, 3, 4, 5, 6].filter((n) => records[`${lv}-${n}`]).map((n) => { const r = records[`${lv}-${n}`]; return el("li", {}, el("b", { textContent: `Rekor ${lv}, ${n} pemain` }), el("small", { textContent: r.names }), el("strong", { textContent: clockText(r.ms, true) })); })));
+      $("recordList").replaceChildren(...Object.keys(NAGA_LEVEL).flatMap((lv) => [2, 3, 4, 5, 6, 7, 8].filter((n) => records[`${lv}-${n}`]).map((n) => { const r = records[`${lv}-${n}`]; return el("li", {}, el("b", { textContent: `Rekor ${lv}, ${n} pemain` }), el("small", { textContent: r.names }), el("strong", { textContent: clockText(r.ms, true) })); })));
     }
     $("boardNote").textContent = rows.length ? "Setiap permainan bernilai 0-100 poin, jadi semua game dihitung adil." : "Belum ada yang tercatat. Main bersama teman untuk mengisi peringkat!";
   } catch { $("boardNote").textContent = "Peringkat belum bisa dimuat."; }

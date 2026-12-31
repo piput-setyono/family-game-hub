@@ -17,12 +17,12 @@ function playAll(level, ids, roles) {
 }
 test("naga: bisa diselesaikan 1-6 pemain di semua kesulitan; tiga waktu tercatat", () => {
   for (const level of Object.keys(NAGA_LEVEL)) for (let n = 1; n <= 6; n++) {
-    const { g } = playAll(level, Array.from({ length: n }, (_, i) => `p${i}`)); assert.ok(g.doneAt, `${level} ${n}`); assert.deepEqual(Object.keys(g.splits), ["m1", "m2", "m3"]); assert.ok(totalMs(g) > 5000 && totalMs(g) < 200000);
+    const { g } = playAll(level, Array.from({ length: n }, (_, i) => `p${i}`)); assert.ok(g.doneAt, `${level} ${n}`); assert.deepEqual(Object.keys(g.splits), ["m1", "m2", "m3"]); assert.ok(totalMs(g) > 5000 && totalMs(g) < 300000);
   }
 });
 test("naga: isi misi sama dari seed yang sama dan hitungannya benar", () => {
   assert.deepEqual(nagaPlan(5, "sulit"), nagaPlan(5, "sulit"));
-  for (let s = 1; s < 200; s++) for (const level of Object.keys(NAGA_LEVEL)) for (const x of nagaPlan(s, level).meals.flat()) { assert.ok(x.n >= 1 && x.n <= 9); if (x.text) assert.equal(eval(x.text.replace("×", "*")), x.n, x.text); }
+  for (let s = 1; s < 200; s++) for (const level of Object.keys(NAGA_LEVEL)) for (const x of nagaPlan(s, level).meals.flat()) { assert.ok(x.n >= 1 && x.n <= NAGA_LEVEL[level].max); if (x.text) assert.equal(eval(x.text.replace("×", "*").replace(":", "/").replace("−", "-")), x.n, x.text); }
 });
 test("naga: salah pilih +3 detik, ketukan balita tidak pernah menghukum, cerita tidak memakan waktu", () => {
   const plan = nagaPlan(3, "sedang"), g = startNaga({ a: "kecil", b: "tengah", c: "besar" }, 3, { level: "sedang" }, T), ctx = (now) => ({ now, online: ["a", "b", "c"], plan }), t = g.startAt;

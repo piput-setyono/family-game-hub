@@ -3,7 +3,7 @@ import { mulberry32 } from "./track.js";
 import { arcadeOver, arcadeResults } from "./sky.js";
 
 export const MARBLE = { D: 0.84, SHOT: 27, BACK: 10, GIFT: 5 };
-const LEVEL = { mudah: { speed: 0.5, colors: 3, n: 26 }, sedang: { speed: 0.68, colors: 4, n: 32 }, sulit: { speed: 0.88, colors: 4, n: 40 } };
+const LEVEL = { mudah: { speed: 0.5, colors: 3, n: 26 }, sedang: { speed: 0.68, colors: 4, n: 32 }, sulit: { speed: 0.88, colors: 4, n: 40 }, ahli: { speed: 1.02, colors: 5, n: 46 } };
 const SHAPES = {
   spiral: (u) => { const a = 0.6 + u * Math.PI * 4.7, r = 9.2 - u * 5.9; return [Math.cos(a) * r * 1.22, Math.sin(a) * r * 0.86]; },
   bunga: (u) => { const a = -1.2 + u * Math.PI * 4.2, r = (9 - u * 5.2) * (1 + 0.1 * Math.sin(a * 5)); return [Math.cos(a) * r * 1.2, Math.sin(a) * r * 0.86]; },

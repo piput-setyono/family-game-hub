@@ -1,6 +1,6 @@
 // Bermain bersama: angka dan pilihan tetap. Tidak ada obrolan teks; komunikasi hanya lewat sapaan siap pakai.
 /** Kode room Hutan Bersama. Pemain mengisi yang paling ramai dulu, supaya berkumpul. */
-export const SEATS = 6;
+export const SEATS = 8;
 /** Tanda pada posisi: sedang apa pemain itu. */
 export const DOING = { jalan: 0, tarung: 1, pergi: 2 };
 export const EMOTES = [["👋", "Halo!"], ["😄", "Senang!"], ["❤️", "Aku suka!"], ["👍", "Hebat!"], ["🎉", "Hore!"], ["🙏", "Terima kasih!"], ["🏃", "Ayo ikut aku!"], ["⭐", "Cari bintang, yuk!"]];

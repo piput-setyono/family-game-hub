@@ -51,7 +51,7 @@ export const preload = () => preloadFiles(KartScene.files());
 export class GameSession extends RaceSession {
   constructor(room) {
     const { options } = room.data; super(room, { game: "superkart", Scene: KartScene, track: kartTrack(options.track), params: {
-      theme: KART_TRACKS[options.track].theme, seat: -0.52, wheel: 0.3, leanBy: 0.3, shade: 0.95, layout: LAYOUT, get spec() { return kartSpec(room.roster().find((p) => p.me)?.ride); },
+      theme: KART_TRACKS[options.track].theme, seat: -0.52, wheel: 0.3, leanBy: 0.3, shade: 0.95, layout: LAYOUT, get spec() { return kartSpec(room.roster().find((p) => p.me)?.ride, options.kelas); },
       behind: () => (this.place?.of > 1 ? this.place.i / (this.place.of - 1) : 0.4), onSlime: (p) => this.put("traps", p), onSlimeHit: (id) => this.put("traps", null, id) } });
   }
   flags() { const s = this.scene; return (s.finished ? 1 : 0) | (s.shield ? 2 : 0) | (s.spin ? 4 : 0) | (s.st?.on ? 8 : 0); }

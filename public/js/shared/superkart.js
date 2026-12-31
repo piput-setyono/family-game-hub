@@ -1,6 +1,8 @@
 // Super Kart Battle: trek dengan jalan pintas, drift, item, dan rintangan bergerak (murni).
 import { Track3D, loop } from "./track3d.js";
+import { SHAPES, fit, rolling, winding } from "./long-track.js";
 import { rideOf } from "./rides.js";
+import { speedUp } from "./moto.js";
 
 export const KART3 = { top: 19, accel: 12, brake: 26, reverse: 5, drag: 0.5, turn: 2.5, grip: 8, radius: 0.7 };
 export const KART_TRACKS = {
@@ -10,17 +12,20 @@ export const KART_TRACKS = {
   kilat:  { theme: "permen", half: 5.2, edge: 4, hills: 0.8, ramps: 1, boosts: 2, pts: loop(48, 0, 0, 12, 1.45, 4), cuts: [] },
   gurun:  { theme: "gurun", half: 5.2, edge: 4, hills: 1.3, ramps: 3, boosts: 4, pts: loop(130, 4, 0.17, 24, 1.1, 8), cuts: [] },
   hutan:  { theme: "hijau", half: 5.2, edge: 4, hills: 1.4, ramps: 3, boosts: 5, pts: loop(178, 3, 0.2, 24, 1.12, 10), cuts: [] },
+  gp2:    { name: "Pesisir Raya", km: 2, theme: "pantai", half: 5.2, edge: 4, hills: 1, ramps: 4, boosts: 7, pts: fit(SHAPES.pesisir, 1957).map(rolling(9)), cuts: [] },
+  tur5:   { name: "Rimba Jamur Raya", km: 5, theme: "jamur", half: 5.2, edge: 4, hills: 1.4, ramps: 8, boosts: 14, pts: winding({ cols: 4, rows: 5, seed: 16, metres: 4982 }).map(rolling(12, 2)), cuts: [] },
+  tur10:  { name: "Keliling Negeri Permen", km: 10, theme: "permen", half: 5.2, edge: 4, hills: 1.4, ramps: 16, boosts: 26, pts: winding({ cols: 7, rows: 8, seed: 18, metres: 9977 }).map(rolling(12, 4)), cuts: [] },
 };
 const cache = {};
 export function kartTrack(id) {
   const key = Object.hasOwn(KART_TRACKS, id) ? id : "jamur"; if (cache[key]) return cache[key]; const spec = KART_TRACKS[key], plain = new Track3D({ ...spec, cuts: [] }), frac = ([x, z]) => plain.nearMain(x, z).s / plain.length;
   const t = new Track3D({ ...spec, cuts: spec.cuts.map((c) => ({ from: frac(c.at[0]), to: frac(c.at[1]), via: c.via })) }), used = [...t.ramps.map((r) => r.s), ...t.boosts.map((b) => b.s)];
-  t.items = t.spots(4, 6, 0, used); t.boxes = t.items.flatMap((s) => [-3, 0, 3].map((d) => ({ ...t.at(s, d), s, d })));
-  t.rollers = t.spots(3, 8, 0, [...used, ...t.items]).map((s, i) => ({ s, amp: 3.6, w: 0.9 + i * 0.18, ph: i * 2.1, r: 0.95 })); return (cache[key] = t);
+  t.items = t.spots(Math.max(4, Math.round(t.length / 330)), 6, 0, used); t.boxes = t.items.flatMap((s) => [-3, 0, 3].map((d) => ({ ...t.at(s, d), s, d })));
+  t.rollers = t.spots(Math.max(3, Math.round(t.length / 600)), 8, 0, [...used, ...t.items]).map((s, i) => ({ s, amp: 3.6, w: 0.9 + (i % 5) * 0.18, ph: i * 2.1, r: 0.95 })); return (cache[key] = t);
 }
 /** Posisi bola bergulir pada detik t sejak mulai; sama di semua HP. */
 export const rollerAt = (track, o, t) => { const d = o.amp * Math.sin(t * o.w + o.ph), p = track.at(o.s, d); return { x: p.x, y: p.y, z: p.z, a: p.a, d }; };
-export const kartSpec = (ride) => { const r = rideOf("superkart", ride); return { ...KART3, top: KART3.top * r.top, accel: KART3.accel * r.accel, turn: KART3.turn * r.turn, rough: r.rough }; };
+export const kartSpec = (ride, kelas) => { const r = rideOf("superkart", ride); return speedUp({ ...KART3, top: KART3.top * r.top, accel: KART3.accel * r.accel, turn: KART3.turn * r.turn, rough: r.rough }, kelas); };
 
 export const ITEMS3 = { boost: { icon: "🚀", name: "Roket" }, shield: { icon: "🛡️", name: "Perisai" }, slime: { icon: "🫧", name: "Lumpur" } };
 /** Yang tertinggal lebih sering mendapat roket. behind = 0 (terdepan) .. 1 (terakhir). */

@@ -1,6 +1,6 @@
 import { $, el } from "./dom.js";
 import { CHARACTERS, CHARACTER_IDS, missionGoal } from "../shared/config.js";
-import { GAMES, OPTIONS, CATEGORIES, optionUsed } from "../shared/games.js";
+import { GAMES, OPTIONS, CATEGORIES, lapMax, optionUsed } from "../shared/games.js";
 import { ROLES, ROLE_IDS } from "../shared/naga.js";
 import { CARDS, CARD_IDS, isFixed, placeOf } from "../shared/catalog.js";
 import { RIDES } from "../shared/rides.js";
@@ -29,6 +29,11 @@ export function drawQr(canvas, text) {
 }
 
 const seatImage = (p, d3) => show3d(el("img", { src: portrait(p.char), alt: CHARACTERS[p.char].animal }), d3 ? p.look : null);
+/** Isi menu pilihan; sirkuit dikelompokkan pendek dan panjang, dan putaran mengikuti panjang sirkuitnya. */
+function optionList(o, key, opt) {
+  const one = ([v, t]) => el("option", { value: v, textContent: t, selected: String(opt[key]) === v }), all = Object.entries(o.choices).filter(([v]) => key !== "laps" || Number(v) <= lapMax(opt));
+  return o.groups ? Object.entries(o.groups).map(([name, ids]) => el("optgroup", { label: name }, ...all.filter(([v]) => ids.includes(v)).map(one))) : all.map(one);
+}
 const label = (game, key, v) => OPTIONS[game][key].choices[v] ?? v;
 /** act: { kick(id, nama), setGame(id), setOption(key, value) }; bank = jumlah soal per kategori (host). */
 export function renderLobby(room, act, bank) {
@@ -66,12 +71,12 @@ export function renderLobby(room, act, bank) {
     if ($("options").dataset.sig !== sig) { // jangan menutup menu pilihan yang sedang dibuka
       $("options").dataset.sig = sig;
       $("options").replaceChildren(...Object.entries(OPTIONS[game]).filter(([key]) => optionUsed(game, key, opt) && !isFixed(game, key, opt)).map(([key, o]) => el("label", { class: "opt" }, el("span", { textContent: o.label }),
-        host ? el("select", { "data-opt": key, onchange: (e) => act.setOption(key, e.target.value) }, ...Object.entries(o.choices).map(([v, t]) => el("option", { value: v, textContent: t, selected: String(opt[key]) === v })))
+        host ? el("select", { "data-opt": key, onchange: (e) => act.setOption(key, e.target.value) }, ...optionList(o, key, opt))
           : el("b", { textContent: label(game, key, opt[key]) }))));
     }
     $("openBank").hidden = !(host && game === "face" && opt.mode !== "kartun");
     const n = bank ? (opt.category === "semua" ? bank.total : bank[opt.category] ?? 0) : null;
-    $("optionNote").textContent = OPTIONS[game].track ? "Tombol Bantuan di layar balap memudahkan anak kecil." : game === "naga" ? "Pilih peranmu: Si Kecil mengetuk, Penjelajah memilih, Pemandu membaca petunjuk rahasia. Peran kosong dirangkap otomatis." : game === "face" ? (opt.mode === "kartun" ? "Bergiliran bertanya ya/tidak. Siapa pun boleh menebak kapan saja, tetapi hanya 3 kali!" : host ? (n === null ? "" : n ? `${n} foto siap dipakai${opt.category === "semua" ? "" : ` di ${CATEGORIES[opt.category]}`}.` : "Belum ada foto. Isi bank soal dulu.") : "Host menyiapkan foto dan soalnya.")
+    $("optionNote").textContent = OPTIONS[game].track ? "Baru belajar? Nyalakan Bantuan di layar balap. Sudah mahir? Coba komputer Ahli dan sirkuit panjang." : game === "naga" ? "Pilih peranmu: Pengetuk mengetuk, Penjelajah memilih, Pemandu membaca petunjuk rahasia. Peran kosong dirangkap otomatis." : game === "face" ? (opt.mode === "kartun" ? "Bergiliran bertanya ya/tidak. Siapa pun boleh menebak kapan saja, tetapi hanya 3 kali!" : host ? (n === null ? "" : n ? `${n} foto siap dipakai${opt.category === "semua" ? "" : ` di ${CATEGORIES[opt.category]}`}.` : "Belum ada foto. Isi bank soal dulu.") : "Host menyiapkan foto dan soalnya.")
       : { survival: "Kumpulkan kristal dan harta, lalu keluar sebelum waktu habis. Ganggu lawan dengan item!", race: "Yang keluar lebih dulu menang.", treasure: "Kristal dan peti hadiah paling berharga.", team: "Dua tim; skor anggota dijumlahkan." }[opt.mode] ?? "";
   }
   const closed = !!room.data.meta.tutup; $("closeRoom").hidden = !host; $("closeRoom").textContent = closed ? "🔒 Room tertutup, masuk pakai kode" : "👀 Room terlihat di beranda"; $("closeRoom").setAttribute("aria-pressed", String(closed));

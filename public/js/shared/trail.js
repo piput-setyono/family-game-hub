@@ -1,6 +1,7 @@
 // Motocross 3D: lintasan tanah empat jalur, gundukan, lumpur, pendingin, dan suhu mesin (murni).
 import { mulberry32 } from "./track.js";
 import { Track3D, loop } from "./track3d.js";
+import { SHAPES, fit, rolling, winding } from "./long-track.js";
 import { rideOf } from "./rides.js";
 
 export const TRAIL = { LANE: 2.2, HALF: 4.4, TOP: 15, TURBO: 21, GRAVITY: 13, FALL_S: 1.7, HOT_S: 2.8, HEAT: 0.17, COOL: 0.13 };
@@ -11,8 +12,11 @@ export const TRAIL_TRACKS = {
   pantai:  { name: "Pantai Ombak", theme: "tanah_pantai", seed: 35, pts: loop(122, 2, 0.2, 20, 1.15) },
   salju:   { name: "Puncak Salju", theme: "tanah_salju", seed: 52, pts: loop(158, 5, 0.09, 30) },
   maraton: { name: "Maraton Rimba", theme: "tanah_hijau", seed: 77, pts: loop(208, 4, 0.14, 32, 1.12) },
+  gp2:     { name: "Reli Bukit", km: 2, theme: "tanah_hijau", seed: 91, pts: fit(SHAPES.grandprix, 1957, true).map(rolling(0)) },
+  tur5:    { name: "Reli Gurun", km: 5, theme: "tanah_gurun", seed: 118, pts: winding({ cols: 4, rows: 5, seed: 15, metres: 4982, flip: true }).map(rolling(0)) },
+  tur10:   { name: "Reli Lintas Salju", km: 10, theme: "tanah_salju", seed: 143, pts: winding({ cols: 7, rows: 8, seed: 16, metres: 9977, flip: true }).map(rolling(0)) },
 };
-const LEVEL = { mudah: { gap: 1.5, h: 0.9, auto: 1, wet: 0.16 }, sedang: { gap: 1.15, h: 1, auto: 0.5, wet: 0.24 }, sulit: { gap: 0.85, h: 1.15, auto: 0.12, wet: 0.3 } };
+const LEVEL = { mudah: { gap: 1.5, h: 0.9, auto: 1, wet: 0.16 }, sedang: { gap: 1.15, h: 1, auto: 0.5, wet: 0.24 }, sulit: { gap: 0.85, h: 1.15, auto: 0.12, wet: 0.3 }, ahli: { gap: 0.72, h: 1.25, auto: 0, wet: 0.34 } };
 const SHAPE = {
   kecil: [[0, 0], [4, 1.1], [5, 1.1], [9, 0]], meja: [[0, 0], [5, 1.7], [12, 1.7], [17, 0]], besar: [[0, 0], [7, 2.7], [8, 2.7], [15, 0]],
   ganda: [[0, 0], [4, 1.4], [5, 1.4], [9, 0], [13, 0], [17, 1.4], [18, 1.4], [22, 0]], ombak: [[0, 0], [2.5, 0.6], [5, 0], [7.5, 0.6], [10, 0], [12.5, 0.6], [15, 0]],

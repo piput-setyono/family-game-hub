@@ -9,5 +9,5 @@ const LAYOUT = { tilt: "steer", look: true, buttons: [
   { id: "reset", label: "Ulang", icon: "↩", keys: ["KeyR"] }, { id: "brake", label: "Rem", icon: "✋", keys: ["ArrowDown", "KeyS", "Space"] }, { id: "gas", label: "Gas", icon: "🔥", keys: ["ArrowUp", "KeyW"], big: true }] };
 export const preload = () => preloadFiles(RaceScene.files("moto"));
 export class GameSession extends RaceSession {
-  constructor(room) { const { options } = room.data; super(room, { game: "moto", Scene: RaceScene, track: motoTrack(options.track), params: { theme: TRACKS[options.track]?.theme ?? options.track, seat: -0.5, wheel: 0.33, layout: LAYOUT, get spec() { return motoSpec(room.data.players[room.roster().find((p) => p.me)?.id]?.ride); } } }); }
+  constructor(room) { const { options } = room.data; super(room, { game: "moto", Scene: RaceScene, track: motoTrack(options.track), params: { theme: TRACKS[options.track]?.theme ?? options.track, seat: -0.5, wheel: 0.33, layout: LAYOUT, get spec() { return motoSpec(room.data.players[room.roster().find((p) => p.me)?.id]?.ride, options.kelas); } } }); }
 }

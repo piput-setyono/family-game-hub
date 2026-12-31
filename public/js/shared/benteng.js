@@ -13,7 +13,7 @@ export const TROOPS = [
   { id: "bom", name: "Bom cat", tip: "Meledak saat didekati", icon: "💣", cost: 90, hp: 30, blast: 170 },
 ];
 const T = Object.fromEntries(TROOPS.map((t, i) => [t.id, i])), rnd = (S) => { S.rng = (Math.imul(S.rng, 1103515245) + 12345) >>> 0; return S.rng / 4294967296; };
-export function newWar({ seed, teams, rounds, level }) { const S = { rng: seed >>> 0, tick: 0, round: 0, wins: [0, 0], phase: "jeda", until: 0, base: [FORT.BASE, FORT.BASE], units: [], purse: {}, id: 1, fx: [], dealt: {}, teams, rounds, bot: teams[1].length ? null : { mudah: 0.62, sedang: 0.95, sulit: 1.35 }[level] ?? 0.95, history: [] }; begin(S); return S; }
+export function newWar({ seed, teams, rounds, level }) { const S = { rng: seed >>> 0, tick: 0, round: 0, wins: [0, 0], phase: "jeda", until: 0, base: [FORT.BASE, FORT.BASE], units: [], purse: {}, id: 1, fx: [], dealt: {}, teams, rounds, bot: teams[1].length ? null : { mudah: 0.62, sedang: 0.95, sulit: 1.35, ahli: 1.75 }[level] ?? 0.95, history: [] }; begin(S); return S; }
 function begin(S) { S.round++; S.phase = "main"; S.until = S.tick + FORT.ROUND; S.base = [FORT.BASE, FORT.BASE]; S.units = []; S.purse = {}; S.teams.forEach((t) => t.forEach((id) => { S.purse[id] = FORT.START / t.length; })); if (S.bot) S.purse.bot = FORT.START * S.bot; }
 const need = (S) => Math.floor(S.rounds / 2) + 1;
 /** Letak dari sisi pemiliknya: 0 = benteng sendiri, 9 = benteng lawan. */

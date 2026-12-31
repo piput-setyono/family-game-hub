@@ -64,7 +64,8 @@ export function stepStunt(b, inp, park, dt, ride = { speed: 1, air: 1, spin: 1 }
 }
 function startTrick(b, k) { b.trick = k; b.tt = 0; b.ev.push("start"); }
 function launch(b, from, ev) { b.onGround = false; b.up = 0; b.trick = b.tt = b.queue = 0; b.from = from; b.pts = 0; b.chain = []; ev.push("jump"); }
-export const stuntStart = (slot) => ({ x: [-6, 6, -17, 17, -6, 6][slot % 6], y: 0, z: [11, -11, 0, 0, -11, 11][slot % 6], a: [Math.PI / 2, -Math.PI / 2, 0, Math.PI, Math.PI / 2, -Math.PI / 2][slot % 6] });
+const STARTS = [[-6, 11, 0.5], [6, -11, -0.5], [-17, 0, 0], [17, 0, 1], [-6, -11, 0.5], [6, 11, -0.5], [-17, -6, 0], [17, 6, 1]];
+export const stuntStart = (slot) => { const [x, z, a] = STARTS[slot % STARTS.length]; return { x, y: 0, z, a: a * Math.PI }; };
 export const stuntRules = {
   setup: (active, options) => { const scores = {}, p3 = {}; active.forEach(([id], slot) => { scores[id] = { score: 0, slot, ...(options.mode === "tim" ? { team: slot % 2 } : {}) }; p3[id] = stuntStart(slot); }); return { scores, p3, lasts: options.minutes * 60000 }; },
   over: (room, now, active) => arcadeOver(room, now, active, false), results: (room) => arcadeResults(room, { pick: (s) => ({ best: s.best ?? 0, tricks: s.tricks ?? 0 }) }),

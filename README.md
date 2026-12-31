@@ -15,28 +15,28 @@ Isi tiap permainan:
 
 | Game | Pemain | Isi |
 |---|---|---|
-| **Kart Racing** | 1-6 | Balapan 2,5D: koin, kristal, drift, booster, misi |
-| **Tebak Wajah** | 1-20 | Papan 20 wajah kartun: bergiliran bertanya ya/tidak, singkirkan, lalu tebak. Ada juga mode foto dengan bank soal host |
+| **Kart Racing** | 1-8 | Balapan 2,5D: koin, kristal, drift, booster, misi |
+| **Tebak Wajah** | 1-8 | Papan 20 wajah kartun: bergiliran bertanya ya/tidak, singkirkan, lalu tebak. Ada juga mode foto dengan bank soal host |
 | **Labirin Rahasia** | 1-8 | Labirin 3D sudut pandang orang pertama: item, jebakan, pintu rahasia, empat mode |
-| **Naga Kecil** | 1-6 | Kerja sama usia campuran (sekitar 4-9 tahun): tiga misi beranimasi, waktu tim dicatat |
-| **Moto Rush 3D** | 1-6 | Balap motor 3D: tikungan, tanjakan, papan lompat, pemacu, tiga trek |
-| **Super Kart Battle** | 1-6 | Balap kart 3D: drift, item, jalan pintas, rintangan bergerak |
-| **Balap Mobil Rakitan** | 1-6 | Rakit mobil dari suku cadang, lalu balapan sendiri, lawan komputer, atau bareng |
-| **Jagoan Langit** | 1-6 | Pesawat mainan: bintang, cincin, dan drone. Mode Tim dan Bertahan |
+| **Naga Kecil** | 1-8 | Kerja sama usia campuran (5-20 tahun): tiga misi beranimasi, waktu tim dicatat |
+| **Moto Rush 3D** | 1-8 | Balap motor 3D: tikungan, tanjakan, papan lompat, pemacu, sembilan sirkuit |
+| **Super Kart Battle** | 1-8 | Balap kart 3D: drift, item, jalan pintas, rintangan bergerak |
+| **Balap Mobil Rakitan** | 1-8 | Rakit mobil dari suku cadang, lalu balapan sendiri, lawan komputer, atau bareng |
+| **Jagoan Langit** | 1-8 | Pesawat mainan: bintang, cincin, dan drone. Mode Tim dan Bertahan |
 | **Crazy Runner 3D** | 1-8 | Lomba lari rintangan dengan tiga kesulitan, atau Eliminasi di ubin runtuh |
 | **Arena Jagoan** | 1-8 | Rebutan bintang, zona bonus, tiga kemampuan. Mode Bebas dan Tim |
-| **Jalan Raya 3D** | 1-6 | Menyalip di jalan empat jalur dua arah: koin, turbo, tiga tempat. Mode Lomba dan Kejar jarak |
-| **Motocross 3D** | 1-6 | Balap tanah empat jalur: gundukan, lumpur, turbo, suhu mesin; lima sirkuit 400 m sampai 1,5 km |
-| **Juara Atletik 3D** | 1-6 | Lari, gawang, lompat jauh, lompat jangkit, lembing; per cabang atau Pancalomba |
+| **Jalan Raya 3D** | 1-8 | Menyalip di jalan empat jalur dua arah: koin, turbo, tiga tempat. Mode Lomba dan Kejar jarak |
+| **Motocross 3D** | 1-8 | Balap tanah empat jalur: gundukan, lumpur, turbo, suhu mesin; delapan sirkuit 400 m sampai 10 km |
+| **Juara Atletik 3D** | 1-8 | Lari, gawang, lompat jauh, lompat jangkit, lembing; per cabang atau Pancalomba |
 | **Ninja Warrior 3D** | 1-8 | Balap rintangan tiga babak: palang gantung, balok gelinding, trampolin, dinding |
 | **Bola Hamster 3D** | 1-8 | Bola menggelinding yang saling bertubrukan: lomba lintasan atau sumo |
-| **Jago Bidik 3D** | 1-6 | Papan sasaran atau galeri tembak; bidik dengan tombol putar, geseran, atau gyroscope |
+| **Jago Bidik 3D** | 1-8 | Papan sasaran atau galeri tembak; bidik dengan tombol putar, geseran, atau gyroscope |
 | **Karambol** | 1-4 | Bergiliran, tampilan 2D atau 3D, perorangan, tim, atau lawan komputer |
-| **Dunia Lompat 3D** | 1-6 | Lari dan lompat dari samping di tiga dunia: koin, kotak bintang, makhluk. Saingan atau satu tim |
-| **Rantai Warna 3D** | 1-6 | Tembak bola supaya tiga warna sama bertemu; ledakan beruntun mengganggu lawan |
-| **Perang Benteng 3D** | 1-6 | Beli dan taruh pasukan dengan uang, beberapa ronde; antar tim atau bersama melawan komputer |
-| **Taman Trik 3D** | 1-6 | Papan luncur, BMX, atau sepatu roda: tanjakan, rel, putaran, dan salto di tiga taman. Bebas dan Tim |
-| **Olahraga Bola 3D** | 1-6 | Sepak bola, basket, dan bisbol; tim lawan tim atau bersama melawan komputer |
+| **Dunia Lompat 3D** | 1-8 | Lari dan lompat dari samping di tiga dunia: koin, kotak bintang, makhluk. Saingan atau satu tim |
+| **Rantai Warna 3D** | 1-8 | Tembak bola supaya tiga warna sama bertemu; ledakan beruntun mengganggu lawan |
+| **Perang Benteng 3D** | 1-8 | Beli dan taruh pasukan dengan uang, beberapa ronde; antar tim atau bersama melawan komputer |
+| **Taman Trik 3D** | 1-8 | Papan luncur, BMX, atau sepatu roda: tanjakan, rel, putaran, dan salto di tiga taman. Bebas dan Tim |
+| **Olahraga Bola 3D** | 1-8 | Sepak bola, basket, dan bisbol; tim lawan tim atau bersama melawan komputer |
 
 ![Tebak Wajah](docs/tebak-wajah.png)
 ![Maze Room](docs/maze.png)
@@ -82,7 +82,7 @@ Game berlanjut tentang memelihara dan menangkap monster, di `public/monster/`. H
 | 7f. Bentuk 18 Hewan Utama mengikuti lembar gambar rujukan (tampak depan dan belakang) | Selesai |
 | 7e. Hewan Hutan menjadi enam unggas (Kiwora, Pinguard, Swalvolt; persilangan Kiwipin, Kiwivolt, Volpin); Swalvolt selalu terbang, perisai air tembus pandang, efek baru Cepat dan Perisai Balas. Id lama di `species.js` dipertahankan untuk simpanan pemain | Selesai |
 | 8a. Berkunjung: membuka pulau untuk teman, berteman, dan melihat pulau teman walau pemiliknya tidak bermain | Selesai |
-| 8b. Hutan Bersama: sampai 6 pemain per tempat, sapaan bergambar, Bintang Jatuh yang dikumpulkan bersama | Selesai |
+| 8b. Hutan Bersama: sampai 8 pemain per tempat, sapaan bergambar, Bintang Jatuh yang dikumpulkan bersama | Selesai |
 | 8c. Tanding Persahabatan: semua disamakan ke level 50, riwayat, hadiah makanan tiga kali sehari, pita dan topi | Selesai |
 | 9. Rilis: Peta jelajah (Gua Kristal, Danau Air Terjun, Lembah Api, Pulau Langit) dengan Penjaga dan bahan, bisa dijelajahi bersama; tujuh lagu latar; panduan main bersama dan peta di Buku Panduan | Selesai; FPS di beberapa HP masih perlu dicoba |
 | Pulau hidup: hewan utama dan hutan berkeliaran bebas; tombol Panggil (hewan utama ikut 45 detik); darah terbawa dari pertarungan dan pulih penuh dengan tidur walau ditinggal; 39 jurus dengan gambar berbeda (`data/skill-fx.js`); petunjuk elemen (Ampuh, Kurang mempan, 👍 👎) di pertarungan, kartu, dan Buku Panduan | Selesai |
@@ -138,7 +138,7 @@ Dua tab biasa dianggap pemain yang sama; pakai jendela penyamaran untuk pemain k
 **Balap Mobil Rakitan.** Tiga jenis mobil: Speed, Agility, dan Balance. Tiap mobil terdiri dari rangka, bodi, mesin, ban, suspensi, sayap, turbo, dan cat; suku cadangnya boleh dicampur. Ban punya dua jenis tambahan: off-road untuk jalan tanah dan hujan untuk genangan. Rakitan tersimpan di HP. Bila dikemudikan sama baiknya, selisih waktu antar rakitan paling besar sekitar 11%. Model dibuat oleh `scripts/blender/build_models.py rakit`, foto kartunya oleh `part_photos.py`. Mode dan format terpisah:
 
 - *Sendiri*: Latihan, Kejar Waktu (medali dan waktu terbaik), Jalan-jalan, Lawan Bayangan. *Lawan Komputer*: 2 sampai 6 mobil, empat tingkat. Kedua mode berjalan di HP itu saja; setelah bengkel terbuka, tidak perlu internet.
-- *Main Bareng*: room biasa, sampai enam mobil, slot kosong bisa diisi komputer.
+- *Main Bareng*: room biasa, sampai delapan mobil, slot kosong bisa diisi komputer.
 - Format *Sirkuit* (6 lintasan) atau *Sprint* (4 jalur). Tiga di antaranya trek aksi (🎢): putaran 360 derajat dan lompatan melewati jurang. Yang jatuh diangkat ke seberang dan berhenti sebentar.
 
 Komputer memakai `stepCar()` yang sama dengan pemain; tingkat kepintaran hanya mengubah keputusan (setir, gas, rem, turbo, jalan pintas), bukan angka mobil. Kode: `shared/rakit.js` (suku cadang, lintasan, pengendali, hasil), `shared/rakit-ai.js`, `shared/rakit-mode.js` (slot dan mode), `games/rakit/`, `ui/garage.js`. Waktu terbaik dan bayangan hanya tersimpan di HP itu.
@@ -153,11 +153,14 @@ Mode foto: host mengisi **Bank soal** lewat unggahan, alamat gambar, atau pencar
 **Maze Room.** HP: joystick kiri, geser layar kanan untuk melihat, tombol Lari/Aksi/Peta, ketuk item untuk memakainya. Komputer: WASD, mouse, Shift, E, 1-3, Tab.
 Mode: Survival, Race to Exit, Treasure Hunt, Team Maze. Jalan keluar selalu bisa dicapai tanpa kunci; kunci hanya membuka ruang hadiah.
 
+**Usia 5 sampai 20 tahun, paling banyak 8 pemain** (Karambol 4, karena papannya bersisi empat). Pemula: tingkat Mudah, kelas Santai, dan tombol Bantuan. Remaja: tingkat dan komputer **Ahli**, kelas **Kilat** (Moto Rush, Super Kart), dan sirkuit panjang.
+**Sirkuit panjang.** Moto Rush, Super Kart, Motocross, dan Balap Mobil Rakitan punya sirkuit 2, 5, dan 10 km. Sirkuit 10 km dibatasi satu putaran dan 5 km dua putaran. Bentuknya dibuat `shared/long-track.js`, dan `core/tiles.js` hanya menggambar petak di sekitar pemain. Kart Racing klasik memakai satu lintasan 2D-nya.
+
 **Moto Rush 3D.** HP mendatar: Kiri/Kanan, Rem, Gas, dan Ulang (kembali ke jalan). Komputer: panah atau WASD, R. Lewati gapura berurutan; papan panah biru memberi laju, papan miring untuk melompat.
 Tiga tipe motor (Klasik cepat berangkat, Sport paling kencang, Trail lincah) berselisih kurang dari 5% waktu tempuh.
-Tombol **Bantuan** di layar balap berlaku untuk HP itu saja: *ringan* (belok dibantu, bawaan), *penuh* (motor berjalan sendiri, untuk anak paling kecil), atau *tanpa*. Pemain yang tertinggal jauh sedikit lebih cepat (paling banyak 8%). Balapan ditutup 45 detik setelah pemain pertama finis. Rekor disimpan per trek dan jumlah putaran.
+Tombol **Bantuan** di layar balap berlaku untuk HP itu saja: *ringan* (belok dibantu, bawaan), *penuh* (motor berjalan sendiri, untuk yang baru belajar), atau *tanpa*. Pemain yang tertinggal jauh sedikit lebih cepat (paling banyak 8%). Balapan ditutup 45 detik setelah pemain pertama finis. Rekor disimpan per trek dan jumlah putaran.
 
-**Naga Kecil.** Tiap anak memilih peran di lobby: Si Kecil (4-5 tahun) mengetuk tombol besar, Penjelajah (6-7) memilih, Pemandu (8-9) membaca petunjuk rahasia lalu mengucapkannya. Peran kosong, atau yang ditinggal keluar, dirangkap otomatis.
+**Naga Kecil.** Tiap pemain memilih peran di lobby: Pengetuk (paling mudah) mengetuk tombol besar, Penjelajah memilih, Pemandu (menantang) membaca petunjuk rahasia lalu mengucapkannya. Peran kosong, atau yang ditinggal keluar, dirangkap otomatis.
 Misi: Bangun jembatan, Beri makan naga, Terbang pulang. Salah pilih hanya menambah 3 detik; tidak ada kalah. Jam berhenti selama cerita dan sorak. Rekor dipisah menurut kesulitan dan jumlah pemain. Ada mode Santai tanpa jam. Tombol keluar harus ditahan sekitar 1 detik.
 
 | Item | Efek | Bobot muncul |

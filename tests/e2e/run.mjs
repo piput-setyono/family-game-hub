@@ -1,7 +1,7 @@
 // Uji ujung-ke-ujung: beberapa "HP" (konteks browser terpisah) memainkan satu balapan penuh.
 //   npm run test:e2e                 emulator resmi Firebase (perlu Java)
 //   FK_DB=mini npm run test:e2e      RTDB tiruan (tanpa unduhan)
-// Opsi: FK_PLAYERS=2..6, CHROME_PATH, FK_SHOTS=1 (simpan tangkapan layar)
+// Opsi: FK_PLAYERS=2..8, CHROME_PATH, FK_SHOTS=1 (simpan tangkapan layar)
 import { loadRules } from "../rules-loader.mjs";
 import { create } from "./pilih.mjs";
 import { spawn } from "node:child_process";
@@ -12,7 +12,7 @@ import { startMiniRtdb } from "./mini-rtdb.mjs";
 import { readFileSync } from "node:fs";
 
 const ROOT = new URL("../../", import.meta.url), OUT = new URL("../output/", import.meta.url).pathname;
-const N = Math.max(2, Math.min(6, Number(process.env.FK_PLAYERS ?? 3))), MINI = process.env.FK_DB === "mini", SHOTS = process.env.FK_SHOTS === "1";
+const N = Math.max(2, Math.min(8, Number(process.env.FK_PLAYERS ?? 3))), MINI = process.env.FK_DB === "mini", SHOTS = process.env.FK_SHOTS === "1";
 const URL0 = "http://localhost:5050/", sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 mkdirSync(OUT, { recursive: true });
 
@@ -46,8 +46,8 @@ async function phone(i) {
   page.on("pageerror", (e) => errors.push(`HP${i}: ${e.message}`));
   page.on("console", (m) => { if (m.type() === "warning" && !/GL|Phaser|preload/.test(m.text())) console.log(`  HP${i} peringatan: ${m.text().slice(0, 200)}`); if (m.type() === "error" && !/favicon|40[0-9]|ERR_|\/\.lp\?/.test(m.text())) errors.push(`HP${i} console: ${m.text()}`); });
   await page.goto(URL0); await page.waitForFunction(() => document.getElementById("homeStatus").textContent === "Mode emulator lokal", null, { timeout: 30000 });
-  await page.fill("#setupName", `Pemain ${"ABCDEF"[i]}`);
-  await page.click(`#setupChars [data-char=${["fox", "panda", "frog", "tiger", "bunny", "dragon"][i]}]`);
+  await page.fill("#setupName", `Pemain ${"ABCDEFGH"[i]}`);
+  await page.click(`#setupChars [data-char=${["fox", "panda", "frog", "tiger", "bunny", "dragon"][i % 6]}]`);
   await page.click("#setupNext"); await page.click("#setupDone");
   return page;
 }
@@ -88,7 +88,7 @@ try {
   assert.equal(await P[0].isDisabled("#startRace"), false, "host boleh main sendiri"); step(`room ${code} dibuat; boleh dimulai sendirian`);
   await P[1].fill("#roomCode", "ZZZZZ"); await P[1].click("#joinRoom"); await P[1].waitForFunction(() => /tidak ditemukan/.test(document.getElementById("toast").textContent)); step("kode salah ditolak dengan pesan jelas");
   for (const p of P.slice(1)) { await p.fill("#roomCode", code.toLowerCase()); await p.click("#joinRoom"); await on(p, "lobby"); }
-  for (const p of P) await p.waitForFunction((n) => document.getElementById("playerCount").textContent === `${n}/6`, N); step(`${N} HP berada di lobby yang sama`);
+  for (const p of P) await p.waitForFunction((n) => document.getElementById("playerCount").textContent === `${n}/8`, N); step(`${N} HP berada di lobby yang sama`);
   assert.equal(await P[1].isHidden("#startRace"), true); await shot(P[0], "2-lobby");
 
   if (process.env.FK_SKIP_KART !== "1") {
@@ -144,7 +144,7 @@ try {
   for (const p of P) await p.evaluate(() => document.getElementById(document.body.dataset.screen === "lobby" ? "leaveLobby" : "backHome").click()); await Promise.all(P.map((p) => on(p, "home"))); for (let i = 0; mini && mini.dump()?.rooms && i < 60; i++) await sleep(250);
   if (mini) { assert.equal(mini.dump()?.rooms ?? null, null, "room kosong harus terhapus"); step("room kosong terhapus"); console.log("  penulisan:", mini.stats.writes, "| ditolak:", JSON.stringify(mini.stats.deniedPaths)); }
   if (mini) assert.deepEqual([...mini.stats.namespaces], ["demo-fantasy-kart-default-rtdb"], "klien dan server memakai database berbeda");
-  const only = (process.env.FK_GAMES ?? "awal,pulau,monster,rawat,jurus,battle,hutan,telur,tumbuh,perasaan,mimpi,utama,bersama,zona,daftar,akun,suara,miring,hemat,taman,moto,superkart,sky,runner,arena,traffic,trail,atletik,ninja,hamster,panah,karambol,petualang,zuma,benteng,ekstrem,olahraga,naga,face,maze").split(",");
+  const only = (process.env.FK_GAMES ?? "awal,pulau,monster,rawat,jurus,battle,hutan,telur,tumbuh,perasaan,mimpi,utama,bersama,zona,daftar,akun,suara,miring,hemat,taman,moto,panjang,superkart,sky,runner,arena,traffic,trail,atletik,ninja,hamster,panah,karambol,petualang,zuma,benteng,ekstrem,olahraga,naga,face,maze").split(",");
   if (only.includes("pulau")) await (await import("./pulau.mjs")).playIsland({ P, step, shot, sleep, assert, on, URL0 });
   if (only.includes("monster")) await (await import("./monster.mjs")).playMonster({ P, browser, on, step, shot, sleep, assert, URL0 });
   if (only.includes("jurus")) await (await import("./jurus.mjs")).playSkills({ P, step, shot, sleep, assert, on, URL0 });
@@ -162,6 +162,7 @@ try {
   if (only.includes("akun")) await (await import("./akun.mjs")).playAccount({ P, browser, on, step, shot, sleep, assert, URL0 });
   if (only.includes("awal")) await (await import("./awal.mjs")).playStart({ P, browser, on, step, shot, sleep, assert, URL0 });
   if (only.includes("taman")) await (await import("./taman.mjs")).playPark({ P, on, step, shot, sleep, assert });
+  if (only.includes("panjang")) await (await import("./panjang.mjs")).playLong({ P, on, step, shot, sleep, assert });
   if (only.includes("moto")) await (await import("./moto.mjs")).playMoto({ P, N, on, step, shot, sleep, ready, assert, mini });
   if (only.includes("suara")) await (await import("./suara.mjs")).playVoice({ P, N, on, step, shot, sleep, assert, mini });
   if (only.includes("hemat")) await (await import("./hemat.mjs")).playSaver({ P, on, step, sleep, assert, ready });

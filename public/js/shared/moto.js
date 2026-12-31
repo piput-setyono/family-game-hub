@@ -1,5 +1,6 @@
 // Moto Rush 3D: trek, checkpoint, bantuan mengemudi, dan peringkat (murni; dipakai klien dan uji).
 import { Track3D, loop, wrapA } from "./track3d.js";
+import { SHAPES, fit, rolling, winding } from "./long-track.js";
 import { rideOf } from "./rides.js";
 import { isBot } from "./bots.js";
 
@@ -12,6 +13,9 @@ export const TRACKS = {
   kilat:  { name: "Oval Kilat", theme: "pantai", hills: 0.8, ramps: 1, boosts: 2, pts: loop(44, 0, 0, 12, 1.4, 5.5) },
   salju:  { name: "Lereng Salju", theme: "salju", hills: 1.6, ramps: 3, boosts: 4, pts: loop(128, 3, 0.2, 18, 1.1, 10) },
   jamur:  { name: "Keliling Hutan Jamur", theme: "jamur", hills: 1.5, ramps: 4, boosts: 5, pts: loop(176, 5, 0.13, 30, 1.1, 12) },
+  gp2:    { name: "Grand Prix Pulau", km: 2, theme: "hijau", hills: 1.4, ramps: 5, boosts: 6, pts: fit(SHAPES.grandprix, 1957).map(rolling(12)) },
+  tur5:   { name: "Tur Gurun", km: 5, theme: "gurun", hills: 1.6, ramps: 10, boosts: 14, pts: winding({ cols: 4, rows: 5, seed: 19, metres: 4982 }).map(rolling(14, 1)) },
+  tur10:  { name: "Keliling Nusa", km: 10, theme: "pantai", hills: 1.4, ramps: 18, boosts: 26, pts: winding({ cols: 7, rows: 8, seed: 15, metres: 9977 }).map(rolling(12, 2)) },
 };
 const cache = {};
 export const motoTrack = (id) => (cache[id] ??= new Track3D(TRACKS[id] ?? TRACKS.hijau));
@@ -52,22 +56,27 @@ export function fence(track, b) {
 }
 export const onRoadFactor = (track, q, rough = 1) => (q.cut ? 0.84 : Math.abs(q.d) > track.half + 0.8 ? 0.55 * rough : 1);
 /** Angka fisika untuk tipe motor yang dipilih. */
-export const motoSpec = (ride) => { const r = rideOf("moto", ride); return { ...VEHICLE_MOTO, top: VEHICLE_MOTO.top * r.top, accel: VEHICLE_MOTO.accel * r.accel, turn: VEHICLE_MOTO.turn * r.turn, rough: r.rough }; };
+/** Kelas kecepatan: laju, tarikan, dan sedikit kelincahan. */
+export const SPEED = { santai: 0.84, biasa: 1, kilat: 1.24 };
+export const speedUp = (spec, kelas) => { const k = SPEED[kelas] ?? 1; return { ...spec, top: spec.top * k, accel: spec.accel * k, turn: spec.turn * k ** 0.35 }; };
+export const motoSpec = (ride, kelas) => { const r = rideOf("moto", ride); return speedUp({ ...VEHICLE_MOTO, top: VEHICLE_MOTO.top * r.top, accel: VEHICLE_MOTO.accel * r.accel, turn: VEHICLE_MOTO.turn * r.turn, rough: r.rough }, kelas); };
 
 /** Hasil akhir. scores: { id: { n, s, fin, lap } } */
 export function raceResults(players, scores, track, laps, startAt) {
   const rows = standings(Object.entries(scores).filter(([id]) => players[id]).map(([id, v]) => ({ id, ...v, dist: distance(track, v.n ?? 0, v.s ?? 0) })));
   const total = laps * MOTO.GATES; return rows.map((r, i) => { const p = players[r.id]; return { uid: r.id, name: p.name, char: p.char, ...(p.look ? { look: p.look } : {}), rank: i + 1, ms: r.fin ? r.fin - startAt : null, lap: r.lap ?? null, gates: Math.min(total, r.n ?? 0), total, score: r.fin ? [100, 85, 70, 60, 50, 40][i] ?? 40 : Math.round((30 * (r.n ?? 0)) / total) }; }).map((r) => Object.fromEntries(Object.entries(r).filter(([, v]) => v !== null)));
 }
+/** Waktu tunggu sesudah pemain pertama finis: 45 detik, atau sepersepuluh waktu terlama di sirkuit panjang. */
+export const lateMs = (race) => Math.max(MOTO.LATE_MS, Math.round((race.endAt - race.startAt) / 10));
 /** Selesai bila semua yang online sudah finis, atau 45 detik setelah pemain pertama finis. */
 export function raceOver(live, race, now, active) {
   const list = Object.entries(live.scores), fins = list.filter(([id]) => !isBot(id)).map(([, s]) => s.fin).filter(Boolean); if (list.every(([id, s]) => s.fin || !active(id))) return fins.length ? now >= Math.max(...fins) + MOTO.END_MS : now > race.startAt + 15000;
-  return now >= Math.min(race.endAt, fins.length ? Math.min(...fins) + MOTO.LATE_MS : Infinity);
+  return now >= Math.min(race.endAt, fins.length ? Math.min(...fins) + lateMs(race) : Infinity);
 }
 
 const r2 = (n) => Math.round(n * 100) / 100;
 /** Aturan balapan untuk registri game 3D (g3.js). trackOf(id) memberi treknya. */
-export const raceRules = (trackOf, keyOf = (o) => `${o.track}-${o.laps}`) => ({
+export const raceRules = (trackOf, keyOf = (o) => `${o.track}-${o.laps}${o.kelas && o.kelas !== "biasa" ? `-${o.kelas}` : ""}`) => ({
   setup: (active, options) => { const track = trackOf(options.track), scores = {}, p3 = {}; active.forEach(([id], slot) => { const g = gridSpot(track, slot); scores[id] = { score: 0, n: 0, s: r2(g.s), slot }; p3[id] = { x: g.x, y: g.y, z: g.z, a: g.a }; }); return { scores, p3, lasts: Math.max(MOTO.MAX_MS, Math.round((track.length * options.laps) / 8) * 1000) }; },
   over: (room, now, active) => raceOver(room.live, room.race, now, active),
   results: ({ players, live, race, options, p3 }) => { const track = trackOf(options.track), scores = Object.fromEntries(Object.entries(live.scores).map(([id, s]) => [id, !s.fin && p3?.[id] ? { ...s, s: track.near(p3[id].x, p3[id].z).s } : s])); return raceResults(players, scores, track, options.laps, race.startAt); },

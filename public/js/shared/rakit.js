@@ -1,6 +1,7 @@
 // Balap Mobil Rakitan: suku cadang, lintasan, pengendali mobil, dan aturan hasil (murni).
 // stepCar() dipakai apa adanya oleh pemain, komputer, dan pelatih, jadi semua tunduk pada fisika yang sama.
 import { Track3D, loop } from "./track3d.js";
+import { SHAPES, fit, rolling, winding } from "./long-track.js";
 import { advance, distance, fence, gridSpot, MOTO, newProgress, onRoadFactor, raceOver, standings, unstick } from "./moto.js";
 import { newVehicle, stepVehicle } from "../core/arcade-physics.js";
 import { botKit } from "./rakit-ai.js";
@@ -42,21 +43,26 @@ export function kitSpec(code) {
 export function kitBars(code) { const s = kitSpec(code), r = (v, a, b) => Math.max(0.06, Math.min(1, 0.1 + (0.9 * (v - a)) / (b - a))); return { Laju: r(s.top / CAR.top, 0.994, 1.062), Tarikan: r(s.accel / CAR.accel, 0.92, 1.27), Belok: r(s.turn / CAR.turn, 0.88, 1.33), "Jalan tanah": r(s.rough, 0.7, 2.05), "Jalan basah": r(s.wet, 0, 1), Kokoh: r(s.tough, -0.2, 0.7), Turbo: r((s.boost - 1) * s.len * (0.6 + 0.4 * (s.fill / TURBO.fill)), 0.36, 0.5) }; }
 
 // ---- Lintasan --------------------------------------------------------------------
-export const RAKIT = { GATES: MOTO.GATES, SPRINT: 7, MAX: 6 };
+export const RAKIT = { GATES: MOTO.GATES, SPRINT: 7, MAX: 8 };
 const base = { half: 5.4, edge: 4 };
 export const TRACKS = {
-  taman:  { name: "Taman Kota", len: "pendek", format: "sirkuit", theme: "hijau", hills: 0.9, ramps: 1, boosts: 2, cells: 2, cones: 3, pools: 2, pts: [[0, 0, 0], [40, 0, 0], [66, 10, 1], [70, 36, 2], [48, 48, 3], [40, 70, 3], [58, 92, 3], [44, 114, 2], [8, 112, 1], [-10, 90, 1], [-2, 62, 2], [-26, 46, 2], [-52, 40, 1], [-50, 10, 0]], cuts: [{ from: 0.603, to: 0.815 }] },
-  teluk:  { name: "Teluk Ombak", len: "sedang", format: "sirkuit", theme: "pantai", hills: 0.8, ramps: 1, boosts: 3, cells: 3, cones: 4, pools: 3, pts: [[0, 0, 0], [48, 0, 0], [92, -8, 1], [122, 16, 3], [112, 52, 4], [76, 62, 4], [54, 88, 3], [16, 98, 2], [-16, 78, 1], [-52, 84, 1], [-88, 62, 2], [-90, 26, 2], [-52, 4, 0]], cuts: [{ at: [[92, -8], [76, 62]], via: [[86, 26]] }] },
-  ngarai: { name: "Ngarai Jingga", len: "sedang", format: "sirkuit", theme: "gurun", hills: 1.4, ramps: 2, boosts: 3, cells: 3, cones: 4, pools: 1, pts: [[0, 0, 1], [46, 2, 1], [84, -18, 3], [120, -4, 6], [126, 36, 8], [92, 56, 7], [62, 44, 5], [32, 58, 4], [38, 94, 5], [6, 116, 7], [-32, 102, 6], [-38, 66, 4], [-74, 56, 3], [-94, 26, 3], [-62, 2, 2]], cuts: [{ at: [[84, -18], [92, 56]], via: [[99, 18]] }] },
-  puncak: { name: "Puncak Beku", len: "panjang", format: "sirkuit", theme: "salju", hills: 1.5, ramps: 2, boosts: 4, cells: 4, cones: 5, pools: 4, pts: loop(112, 6, 0.21, 36, 1.12, 10), cuts: [{ from: 0.471, to: 0.633 }] },
-  desa:   { name: "Desa ke Pantai", len: "550 m", format: "sprint", theme: "hijau", hills: 0.9, ramps: 1, boosts: 3, cells: 3, cones: 4, pools: 2, pts: loop(74, 4, 0.24, 24, 1.25, 5, 1), cuts: [] },
-  bukit:  { name: "Lintas Bukit Permen", len: "800 m", format: "sprint", theme: "permen", hills: 1.4, ramps: 2, boosts: 4, cells: 4, cones: 5, pools: 3, pts: loop(108, 6, 0.21, 36, 1.12, 11, 0.6), cuts: [{ from: 0.443, to: 0.611 }] },
-  rimba:  { name: "Ekspres Rimba Jamur", len: "1,1 km", format: "sprint", theme: "jamur", hills: 1.4, ramps: 3, boosts: 5, cells: 6, cones: 6, pools: 5, pts: loop(146, 8, 0.17, 48, 1.1, 12, 0.4), cuts: [{ from: 0.16, to: 0.259 }, { from: 0.659, to: 0.757 }] },
+  taman:  { name: "Taman Kota", len: "440 m", format: "sirkuit", theme: "hijau", hills: 0.9, ramps: 1, boosts: 2, cells: 2, cones: 3, pools: 2, pts: [[0, 0, 0], [40, 0, 0], [66, 10, 1], [70, 36, 2], [48, 48, 3], [40, 70, 3], [58, 92, 3], [44, 114, 2], [8, 112, 1], [-10, 90, 1], [-2, 62, 2], [-26, 46, 2], [-52, 40, 1], [-50, 10, 0]], cuts: [{ from: 0.603, to: 0.815 }] },
+  teluk:  { name: "Teluk Ombak", len: "540 m", format: "sirkuit", theme: "pantai", hills: 0.8, ramps: 1, boosts: 3, cells: 3, cones: 4, pools: 3, pts: [[0, 0, 0], [48, 0, 0], [92, -8, 1], [122, 16, 3], [112, 52, 4], [76, 62, 4], [54, 88, 3], [16, 98, 2], [-16, 78, 1], [-52, 84, 1], [-88, 62, 2], [-90, 26, 2], [-52, 4, 0]], cuts: [{ at: [[92, -8], [76, 62]], via: [[86, 26]] }] },
+  ngarai: { name: "Ngarai Jingga", len: "620 m", format: "sirkuit", theme: "gurun", hills: 1.4, ramps: 2, boosts: 3, cells: 3, cones: 4, pools: 1, pts: [[0, 0, 1], [46, 2, 1], [84, -18, 3], [120, -4, 6], [126, 36, 8], [92, 56, 7], [62, 44, 5], [32, 58, 4], [38, 94, 5], [6, 116, 7], [-32, 102, 6], [-38, 66, 4], [-74, 56, 3], [-94, 26, 3], [-62, 2, 2]], cuts: [{ at: [[84, -18], [92, 56]], via: [[99, 18]] }] },
+  puncak: { name: "Puncak Beku", len: "980 m", format: "sirkuit", theme: "salju", hills: 1.5, ramps: 2, boosts: 4, cells: 4, cones: 5, pools: 4, pts: loop(112, 6, 0.21, 36, 1.12, 10), cuts: [{ from: 0.471, to: 0.633 }] },
+  desa:   { name: "Desa ke Pantai", len: "630 m", format: "sprint", theme: "hijau", hills: 0.9, ramps: 1, boosts: 3, cells: 3, cones: 4, pools: 2, pts: loop(74, 4, 0.24, 24, 1.25, 5, 1), cuts: [] },
+  bukit:  { name: "Lintas Bukit Permen", len: "950 m", format: "sprint", theme: "permen", hills: 1.4, ramps: 2, boosts: 4, cells: 4, cones: 5, pools: 3, pts: loop(108, 6, 0.21, 36, 1.12, 11, 0.6), cuts: [{ from: 0.443, to: 0.611 }] },
+  rimba:  { name: "Ekspres Rimba Jamur", len: "1,3 km", format: "sprint", theme: "jamur", hills: 1.4, ramps: 3, boosts: 5, cells: 6, cones: 6, pools: 5, pts: loop(146, 8, 0.17, 48, 1.1, 12, 0.4), cuts: [{ from: 0.16, to: 0.259 }, { from: 0.659, to: 0.757 }] },
 };
 Object.assign(TRACKS, {
-  langit: { name: "Putar Langit", len: "aksi, pendek", format: "sirkuit", theme: "mainan", stunt: true, hills: 1, ramps: 0, boosts: 2, cells: 3, cones: 2, pools: 0, act: ["putar", "jurang"], pts: [[0, 0, 0], [60, 0, 0], [104, 4, 0], [124, 34, 0], [104, 62, 0], [56, 66, 0], [4, 66, 0], [-34, 80, 0], [-72, 72, 0], [-86, 36, 0], [-60, 4, 0]], cuts: [] },
-  jurang: { name: "Lompat Jurang", len: "aksi, sedang", format: "sirkuit", theme: "mainan_gurun", stunt: true, hills: 1.5, ramps: 0, boosts: 3, cells: 4, cones: 3, pools: 0, act: ["jurang", "putar", "jurang"], pts: [[0, 0, 0], [64, 0, 0], [120, 0, 0], [148, 26, 0], [140, 62, 0], [104, 78, 0], [60, 74, 0], [36, 100, 0], [40, 142, 0], [10, 168, 0], [-34, 158, 0], [-44, 116, 0], [-44, 62, 0], [-56, 16, 0], [-32, 0, 0]], cuts: [] },
-  aksi:   { name: "Jalur Aksi", len: "700 m, aksi", format: "sprint", theme: "mainan_permen", stunt: true, hills: 1.2, ramps: 0, boosts: 4, cells: 5, cones: 3, pools: 0, act: ["jurang", "putar", "jurang", "putar"], pts: [[0, 0, 0], [66, 0, 0], [130, 0, 0], [160, 30, 0], [150, 74, 0], [104, 92, 0], [88, 132, 0], [112, 176, 0], [92, 212, 0], [40, 214, 0], [-20, 214, 0], [-66, 196, 0], [-76, 152, 0], [-76, 96, 0], [-84, 46, 0], [-50, 6, 0]], cuts: [] },
+  langit: { name: "Putar Langit", len: "500 m, aksi", format: "sirkuit", theme: "mainan", stunt: true, hills: 1, ramps: 0, boosts: 2, cells: 3, cones: 2, pools: 0, act: ["putar", "jurang"], pts: [[0, 0, 0], [60, 0, 0], [104, 4, 0], [124, 34, 0], [104, 62, 0], [56, 66, 0], [4, 66, 0], [-34, 80, 0], [-72, 72, 0], [-86, 36, 0], [-60, 4, 0]], cuts: [] },
+  jurang: { name: "Lompat Jurang", len: "660 m, aksi", format: "sirkuit", theme: "mainan_gurun", stunt: true, hills: 1.5, ramps: 0, boosts: 3, cells: 4, cones: 3, pools: 0, act: ["jurang", "putar", "jurang"], pts: [[0, 0, 0], [64, 0, 0], [120, 0, 0], [148, 26, 0], [140, 62, 0], [104, 78, 0], [60, 74, 0], [36, 100, 0], [40, 142, 0], [10, 168, 0], [-34, 158, 0], [-44, 116, 0], [-44, 62, 0], [-56, 16, 0], [-32, 0, 0]], cuts: [] },
+  aksi:   { name: "Jalur Aksi", len: "830 m, aksi", format: "sprint", theme: "mainan_permen", stunt: true, hills: 1.2, ramps: 0, boosts: 4, cells: 5, cones: 3, pools: 0, act: ["jurang", "putar", "jurang", "putar"], pts: [[0, 0, 0], [66, 0, 0], [130, 0, 0], [160, 30, 0], [150, 74, 0], [104, 92, 0], [88, 132, 0], [112, 176, 0], [92, 212, 0], [40, 214, 0], [-20, 214, 0], [-66, 196, 0], [-76, 152, 0], [-76, 96, 0], [-84, 46, 0], [-50, 6, 0]], cuts: [] },
+});
+Object.assign(TRACKS, {
+  gp2:    { name: "Grand Prix Mainan", len: "2 km, aksi", km: 2, format: "sirkuit", theme: "mainan", stunt: true, hills: 1.2, ramps: 0, boosts: 6, cells: 7, cones: 5, pools: 0, act: ["putar", "jurang", "putar", "jurang"], pts: fit(SHAPES.grandprix, 1957).map(([x, z]) => [x, z, 0]), cuts: [] },
+  tur5:   { name: "Tur Ngarai", len: "5 km", km: 5, format: "sirkuit", theme: "gurun", hills: 1.6, ramps: 7, boosts: 13, cells: 15, cones: 14, pools: 8, pts: winding({ cols: 4, rows: 5, seed: 6, metres: 4982 }).map(rolling(13, 3)), cuts: [] },
+  tur10:  { name: "Tur Puncak", len: "10 km", km: 10, format: "sirkuit", theme: "salju", hills: 1.5, ramps: 13, boosts: 24, cells: 28, cones: 26, pools: 16, pts: winding({ cols: 7, rows: 8, seed: 10, metres: 9977 }).map(rolling(13, 5)), cuts: [] },
 });
 export const TRACK_IDS = Object.keys(TRACKS).sort((a, b) => Number(!!TRACKS[b].stunt) - Number(!!TRACKS[a].stunt)), CIRCUITS = TRACK_IDS.filter((t) => TRACKS[t].format === "sirkuit"), SPRINTS = TRACK_IDS.filter((t) => TRACKS[t].format === "sprint");
 const cache = {};

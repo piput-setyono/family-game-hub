@@ -12,6 +12,7 @@ export const LEVELS = {
   mudah:  { cruise: 15, own: 8,   opp: 8,  gap: 46, gapOpp: 58, fill: 0.72 },
   sedang: { cruise: 18, own: 9,   opp: 10, gap: 40, gapOpp: 47, fill: 0.82 },
   sulit:  { cruise: 21, own: 9.5, opp: 13, gap: 35, gapOpp: 40, fill: 0.9 },
+  ahli:   { cruise: 25, own: 10.5, opp: 15, gap: 34, gapOpp: 38, fill: 0.94 },
 };
 export const KINDS = [
   { model: "sedan", color: "#e8413c", len: 3.9, w: 1.72 }, { model: "taksi", color: "#ffd23f", len: 3.9, w: 1.72 }, { model: "sedan", color: "#22b8c7", len: 3.9, w: 1.72 },
@@ -44,7 +45,9 @@ export const touching = (b, c) => { const K = KINDS[c.kind]; return Math.abs(b.x
 export function bump(b, c) { b.v = Math.min(b.v, 4); b.stall = ROAD.STALL; b.sx = (Math.sign(b.x - c.x) || 1) * 5; }
 
 // Aturan database membatasi posisi ±400 m, jadi jalan yang panjang dilipat bolak-balik; y menyimpan jarak kasar untuk membukanya lagi.
-const FOLD = 720, KY = 0.03;
+/** Waktu tunggu sesudah pemain pertama finis: lebih lama di jarak jauh. */
+export const lateMs = (length) => Math.max(ROAD.LATE_MS, length * 12);
+const FOLD = 720, KY = 0.018;
 export function pack(b) { const m = (((b.z + 360) % (2 * FOLD)) + 2 * FOLD) % (2 * FOLD); return { ...b, y: b.z * KY, z: m < FOLD ? m - 360 : 3 * 360 - m }; }
 export function unpack(p) { const about = p.y / KY, n0 = Math.floor((about + 360) / FOLD); let best = null; for (let n = n0 - 1; n <= n0 + 1; n++) { const z = n * FOLD + (n % 2 ? 360 - p.z : p.z + 360) - 360; if (best === null || Math.abs(z - about) < Math.abs(best - about)) best = z; } return { ...p, y: 0, z: best }; }
 export const roadStart = (slotNo) => ({ x: LANES[slotNo % 2 ? 0 : 1], y: 0, z: 2 - Math.floor(slotNo / 2) * 5, a: 0 });
@@ -52,7 +55,7 @@ export const roadStart = (slotNo) => ({ x: LANES[slotNo % 2 ? 0 : 1], y: 0, z: 2
 export const trafficRules = {
   setup: (active, options) => { const scores = {}, p3 = {}, race = options.mode === "lomba"; active.forEach(([id], i) => { scores[id] = { score: 0, slot: i, far: 0, coins: 0, ...(race ? {} : { hp: ROAD.HP }) }; p3[id] = pack(roadStart(i)); }); return { scores, p3, lasts: race ? Math.max(ROAD.MAX_MS, options.length * 125) : options.minutes * 60000 }; },
   over: ({ live, race, options }, now, active) => {
-    const list = Object.entries(live.scores); if (options.mode === "lomba") { const fins = list.filter(([id]) => !isBot(id)).map(([, s]) => s.fin).filter(Boolean); if (list.every(([id, s]) => s.fin || !active(id))) return fins.length ? now >= Math.max(...fins) + 4000 : now > race.startAt + 15000; return now >= Math.min(race.endAt, fins.length ? Math.min(...fins) + ROAD.LATE_MS : Infinity); }
+    const list = Object.entries(live.scores); if (options.mode === "lomba") { const fins = list.filter(([id]) => !isBot(id)).map(([, s]) => s.fin).filter(Boolean); if (list.every(([id, s]) => s.fin || !active(id))) return fins.length ? now >= Math.max(...fins) + 4000 : now > race.startAt + 15000; return now >= Math.min(race.endAt, fins.length ? Math.min(...fins) + lateMs(options.length) : Infinity); }
     if (now >= race.endAt + 1200) return true; const last = Math.max(0, ...list.map(([, s]) => s.out ?? 0)); return now > race.startAt + 3000 && list.every(([id, s]) => s.out || !active(id)) && now > last + 2600;
   },
   results: (room) => {

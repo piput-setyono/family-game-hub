@@ -87,7 +87,7 @@
       "naga": {
         ".read": "auth != null",
         "$k": {
-          ".write": "auth != null && newData.exists() && $k.matches(/^(mudah|sedang|sulit)-[2-6]$/)",
+          ".write": "auth != null && newData.exists() && $k.matches(/^(mudah|sedang|sulit|ahli)-[2-8]$/)",
           ".validate": "newData.hasChildren(['ms', 'names', 'at']) && newData.child('ms').isNumber() && newData.child('ms').val() >= 15000 && (!data.exists() || newData.child('ms').val() < data.child('ms').val()) && newData.child('names').isString() && newData.child('names').val().length <= 110 && newData.child('at').val() === now"
         }
       },

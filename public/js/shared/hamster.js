@@ -7,6 +7,7 @@ const LEVELS = {
   mudah:  { seed: 8, w: 1.5, speed: 0.7, list: ["turunan", "tiang", "sempit", "tanjakan", "geser", "turunan"] },
   sedang: { seed: 19, w: 1.15, speed: 1, list: ["tiang", "turunan", "sempit", "palu", "tanjakan", "geser", "batang", "turunan"] },
   sulit:  { seed: 41, w: 0.95, speed: 1.3, list: ["sempit", "turunan", "palu", "geser", "tanjakan", "batang", "tiang", "sempit", "geser", "turunan"] },
+  ahli:   { seed: 67, w: 0.85, speed: 1.5, list: ["sempit", "palu", "turunan", "geser", "batang", "tanjakan", "tiang", "palu", "sempit", "turunan", "geser", "batang"] },
 };
 export function buildRoll(level) {
   const L = LEVELS[level] ?? LEVELS.mudah, r = mulberry32(L.seed), boxes = [], posts = [], hazards = [], cps = [], path = []; let z = -3, y = 0, hue = 0; const pad = (x, top, cz, hx, hz, extra = {}) => { const b = { x, y: top - 0.4, z: cz, hx, hy: 0.4, hz, kind: `c${hue++ % 5}`, ...extra }; boxes.push(b); path.push(b); return b; };

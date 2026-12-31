@@ -21,7 +21,7 @@ const GUIDES = {
     { i: ["Aksi", "⚡"], t: "Pakai", d: "Tekan Aksi untuk membuka pintu. Ketuk item untuk memakainya." },
     { i: ["🚪"], t: "Keluar", d: "Temukan pintu keluar sebelum waktu habis." }],
   naga: [
-    { i: ["🐣"], t: "Si Kecil", d: "Ketuk tombol besar secepatnya." },
+    { i: ["🐣"], t: "Pengetuk", d: "Ketuk tombol besar secepatnya." },
     { i: ["🦊"], t: "Penjelajah", d: "Pilih gambar yang disebut Pemandu." },
     { i: ["🦉"], t: "Pemandu", d: "Lihat petunjuk rahasia, lalu ucapkan ke teman." },
     { i: ["🤝", "🐲"], t: "Kerja sama", d: "Selesaikan tiga misi untuk mengantar naga pulang." }],

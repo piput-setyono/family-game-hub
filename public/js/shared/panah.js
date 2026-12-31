@@ -4,15 +4,15 @@ import { arcadeOver, arcadeResults } from "./sky.js";
 import { rideOf } from "./rides.js";
 
 export const AIM = { ROUND: 17, READY: 2.5, SHOTS: 3, DIST: [14, 20, 27, 35, 44], R: 1.25, EYE: 1.65, TARGETS: 10, RESPAWN: 1600, YAW: 0.9, UP: 0.75, DOWN: -0.35 };
-export const standX = (slot) => (2.5 - slot) * 3;
+export const standX = (slot) => (3.5 - slot) * 3;
 export const roundAt = (t) => { const i = Math.floor(Math.max(0, t) / AIM.ROUND); return i < AIM.DIST.length ? { i, t: Math.max(0, t) - i * AIM.ROUND, dist: AIM.DIST[i] } : null; };
 /** Angin tiap ronde (m/dtk²), ke kiri layar bila positif. Tingkat mudah tanpa angin. */
-export const windAt = (seed, i, level) => (level === "mudah" || i < 1 ? 0 : Math.round((mulberry32(seed + i * 71)() - 0.5) * (level === "sulit" ? 9 : 5) * 10) / 10);
-export const boardAt = (slot, round, t, level) => ({ x: standX(slot) + (level === "sulit" && round.i > 1 ? Math.sin(t * 0.9 + slot) * 1.1 : 0), y: AIM.EYE + 0.15, z: round.dist });
+export const windAt = (seed, i, level) => (level === "mudah" || i < 1 ? 0 : Math.round((mulberry32(seed + i * 71)() - 0.5) * ({ sulit: 9, ahli: 14 }[level] ?? 5) * 10) / 10);
+export const boardAt = (slot, round, t, level) => ({ x: standX(slot) + (level === "ahli" ? Math.sin(t * 1.25 + slot) * 1.3 : level === "sulit" && round.i > 1 ? Math.sin(t * 0.9 + slot) * 1.1 : 0), y: AIM.EYE + 0.15, z: round.dist });
 export const ringScore = (d) => (d > AIM.R ? 0 : Math.max(1, 10 - Math.floor((d / AIM.R) * 10)));
 /** Galeri: papan di rel, balon naik, dan bintang kecil bernilai besar. */
 export function gameTarget(seed, i, n, t, level) {
-  const r = mulberry32(seed + i * 977 + n * 6007), sp = { mudah: 0.65, sedang: 1, sulit: 1.4 }[level] ?? 1, k = r(), ph = r() * 6.28, row = i % 3; if (i >= 8) return { type: "bintang", value: 40, r: 0.5, x: Math.sin(t * 0.7 * sp + ph) * 11, y: 6 + Math.sin(t * 1.3 * sp + ph) * 1.4, z: 24 + k * 6 };
+  const r = mulberry32(seed + i * 977 + n * 6007), sp = { mudah: 0.65, sedang: 1, sulit: 1.4, ahli: 1.9 }[level] ?? 1, k = r(), ph = r() * 6.28, row = i % 3; if (i >= 8) return { type: "bintang", value: 40, r: 0.5, x: Math.sin(t * 0.7 * sp + ph) * 11, y: 6 + Math.sin(t * 1.3 * sp + ph) * 1.4, z: 24 + k * 6 };
   if (i >= 5) { const u = ((t * 0.16 * sp + k) % 1 + 1) % 1; return { type: "balon", value: 20, r: 0.62, x: (r() - 0.5) * 20 + Math.sin(t + ph) * 0.8, y: -0.5 + u * 10, z: 15 + r() * 8 }; } const w = 9 + row * 2; return { type: "papan", value: 10, r: 0.75, x: Math.sin(t * (0.42 + k * 0.25) * sp + ph) * w, y: 1.1 + row * 1.25, z: 13 + row * 4 };
 }
 export const targetReady = (s, now) => !s || now - s.t > AIM.RESPAWN;

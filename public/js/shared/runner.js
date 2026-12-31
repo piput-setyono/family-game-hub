@@ -8,6 +8,7 @@ const LEVELS = {
   mudah:  { seed: 11, w: 1.9, speed: 0.75, list: ["lompat", "geser", "gapura", "jembatan", "pegas", "lompat"] },
   sedang: { seed: 23, w: 1.35, speed: 1, list: ["lompat", "palu", "geser", "gapura", "batang", "pegas", "jembatan", "palu"] },
   sulit:  { seed: 37, w: 1, speed: 1.3, list: ["geser", "batang", "jembatan", "palu", "gapura", "pegas", "lompat", "palu", "batang", "geser"] },
+  ahli:   { seed: 53, w: 0.85, speed: 1.5, list: ["palu", "geser", "batang", "jembatan", "gapura", "geser", "pegas", "palu", "lompat", "batang", "jembatan", "geser", "palu"] },
 };
 /** boxes: untuk ArcadeWorld; hazards: palu/batang; gates: palang rendah; cps: titik simpan; path: urutan pijakan. */
 export function buildCourse(level) {
