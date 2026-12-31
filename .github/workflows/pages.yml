@@ -1,4 +1,5 @@
-# Menerbitkan folder public/ ke https://<akun>.github.io/family-game-hub/
+# Menerbitkan situs dengan susunan yang sama seperti mode "Deploy from a branch": game ada di /family-game-hub/public/,
+# dan halaman depan mengarah ke sana. Kedua mode bisa berjalan bersamaan; susunannya harus sama supaya tautan dan QR tidak putus.
 # Syarat: Settings > Pages > Source = "GitHub Actions".
 name: Terbitkan ke GitHub Pages
 on:
@@ -13,6 +14,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/upload-pages-artifact@v3
-        with: { path: public }
+        with: { path: . }
       - id: d
         uses: actions/deploy-pages@v4
