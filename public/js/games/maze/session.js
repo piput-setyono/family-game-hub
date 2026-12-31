@@ -48,6 +48,7 @@ export class MazeSession {
   }
   update() {
     const { live, mine } = this; if (!mine) return;
+    for (const id of this.pending) if (live.taken?.[id]) this.pending.delete(id); // sudah tercatat, jadi tidak lagi dihitung sebagai isi tas yang menyusul
     for (const id of Object.keys(this.maze.items)) this.world.hideItem(id, !!live.taken?.[id] || this.pending.has(id));
     this.world.setPlaced(live.traps ?? {}, (t) => t.by === uid || (mine.team != null && live.scores[t.by]?.team === mine.team));
     const l = live.last, sig = l && `${l.t}${l.to}${l.type}`;
