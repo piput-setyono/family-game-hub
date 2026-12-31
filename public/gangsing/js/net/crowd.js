@@ -16,7 +16,6 @@ import { ARENA_IDS } from "../scenes/arenas.js";
 import { packCard, readCard } from "../systems/save.js";
 
 const fk = (k) => { try { return localStorage.getItem(`fk.${k}`); } catch { return null; } }, b36 = (n) => Math.floor(n).toString(36);
-const OLD = "Versi game di kedua HP berbeda. Muat ulang halaman ini di kedua HP.";
 const BOT = "*", seatsOf = (d) => { const z = String(d?.z ?? "").split("|"); return z.length >= 2 && z.length <= 8 ? z : []; }, pickArena = () => ARENA_IDS[Math.floor(Math.random() * ARENA_IDS.length)];
 export const GROUP = { tim: "2 lawan 2", ramai: "Ramai-ramai" };
 export class Crowd {
@@ -56,7 +55,7 @@ export class Crowd {
 
   // ---- Ajakan ----
   challenge(id) {
-    const r = this.net?.data, name = cleanName(r?.players[id]?.name, 14) || "Teman"; if (!r?.players[id] || this.asked || this.duel) return; if (!this.same(id)) return toast(OLD); const a = (this.asked = { to: id, name, t: now() }); this.net.write(`live/q/${id}/${me()}`, { t: Math.floor(now()) }).catch(() => {}); toast(`Mengajak ${name} bertanding. Tunggu jawabannya…`); this.c.paint();
+    const r = this.net?.data, name = cleanName(r?.players[id]?.name, 14) || "Teman"; if (!r?.players[id] || this.asked || this.duel) return; if (!this.same(id)) return this.c.renew(); const a = (this.asked = { to: id, name, t: now() }); this.net.write(`live/q/${id}/${me()}`, { t: Math.floor(now()) }).catch(() => {}); toast(`Mengajak ${name} bertanding. Tunggu jawabannya…`); this.c.paint();
     setTimeout(() => { if (this.asked !== a) return; this.asked = null; this.net?.write(`live/q/${id}/${me()}`, null).catch(() => {}); toast(`${name} belum menjawab.`); this.c.paint(); }, CROWD.WAIT);
   }
   async mail(box, r) {
@@ -64,7 +63,7 @@ export class Crowd {
       const key = `${from}-${v?.t}`; if (this.read?.has(key)) continue; (this.read ??= new Set()).add(key); this.net.write(`live/q/${me()}/${from}`, null).catch(() => {}); const name = cleanName(r.players[from]?.name, 14) || "Teman";
       if (v?.no) { if (this.asked?.to === from) { this.asked = null; toast(v.no === "sibuk" ? `${name} sedang sibuk. Coba sebentar lagi.` : `${name} belum mau bertanding.`); this.c.paint(); } continue; } if (!r.players[from] || now() - v.t > CROWD.WAIT) continue;
       const no = (why) => this.net?.write(`live/q/${from}/${me()}`, { no: why, t: Math.floor(now()) }).catch(() => {}), mutual = this.asked?.to === from; if (mutual && from < me()) continue; if (this.duel || this.asking || (this.asked && !mutual) || (!mutual && this.c.busy())) { no("sibuk"); continue; }
-      if (!this.same(from)) { no("tolak"); toast(OLD); continue; } const net = this.net; this.c.play("gem"); this.asking = true; const yes = mutual || (await this.c.ask(`${name} mengajak tanding!`, "Kekuatan disamakan. Dua ronde memenangkan pertandingan.", "Mau!", "Nanti dulu", CROWD.WAIT)); this.asking = false; if (this.net !== net || !net) return;
+      if (!this.same(from)) { no("tolak"); this.c.renew(); continue; } const net = this.net; this.c.play("gem"); this.asking = true; const yes = mutual || (await this.c.ask(`${name} mengajak tanding!`, "Kekuatan disamakan. Dua ronde memenangkan pertandingan.", "Mau!", "Nanti dulu", CROWD.WAIT)); this.asking = false; if (this.net !== net || !net) return;
       if (!yes) no("tolak"); else if (!net.data?.players[from] || now() - v.t > CROWD.WAIT + 3000) toast(`${name} sudah tidak menunggu.`); else this.open(from);
     }
   }
@@ -91,9 +90,9 @@ export class Crowd {
   news(d, r) {
     const q = this.duel; if (!q || q.over) { if (q?.over) this.again(d, r); return; } q.d = d; const t = now(), my = me(); for (const u of q.others) if (r.players[u]) q.seen[u] = t; for (const u of Object.keys(d.x ?? {})) q.out.add(u); if (q.out.has(my)) return this.finish("putus");
     const here = q.humans.filter((u) => !q.out.has(u)); if (!q.sides && here.every((u) => readCard(d.r?.[u]))) { this.makeSides(q, d); this.c.duel(q); }
-    if (d.e) return this.finish(d.e.why === "berhenti" ? (d.e.w === my ? "menang-berhenti" : "kalah-berhenti") : "putus"); const n = q.scene?.n; if (!n) return; const L = d.l?.[n] ?? {}, T = String(d.t0?.[n] ?? "").split("|");
+    if (d.e) return this.finish(d.e.why === "beda" ? "beda" : d.e.why === "berhenti" ? (d.e.w === my ? "menang-berhenti" : "kalah-berhenti") : "putus"); const n = q.scene?.n; if (!n) return; const L = d.l?.[n] ?? {}, T = String(d.t0?.[n] ?? "").split("|");
     if (!T[0] && here.every((u) => L[u]) && q.set !== n && this.boss(r)) { q.set = n; this.put(`t0/${n}`, `${Math.floor(now() + 1300)}|${[...q.out].join(",")}`); } if (T[0] && !q.rounds[n]) this.launch(n, L, Number(T[0]), (T[1] ?? "").split(",").filter(Boolean));
-    for (const [k, R] of Object.entries(q.rounds)) { for (const u of q.others) { const text = d.s?.[u]?.[k]; if (text && text !== R.text[u]) { R.text[u] = text; R.net.receive(text, now(), q.seats.indexOf(u)); q.fresh[u] = now(); } } for (const [u, v] of Object.entries(d.x ?? {})) { const [rn, at] = String(v).split(":").map(Number); if (rn === Number(k) && at >= 0) R.net.leave(q.seats.indexOf(u), at); } }
+    for (const [k, R] of Object.entries(q.rounds)) { for (const u of q.others) { const text = d.s?.[u]?.[k]; if (text && text !== R.text[u]) { R.text[u] = text; R.net.receive(text, now(), q.seats.indexOf(u)); q.fresh[u] = now(); if (R.net.split) { this.put("e", { why: "beda" }); return this.finish("beda"); } } } for (const [u, v] of Object.entries(d.x ?? {})) { const [rn, at] = String(v).split(":").map(Number); if (rn === Number(k) && at >= 0) R.net.leave(q.seats.indexOf(u), at); } }
   }
   /** Semua sudah melepas: ronde dimulai pada waktu server yang sama. away = pemain yang sudah pergi, dimainkan komputer. */
   launch(n, L, at, away) {
@@ -105,14 +104,14 @@ export class Crowd {
   /** Dua puluh kali per detik: mengirim masukan dan menjaga tanding tidak menggantung. */
   watch() {
     const q = this.duel, t = now(); if (!q || q.over) return; const stage = q.scene?.phase, n = q.scene?.n ?? 1, live = q.others.filter((u) => !q.out.has(u));
-    for (const [k, R] of Object.entries(q.rounds)) { const done = live.every((u) => (R.net.ack[q.seats.indexOf(u)] ?? 1e9) >= R.net.base.n - 1); if (k < n && done) { delete q.rounds[k]; continue; } if (!live.length || (!R.net.n && !R.net.over)) continue; const text = R.net.message(t), body = text.slice(text.indexOf(".")), runs = body.split(".")[3], p = performance.now(); if (this.net.pending > 5 || p - R.sent < (runs !== R.runs ? NET.GAP : NET.BEAT) || (body === R.mail && p - R.sent < 600)) continue; R.sent = p; R.mail = body; R.runs = runs; this.put(`s/${me()}/${k}`, text); }
+    for (const [k, R] of Object.entries(q.rounds)) { const done = live.every((u) => (R.net.ack[q.seats.indexOf(u)] ?? 1e9) >= R.net.base.n - 1); if (k < n && done) { delete q.rounds[k]; continue; } if (!live.length || (!R.net.n && !R.net.over)) continue; const text = R.net.message(t), body = text.slice(text.indexOf(".")), runs = body.split(".")[3], p = performance.now(); if (this.net.pending > 9 || p - R.sent < (runs !== R.runs ? (live.length > 1 ? 70 : NET.GAP) : NET.BEAT) || (body === R.mail && p - R.sent < 600)) continue; R.sent = p; R.mail = body; R.runs = runs; this.put(`s/${me()}/${k}`, text); }
     const quiet = (u) => (stage === "tarung" ? t - (q.fresh[u] ?? t) : 0), slow = q.scene && !["tarung", "usai", "lepas"].includes(stage) && t - Math.max(q.turnAt ?? q.born, q.born) > CROWD.AIM + 8000; q.mute = live.find((u) => quiet(u) > 1800) ?? null;
     if (q.mode === "duel") { const u = q.foe; if (!q.sides && t - q.born > CROWD.READY) return this.finish("batal"); if (t - q.seen[u] > CROWD.GONE || quiet(u) > CROWD.GONE || (q.scene && !["tarung", "usai"].includes(stage) && t - Math.max(q.turnAt ?? q.born, q.born) > CROWD.AIM + CROWD.READY)) { this.put("e", { why: "putus" }); this.finish("putus"); } return; }
     // Ramai-ramai: yang pergi dicatat sekali oleh satu HP, lalu semua HP memakai langkah yang sama.
     if (this.boss()) for (const u of live) if (!q.d.x?.[u] && !(q.mark ??= new Set()).has(u) && (q.d.o?.[u] || t - q.seen[u] > 7000 || quiet(u) > 12000 || (slow && !q.d.l?.[n]?.[u]) || (!q.sides && t - q.born > CROWD.READY && !q.d.r?.[u]))) { q.mark.add(u); const R = q.rounds[n]; this.put(`x/${u}`, `${n}:${R && !R.net.over ? R.net.far[q.seats.indexOf(u)] + 1 : -1}`); }
   }
   quit() { const q = this.duel; if (!q || q.over) return; if (q.mode === "duel") this.put("e", { w: q.foe, why: "berhenti" }); else this.put(`o/${me()}`, true); this.finish("kalah-berhenti"); }
-  /** hasil: menang, kalah, menang-berhenti, kalah-berhenti, putus, atau batal. */
+  /** hasil: menang, kalah, menang-berhenti, kalah-berhenti, putus, beda (hitungan kedua HP tidak sama), atau batal. */
   finish(result) { const q = this.duel; if (!q || q.over) return; q.over = result; this.done = q.id; for (let i = 1; i <= 14; i++) setTimeout(() => this.flush(q), i * 150); this.c.over(q, result); }
   /** Masukan terakhir tetap dikirim sampai yang lain juga sampai ke hasil. */
   flush(q) { for (const [n, R] of Object.entries(q.rounds)) if (q.over !== "kalah-berhenti" && q.others.some((u) => !q.out.has(u) && (R.net.ack[q.seats.indexOf(u)] ?? 1e9) < R.net.base.n - 1)) this.net?.write(`live/d/${q.id}/s/${me()}/${n}`, R.net.message(now())).catch(() => {}); }
@@ -130,7 +129,7 @@ export class Crowd {
   get gather() { return this.gathers.find((g) => g.who.includes(me())) ?? null; }
   nameOf(u) { return u === me() ? "Kamu" : cleanName(this.net?.data?.players?.[u]?.name, 14) || "Teman"; }
   openGather({ m, n, lv, ar }) { if (!this.on) return; this.leaveGather(); this.net.write(`live/g/${me()}`, { m, n, lv, ar, t: Math.floor(now()) }).catch(() => toast("Belum tersambung. Coba lagi ya.")); }
-  joinGather(id) { if (!this.same(id)) return toast(OLD); const g = this.gathers.find((q) => q.id === id); if (!g || g.who.length >= g.n) return toast("Sudah penuh atau sudah mulai."); this.leaveGather(); this.net.write(`live/g/${id}/p/${me()}`, Math.floor(now())).catch(() => {}); }
+  joinGather(id) { if (!this.same(id)) return this.c.renew(); const g = this.gathers.find((q) => q.id === id); if (!g || g.who.length >= g.n) return toast("Sudah penuh atau sudah mulai."); this.leaveGather(); this.net.write(`live/g/${id}/p/${me()}`, Math.floor(now())).catch(() => {}); }
   leaveGather() { for (const g of this.gathers) if (g.id === me()) this.closeGather(); else if (g.who.includes(me())) this.net.write(`live/g/${g.id}/p/${me()}`, null).catch(() => {}); }
   closeGather() { if (this.net?.data?.live?.g?.[me()]) this.net.write(`live/g/${me()}`, null).catch(() => {}); }
   /** Pembuka memulai. 2 lawan 2: dua orang pertama satu tim; kursi kosong diisi komputer. */

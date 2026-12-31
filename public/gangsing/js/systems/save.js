@@ -1,9 +1,14 @@
 // Simpanan Dunia Gangsing (murni): rakitan, kemenangan, dan kemajuan. Kunci di HP selalu berawalan "dg.".
-import { SLOT_IDS, START_KIT, cleanKit } from "../data/parts.js";
-import { LEVELS } from "./ai.js";
+import { SLOTS, SLOT_IDS, START_KIT, cleanKit } from "../data/parts.js";
+import { LEVELS, randomKit } from "./ai.js";
+import { Round, rng, spec } from "./battle.js";
+import { NET, sumOf } from "./netplay.js";
 import { CUPS, bestCup, cleanGrowth, evoOf, has } from "./growth.js";
 /** Naik setiap angka komponen atau aturan tanding berubah: dua HP dengan versi berbeda tidak boleh berduel. */
-export const RULES = 5;
+export const RULES = 6;
+let mark = null;
+/** Tanda versi yang dihitung dari aturan yang benar-benar berjalan: berkas lama yang tersisa di simpanan browser langsung ketahuan. */
+export function sign() { if (mark) return mark; let h = NET.V; const r = rng(77), add = (v) => { h = (Math.imul(h, 31) + Math.round(v * 1e4)) | 0; }; for (const k of SLOT_IDS) for (const id of Object.keys(SLOTS[k].list)) for (const v of Object.values(spec({ ...START_KIT, [k]: id }))) if (typeof v === "number") add(v); for (let i = 0; i < 2; i++) { const R = new Round([randomKit(r), randomKit(r)].map((kit) => ({ spec: spec(kit), bot: "ahli" })), 50 + i); while (!R.over) R.step(); add(sumOf(R) / 1e4); add(R.n); } return (mark = `${RULES}${(h >>> 0).toString(36)}`); }
 const count = (v) => (Number.isInteger(v) && v > 0 ? Math.min(v, 99999) : 0);
 export function cleanSave(raw) {
   const g = cleanGrowth(raw), kit = cleanKit(raw?.kit); for (const k of SLOT_IDS) if (!has(g, k, kit[k])) kit[k] = START_KIT[k];
@@ -13,6 +18,6 @@ export const placeOf = (pid) => (pid ? `dg.simpan.${pid}` : "dg.simpan");
 export function openSave(box = globalThis.localStorage, pid = null) { try { return cleanSave(JSON.parse(box.getItem(placeOf(pid)))); } catch { return cleanSave(null); } }
 export function keepSave(s, box = globalThis.localStorage, pid = null) { try { box.setItem(placeOf(pid), JSON.stringify(s)); return true; } catch { return false; } }
 /** Kartu yang terlihat pemain lain: bilah|inti|kaki|peluncur|menang|evolusi|versi aturan|piala|roh. */
-export const packCard = (s) => [s.kit.blade, s.kit.core, s.kit.foot, s.kit.launcher, s.duel.w, evoOf(s, s.kit.blade), RULES, bestCup(s) ?? "", s.kit.soul].join("|");
+export const packCard = (s) => [s.kit.blade, s.kit.core, s.kit.foot, s.kit.launcher, s.duel.w, evoOf(s, s.kit.blade), sign(), bestCup(s) ?? "", s.kit.soul].join("|");
 /** Kartu pemain lain; isi yang tidak dikenal diganti bawaan. */
-export function readCard(text) { const [blade, core, foot, launcher, w, evo, v, cup, soul] = String(text ?? "").split("|"); return launcher ? { kit: cleanKit({ blade, soul, core, foot, launcher }), w: count(Number(w)), evo: Math.min(3, count(Number(evo))), same: Number(v) === RULES, cup: Object.hasOwn(CUPS, cup ?? "") ? cup : null } : null; }
+export function readCard(text) { const [blade, core, foot, launcher, w, evo, v, cup, soul] = String(text ?? "").split("|"); return launcher ? { kit: cleanKit({ blade, soul, core, foot, launcher }), w: count(Number(w)), evo: Math.min(3, count(Number(evo))), same: v === sign(), cup: Object.hasOwn(CUPS, cup ?? "") ? cup : null } : null; }

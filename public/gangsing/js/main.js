@@ -55,7 +55,12 @@ function settle(win, duel) { const p = duel ? grow.payDuel(save) : grow.payBot(s
 
 // ---- Kampung bersama --------------------------------------------------------------
 const boardOpen = () => $("hadir").open;
-const crowd = new Crowd({
+/** Berkas lama yang tersisa di simpanan browser diambil ulang semuanya, lalu halaman dimuat lagi. */
+async function renew() {
+  if (document.querySelector("dialog[open]") || !(await askYes("Perbarui game?", "Versi di HP ini dan HP temanmu berbeda. Perbarui di kedua HP supaya posisi gangsingnya sama. Kemajuanmu aman.", "Perbarui", "Nanti"))) return;
+  loading(true, "Memperbarui game…"); const files = performance.getEntriesByType("resource").map((e) => e.name).filter((u) => u.startsWith(location.origin) && /\.(js|css)$/.test(u)); await Promise.allSettled([location.href, ...new Set(files)].map((u) => fetch(u, { cache: "reload" }))); location.reload();
+}
+const crowd = new Crowd({ renew: () => renew(),
   scene: () => scene, save: () => save, doing: () => (match ? DOING.tanding : scene?.shop ? DOING.bengkel : DOING.jalan), play: (n) => engine?.audio.play(n), ask: askYes, paint: () => people(),
   busy: () => !!match || !scene?.setShop || scene.shop || (!!document.querySelector("dialog[open]") && !boardOpen()), duel: (q) => duel(q), over: (q, r) => duelOver(q, r), left: (q) => { $("resNote").textContent = `${q.name} sudah kembali ke kampung.`; $("resAgain").disabled = true; $("resAgain").textContent = "Tanding lagi"; },
 });
@@ -75,9 +80,9 @@ async function duel(q) {
 /** Tanding online selesai, dihentikan, atau terputus. */
 function duelOver(q, result) {
   const duelish = q.mode === "duel"; if (match?.online !== q) { if (result === "batal") toast(`${q.name} belum siap. Coba lagi nanti ya.`); return void crowd.clear(); } const win = result.startsWith("menang"), lose = result.startsWith("kalah"); hold(""); let pay = ""; if (win || lose) { if (duelish) save = { ...save, duel: { w: save.duel.w + (win ? 1 : 0), l: save.duel.l + (lose ? 1 : 0) } }; if (result === "menang" || result === "kalah") pay = settle(win, true); else keep(); }
-  if (result === "batal") { toast(`${q.name} belum siap. Coba lagi nanti ya.`); crowd.clear(); return void village(); } if (scene) scene.phase = "jeda"; if (win) engine?.audio.play("mission"); $("ask").open && $("ask").close(); const note = { "menang-berhenti": `${q.name} berhenti bertanding.`, "kalah-berhenti": "Kamu berhenti bertanding.", putus: "Sambungan terputus. Pertandingan ini tidak dihitung." }[result] ?? "";
+  if (result === "batal") { toast(`${q.name} belum siap. Coba lagi nanti ya.`); crowd.clear(); return void village(); } if (scene) scene.phase = "jeda"; if (win) engine?.audio.play("mission"); $("ask").open && $("ask").close(); const note = { "menang-berhenti": `${q.name} berhenti bertanding.`, "kalah-berhenti": "Kamu berhenti bertanding.", putus: "Sambungan terputus. Pertandingan ini tidak dihitung.", beda: "Versi game di kedua HP berbeda, jadi pertandingan ini tidak dihitung." }[result] ?? "";
   if (!duelish && result === "kalah-berhenti") { crowd.clear(); return void village(); }
-  openResult({ win, score: match.win, log: match.log, title: title(win, duelish && lose ? `${q.name} menang. Tadi seru!` : win || lose ? "" : "Pertandingan terhenti"), note, pay, rows: standing(), again: duelish ? "Tanding lagi" : "Kumpul lagi" }); if (!crowd.on || note) { $("resAgain").disabled = true; }
+  openResult({ win, score: match.win, log: match.log, title: title(win, duelish && lose ? `${q.name} menang. Tadi seru!` : win || lose ? "" : "Pertandingan terhenti"), note, pay, rows: standing(), again: duelish ? "Tanding lagi" : "Kumpul lagi" }); if (!crowd.on || note) { $("resAgain").disabled = true; } if (result === "beda") $("result").addEventListener("close", () => setTimeout(renew, 900), { once: true });
 }
 const title = (win, other = "") => other || (match.mode === "tim" ? (win ? "Timmu menang! 🏆" : "Tim lawan menang") : match.mode === "ramai" ? (win ? "Kamu bertahan terakhir! 🏆" : `Kamu urutan ke-${(match.ranks?.indexOf(0) ?? 0) + 1}`) : "");
 /** Baris hasil untuk ramai-ramai dan 2 lawan 2; duel memakai rincian ronde. */

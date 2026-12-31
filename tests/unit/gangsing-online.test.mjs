@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { NET, NetRound } from "../../public/gangsing/js/systems/netplay.js";
+import { NET, NetRound, sumOf } from "../../public/gangsing/js/systems/netplay.js";
 import { Round, rng, spec } from "../../public/gangsing/js/systems/battle.js";
 import { Rival, randomKit } from "../../public/gangsing/js/systems/ai.js";
 
@@ -34,3 +34,17 @@ test("duel online: tombol sendiri tidak menunggu lawan, dan sinyal putus menghen
 });
 test("duel online: kabar rusak atau mengada-ada tidak merusak ronde", () => { const sides = [0, 1].map(() => ({ spec: spec(randomKit(rng(4))), q: 1 })), N = new NetRound({ sides, seed: 3, mine: 0 }); N.step([{}]); for (const t of [null, "", "a.b", "1.zzzzz.1-0.0:1", "1.5.0-0.0:zz", "1.5.0-0.3:1", "x.1.1-0.", "1.5.0-0.", "1.5.-.0:1"]) assert.equal(N.receive(t, 1000, 1), false, String(t)); assert.equal(N.receive("1.5.0-0.0:1", 1000, 7), false); assert.equal(N.far[1], -1); });
 test("ronde: salinan berjalan sama persis, termasuk komputernya", () => { const r = rng(8); for (let s = 1; s < 12; s++) { const R = new Round(Array.from({ length: 2 + (s % 7) }, () => ({ spec: spec(randomKit(r)), bot: "ahli" })), s); for (let i = 0; i < 200; i++) R.step(); const C = R.clone(); for (let i = 0; i < 300; i++) { R.step(); C.step(); } assert.deepEqual(R.tops, C.tops); assert.deepEqual(R.over, C.over); } });
+
+test("duel online: posisi di kedua layar sama selagi bertanding, bukan hanya di akhir", () => {
+  for (const [lag, most] of [[60, 0.02], [150, 0.05], [280, 0.35]]) {
+    const gaps = []; for (let seed = 1; seed <= 14; seed++) {
+      const r = rng(seed), sides = [0, 1].map(() => ({ spec: spec(randomKit(r)), aim: r() - 0.5, q: r() })), P = [0, 1].map((mine) => new NetRound({ sides, seed, mine })), hand = [{ u: 0 }, { u: 0 }], mail = [];
+      for (let ms = 0; ms < 60000 && !P.every((N) => N.over); ms += 5) {
+        P.forEach((N, i) => { for (const m of mail.filter((q) => q.to === i && q.at <= ms)) { mail.splice(mail.indexOf(m), 1); assert.ok(N.receive(m.text, ms, 1 - i)); } if (ms % 35 === 0) { if (ms > hand[i].u) hand[i] = { x: r() * 2 - 1, z: r() * 2 - 1, u: ms + 200 + r() * 500, push: r() < 0.4 }; N.step([hand[i]]); } if (ms % 50 === 0) mail.push({ to: 1 - i, at: ms + lag + r() * 40, text: N.message(ms) }); });
+        if (ms % 50 === 0 && P[0].n > 40 && !P[0].over && !P[1].over) gaps.push(Math.hypot(P[0].tops[0].x + P[1].tops[1].x, P[0].tops[0].z + P[1].tops[1].z)); } assert.ok(!P[0].split && !P[1].split); assert.equal(sumOf(P[0].base), sumOf(P[1].base)); }
+    gaps.sort((a, b) => a - b); const p95 = gaps[Math.floor(gaps.length * 0.95)]; assert.ok(p95 < most, `jeda ${lag} ms: selisih ${p95.toFixed(2)}`);
+  }
+});
+test("duel online: hitungan yang berbeda di dua HP langsung ketahuan", () => {
+  const r = rng(5), A = [0, 1].map(() => ({ spec: spec(randomKit(r)), q: 1 })), B = A.map((s) => ({ ...s, spec: { ...s.spec, atk: s.spec.atk * 1.02, speed: s.spec.speed * 1.02 } })), P = [new NetRound({ sides: A, seed: 3, mine: 0 }), new NetRound({ sides: B, seed: 3, mine: 1 })]; for (let i = 0; i < 200 && !P[0].split; i++) { P.forEach((N) => N.step([{}])); const t = P.map((N) => N.message(i * 33)); P[0].receive(t[1], i * 33, 1); P[1].receive(t[0], i * 33, 0); } assert.ok(P[0].split || P[1].split);
+});
