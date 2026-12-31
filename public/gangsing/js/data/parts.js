@@ -11,19 +11,19 @@ export const FAMILIES = {
 const blade = (name, fam, v) => ({ name, fam, atk: v[0], def: v[1], spin: v[2], bal: v[3], spirit: v[4] });
 /** SRG, THN, PTR, SMB, ROH */
 export const BLADES = {
-  cakar_naga: blade("Cakar Naga", "naga", [94, 46, 52, 57, 83]), taring_serigala: blade("Taring Serigala", "serigala", [86, 55, 72, 72, 84]), sayap_elang: blade("Sayap Elang", "elang", [77, 51, 66, 82, 87]),
-  tempurung_kura: blade("Tempurung Kura", "kura", [41, 81, 67, 67, 70]), bayangan_kumbang: blade("Bayangan Kumbang", "kumbang", [58, 49, 84, 73, 78]), bulu_feniks: blade("Bulu Feniks", "feniks", [63, 58, 72, 78, 88]),
+  cakar_naga: blade("Cakar Naga", "naga", [95, 46, 52, 57, 83]), taring_serigala: blade("Taring Serigala", "serigala", [85, 54, 71, 71, 84]), sayap_elang: blade("Sayap Elang", "elang", [78, 51, 66, 83, 87]),
+  tempurung_kura: blade("Tempurung Kura", "kura", [41, 81, 67, 67, 70]), bayangan_kumbang: blade("Bayangan Kumbang", "kumbang", [58, 49, 83, 72, 78]), bulu_feniks: blade("Bulu Feniks", "feniks", [66, 61, 76, 82, 88]),
 };
 const core = (name, kind, color, about, v) => ({ name, kind, color, about, weight: v[0], stable: v[1], tough: v[2], keep: v[3] });
 /** BRT, STB, BTR, PLH */
 export const CORES = {
-  besi: core("Besi", "berat", "#8d97a8", "Benturan terasa lebih ringan", [90, 60, 92, 45]), standar: core("Standar", "imbang", "#ffb02e", "Sedikit lebih kuat di segala hal", [70, 78, 70, 70]),
+  besi: core("Besi", "berat", "#8d97a8", "Benturan terasa lebih ringan", [90, 60, 92, 45]), standar: core("Standar", "imbang", "#ffb02e", "Sedikit lebih kuat di segala hal", [68, 76, 68, 68]),
   giro: core("Giro", "stabil", "#35c5d6", "Putaran lebih awet", [52, 90, 56, 100]), denyut: core("Denyut", "balas", "#e8508f", "Penyerang ikut kehilangan putaran", [62, 68, 78, 66]),
 };
 const foot = (name, kind, color, about, v) => ({ name, kind, color, about, speed: v[0], agile: v[1], save: v[2], control: v[3] });
 /** CPT, LNC, HMT, KDL */
 export const FEET = {
-  kilat: foot("Kilat", "serang", "#ff5a4d", "Benturan lebih bertenaga", [112, 101, 54, 66]), penjaga: foot("Penjaga", "tahan", "#3d7bff", "Benturan terasa lebih ringan", [45, 50, 72, 88]),
+  kilat: foot("Kilat", "serang", "#ff5a4d", "Benturan lebih bertenaga", [112, 101, 54, 66]), penjaga: foot("Penjaga", "tahan", "#3d7bff", "Benturan terasa lebih ringan", [45, 50, 72, 87]),
   luncur: foot("Luncur", "awet", "#3ecf7a", "Putaran lebih hemat", [51, 53, 91, 62]), lentur: foot("Lentur", "luwes", "#a583f2", "Tenaga Roh lebih cepat terisi", [78, 82, 76, 80]),
 };
 const launcher = (name, color, about, v) => ({ name, color, about, power: v[0], aim: v[1], steady: v[2], ease: v[3] });

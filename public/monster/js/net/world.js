@@ -12,13 +12,14 @@ export const me = () => uid, now = () => serverNow();
 export class Full extends Error { name = "Full"; }
 
 export class World {
-  /** me = { name, char, look, pid }; card = teks hewan utama; isle = teks isi pulau (hanya saat membuka pulau). onRoom(data) setiap ada perubahan; onClosed() bila room hilang. */
-  constructor({ who, card, isle = null, onRoom, onClosed = () => {} }) { Object.assign(this, { who, card, isle, onRoom, onClosed }); this.kind = null; this.code = null; this.data = null; this.sent = { at: -1e9, text: "" }; this.pending = 0; }
+  /** me = { name, char, look, pid }; card = teks hewan utama; isle = teks isi pulau (hanya saat membuka pulau). onRoom(data) setiap ada perubahan; onClosed() bila room hilang.
+   *  codes = kode tempat bersama milik game lain (Dunia Gangsing). */
+  constructor({ who, card, isle = null, codes = null, onRoom, onClosed = () => {} }) { Object.assign(this, { who, card, isle, codes, onRoom, onClosed }); this.kind = null; this.code = null; this.data = null; this.sent = { at: -1e9, text: "" }; this.pending = 0; }
   path(p = "") { return ref(`rooms/${this.code}${p && `/${p}`}`); }
   /** Masuk tempat bersama yang paling ramai tetapi belum penuh; bila belum ada, membuat yang baru. */
   async shared(zone = this.zone ?? "hutan") {
     this.zone = zone; await within(connect(), 12000); this.kind = "hutan"; for (let n = 0; n < 4; n++) {
-      const rooms = await within(Promise.all(WORLDS[zone].map(async (code) => ({ code, r: await ref(`rooms/${code}`).val() }))), 12000), live = ({ r }) => r?.meta && count(r) > 0 && r.meta.expiresAt > now();
+      const rooms = await within(Promise.all((this.codes ?? WORLDS[zone]).map(async (code) => ({ code, r: await ref(`rooms/${code}`).val() }))), 12000), live = ({ r }) => r?.meta && count(r) > 0 && r.meta.expiresAt > now();
       for (const q of rooms.filter((q) => live(q) && (count(q.r) < SEATS || q.r.players[uid])).sort((a, b) => count(b.r) - count(a.r))) if (await this.enter(q.code)) return; const free = rooms.find((q) => !live(q)); if (!free) throw new Full("penuh");
       if (free.r) await ref(`rooms/${free.code}`).remove().catch(() => {}); if (await this.create(free.code)) return;
     } throw new Full("penuh");

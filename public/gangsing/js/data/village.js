@@ -5,6 +5,11 @@ export const PLACES = [
   { id: "arena", name: "Arena", icon: "🏟️", note: "Berlatih atau bertanding melawan komputer.", act: "Bertanding", x: 0, z: -13.2, a: 0, r: 4.6, door: { x: 0, z: -7.4 } },
   { id: "bengkel", name: "Bengkel", icon: "🔧", note: "Rakit gangsing andalanmu.", act: "Merakit", x: 13, z: -2.5, a: -Math.PI / 2, r: 3.6, door: { x: 8.6, z: -2.5 } },
 ];
+PLACES.push({ id: "papan", name: "Papan Hadir", icon: "📋", note: "Lihat siapa yang ada, lalu ajak bertanding.", act: "Lihat", x: -9.6, z: -2.6, a: Math.PI / 2, r: 1.8, door: { x: -7.6, z: -2.2 } });
+/** Kampung bersama: paling banyak 8 pemain; bila penuh, kampung berikutnya dibuka. */
+export const CROWD = { SEATS: 8, CODES: ["KMPG2", "KMPG3", "KMPG4", "KMPG5"], WAIT: 20000, READY: 25000, AIM: 15000, GONE: 18000, REST: 90000 };
+export const DOING = { jalan: 0, tanding: 1, bengkel: 2 };
+export const EMOTES = [["👋", "Halo!"], ["😄", "Senang!"], ["👍", "Hebat!"], ["🎉", "Hore!"], ["🙏", "Terima kasih!"], ["⚔️", "Ayo tanding!"], ["🏃", "Ikut aku!"], ["😴", "Istirahat dulu"]];
 export const near = (x, z) => PLACES.find((p) => Math.hypot(x - p.door.x, z - p.door.z) < 2.9) ?? null;
 /** Pohon dan bunga di luar jalan; benih tetap, jadi kampung selalu sama. */
 export function plants() {

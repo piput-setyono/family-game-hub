@@ -7,7 +7,7 @@ import { emblemUrl } from "../entities/emblem.js";
 
 const famOf = (kit) => BLADES[kit.blade].fam;
 export function paintMine(kit) { $("mineIcon").src = emblemUrl(famOf(kit)); $("mineName").textContent = BLADES[kit.blade].name; $("mineParts").textContent = `${CORES[kit.core].name}, ${FEET[kit.foot].name}, ${LAUNCHERS[kit.launcher].name}`; }
-export function paintArea(p) { $("area").hidden = !p; if (!p) return; $("areaIcon").textContent = p.icon; $("areaName").textContent = p.name; $("areaNote").textContent = p.note; $("areaGo").textContent = p.act; }
+export function paintArea(p) { $("area").hidden = !p; if (!p) return; $("areaIcon").textContent = p.icon; $("areaName").textContent = p.name; $("areaNote").textContent = p.note; $("areaGo").textContent = p.act; $("areaGo").disabled = !!p.wait; $("areaMore").hidden = !p.more; $("areaMore").textContent = p.more ?? ""; }
 
 let tab = "blade";
 /** Bengkel. pick(slot, id) dipanggil saat komponen diganti. */
@@ -32,6 +32,19 @@ export function paintFight(scene) {
   const root = scene.e.input.root, push = root.querySelector('[data-key="push"]'), skill = root.querySelector('[data-key="skill"]'); if (R && push) { const a = R.canPush(0), b = R.canSkill(0); push.classList.toggle("wait", !a); skill.classList.toggle("wait", !b); skill.classList.toggle("siap", b); }
 }
 export function shout(text, small = "", soft = false) { const n = $("ready"); n.classList.toggle("kecil", soft); n.replaceChildren(text, ...(small ? [el("small", { textContent: small })] : [])); n.classList.remove("on"); void n.offsetWidth; n.classList.add("on"); }
-export function openResult({ win, score, log, train }) { $("resTitle").textContent = train ? "Latihan selesai!" : win ? "Kamu menang! 🏆" : "Kali ini lawan menang"; $("resList").replaceChildren(...(train ? [] : [el("li", { textContent: `Skor ${score[0]} : ${score[1]}` })]), ...log.map((r, i) => el("li", { textContent: `Ronde ${i + 1}: ${r.win === 0 ? "kamu" : "lawan"} menang, ${r.win === 0 ? "lawan" : "kamu"} ${LOSS[r.how]} (${Math.round(r.t)} detik)` }))); $("result").showModal(); }
+export function openResult({ win, score, log, train, title = "", note = "", again = "Main lagi" }) { $("resNote").textContent = note; $("resAgain").textContent = again; $("resAgain").disabled = false; $("resTitle").textContent = title ? title : train ? "Latihan selesai!" : win ? "Kamu menang! 🏆" : "Kali ini lawan menang"; $("resList").replaceChildren(...(train ? [] : [el("li", { textContent: `Skor ${score[0]} : ${score[1]}` })]), ...log.map((r, i) => el("li", { textContent: `Ronde ${i + 1}: ${r.win === 0 ? "kamu" : "lawan"} menang, ${r.win === 0 ? "lawan" : "kamu"} ${LOSS[r.how]} (${Math.round(r.t)} detik)` }))); $("result").showModal(); }
 const LOSS = { habis: "habis putaran", terlempar: "terlempar", terlepas: "terlepas", waktu: "kalah putaran saat waktu habis" };
 export { HOW };
+
+// ---- Kampung bersama ----
+export function paintCrowd(text, on) { $("crowdText").textContent = text; $("crowd").hidden = !text; $("emoteBtn").hidden = !on; if (!on) $("emotes").hidden = true; }
+export function paintEmotes(list, say) { $("emotes").replaceChildren(...list.map(([icon, text], i) => el("button", { type: "button", "data-emote": i, "aria-label": text, title: text, textContent: icon, onclick: () => { $("emotes").hidden = true; $("emoteBtn").setAttribute("aria-expanded", "false"); say(i); } }))); $("emoteBtn").onclick = () => { const h = ($("emotes").hidden = !$("emotes").hidden); $("emoteBtn").setAttribute("aria-expanded", String(!h)); }; }
+const STATE = ["Di kampung", "Sedang bertanding", "Sedang merakit"];
+export function paintBoard({ people, solo, note, asked }, ask) {
+  // Digambar ulang hanya bila isinya berubah, supaya ketukan tidak hilang saat kabar posisi terus datang.
+  const sig = JSON.stringify([people, solo, note, asked]); if (paintBoard.sig === sig && $("hadirList").childElementCount) return; paintBoard.sig = sig;
+  $("hadirNote").textContent = note; $("hadirSolo").textContent = solo ? "Main bersama" : "Main sendiri"; $("hadirList").replaceChildren(...people.map((p) => { const b = p.card ? BLADES[p.card.kit.blade] : null; return el("li", { "data-peer": p.me ? "aku" : p.id }, el("img", { src: emblemUrl(b?.fam ?? "naga"), alt: "" }), el("b", { textContent: p.me ? `${p.name} (kamu)` : p.name }), el("small", { textContent: `${STATE[p.f] ?? STATE[0]}${b ? ` · ${b.name}` : ""}${p.card?.w ? ` · ${p.card.w} menang` : ""}` }), p.me ? null : el("button", { type: "button", class: "btn go sm", "data-ask": p.id, disabled: !!asked || p.f !== 0, textContent: asked === p.id ? "Menunggu…" : "Ajak", onclick: () => ask(p.id) })); }));
+}
+/** Pertanyaan ya atau tidak; menjawab "tidak" sendiri sesudah `wait` milidetik. */
+export function askYes(title, text, yes, no, wait = 0) { const d = $("ask"); $("askTitle").textContent = title; $("askText").textContent = text; $("askYes").textContent = yes; $("askNo").textContent = no; return new Promise((done) => { let timer = 0; const end = (v) => { clearTimeout(timer); d.onclose = null; if (d.open) d.close(); done(v); }; $("askYes").onclick = () => end(true); $("askNo").onclick = () => end(false); d.onclose = () => end(false); if (wait) timer = setTimeout(() => end(false), wait); d.showModal(); }); }
+export function hold(text) { $("hold").hidden = !text; if ($("hold").textContent !== text) $("hold").textContent = text; }

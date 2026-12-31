@@ -23,9 +23,9 @@ export class VillageScene {
     add(instances(AssetManager.geometry(g[FILES[1]], "awan"), this.mat, Array.from({ length: 8 }, (_, i) => ({ x: Math.cos(i * 0.8) * (34 + (i % 3) * 12), y: 18 + (i % 4) * 3, z: Math.sin(i * 0.8) * (34 + (i % 3) * 12), s: 1.5 + (i % 3) * 0.6, a: i }))));
     const far = this.own(new CircleGeometry(120, 40)); far.rotateX(-Math.PI / 2); const grass = new Mesh(far, this.own(new MeshLambertMaterial({ color: 0x86dc7c }))); grass.position.y = -0.03; this.root.add(grass);
     for (const s of [this.ground(), this.build()]) { const m = new Mesh(this.own(s.geometry()), this.flat); m.receiveShadow = true; m.castShadow = s.tall; this.root.add(m); }
-    const post = (x, z, r, top = 3) => ({ x, y: 0, z, r, top }), [A, B] = PLACES;
-    this.world = new ArcadeWorld({ height: () => 0, radius: EDGE, boxes: [{ x: B.x + 0.6, y: 1.6, z: B.z, hx: 2.6, hy: 1.6, hz: 2.6 }], posts: [post(0, 0, 1.5, 1), post(A.x, A.z, 4.4), post(-2.7, -8.3, 0.4), post(2.7, -8.3, 0.4), post(TABLE.x, TABLE.z, 0.85, 1), ...list.filter((p) => p.big).map((p) => post(p.x, p.z, 0.45 * p.s))] });
-    this.top = new TopView(this.kit, { scale: 2 }); this.root.add(this.top.root); this.bench = new TopView(this.kit, { scale: 1.15 }); this.root.add(this.bench.root); this.blobs = this.own(new BlobShadows(60)); this.blobs.begin(); for (const p of list) if (p.big) this.blobs.add(p.x, 0, p.z, p.s); this.fixed = this.blobs.n; this.root.add(this.blobs.mesh); this.sparks = this.own(new Sparks(36)); this.root.add(this.sparks.mesh);
+    const post = (x, z, r, top = 3) => ({ x, y: 0, z, r, top }), [A, B, C] = PLACES;
+    this.world = new ArcadeWorld({ height: () => 0, radius: EDGE, boxes: [{ x: B.x + 0.6, y: 1.6, z: B.z, hx: 2.6, hy: 1.6, hz: 2.6 }], posts: [post(0, 0, 1.5, 1), post(A.x, A.z, 4.4), post(-2.7, -8.3, 0.4), post(2.7, -8.3, 0.4), post(TABLE.x, TABLE.z, 0.85, 1), post(C.x, C.z - 1.1, 0.35), post(C.x, C.z, 0.35), post(C.x, C.z + 1.1, 0.35), ...list.filter((p) => p.big).map((p) => post(p.x, p.z, 0.45 * p.s))] });
+    this.top = new TopView(this.kit, { scale: 2 }); this.root.add(this.top.root); this.bench = new TopView(this.kit, { scale: 1.15 }); this.root.add(this.bench.root); this.blobs = this.own(new BlobShadows(76)); this.blobs.begin(); for (const p of list) if (p.big) this.blobs.add(p.x, 0, p.z, p.s); this.fixed = this.blobs.n; this.root.add(this.blobs.mesh); this.sparks = this.own(new Sparks(36)); this.root.add(this.sparks.mesh);
     this.me = new Character(g[FILES[0]], savedAvatar()); this.root.add(this.me.root); this.b = newRunner(this.start.x, this.start.z, this.start.a); this.prev = { ...this.b }; this.e.input.enabled = true; this.e.input.root.hidden = false; this.e.input.setLayout(LAYOUT); this.setShop(false); this.quality(this.e.perf.spec);
   }
   ground() {
@@ -34,7 +34,7 @@ export class VillageScene {
     path(0, 8.4, 0, 20, 1.7); path(0, -8.4, 0, -13, 2.1); path(8.2, -2.5, 13, -2.5, 1.9); path(-8.2, 0, -20, 0, 1.4); return s;
   }
   build() {
-    const s = new Solid(); s.tall = true; const [A, B] = PLACES, star = (t) => 0.62 + 0.38 * Math.max(0, Math.cos(t * 5)) ** 2;
+    const s = new Solid(); s.tall = true; const [A, B, C] = PLACES, star = (t) => 0.62 + 0.38 * Math.max(0, Math.cos(t * 5)) ** 2;
     // Panggung tengah untuk gangsing andalan
     s.move(0, 0, 0); s.loft([{ y: 0, r: 1.55, c: WOOD2 }, { y: 0.32, r: 1.45, c: RED }, { y: 0.42, r: 1.45, c: CREAM }, { y: 0.46, r: 1.15, c: WOOD }, { y: 0.92, r: 0.95, c: GOLD }, { y: 1, r: 0.95, c: CREAM }], { n: 24, cap: CREAM });
     // Arena: gelanggang kayu bundar dengan atap terbuka dan umbul-umbul
@@ -48,6 +48,8 @@ export class VillageScene {
     const f = B.x - 1.63; s.move(f, 0.25, B.z, B.a); s.box(1.3, 1.9, 0.08, WOOD); for (const z of [-1.5, 1.5]) { s.move(f, 1.15, B.z + z, B.a); s.box(0.9, 0.9, 0.08, "#8fdcff"); } s.move(f - 0.25, 2.2, B.z, B.a); s.box(3.6, 0.1, 0.8, RED);
     // Meja kerja di samping bengkel
     s.move(TABLE.x, 0, TABLE.z); s.loft([{ y: 0, r: 0.35, c: WOOD2 }, { y: 0.8, r: 0.28, c: WOOD2 }, { y: 0.85, r: 0.95, c: WOOD }, { y: 1, r: 0.95, c: "#d99a5b" }], { n: 20, cap: "#e8b87a" });
+    // Papan Hadir
+    for (const z of [-1.25, 1.25]) { s.move(C.x, 0, C.z + z); s.box(0.26, 2.7, 0.26, WOOD2); } s.move(C.x, 0.85, C.z, C.a); s.box(2.9, 1.7, 0.16, WOOD); s.move(C.x + 0.09, 1.0, C.z, C.a); s.box(2.6, 1.4, 0.06, CREAM); Object.values(FAMILIES).forEach((F, i) => { s.move(C.x + 0.16, 1.12 + (i % 2) * 0.6, C.z - 0.85 + Math.floor(i / 2) * 0.85, C.a); s.box(0.62, 0.42, 0.04, F.color); }); s.move(C.x, 2.6, C.z, C.a); s.box(3.4, 0.16, 0.9, BLUE, BLUE);
     // Pagar rendah di tepi kampung
     for (let i = 0; i < 64; i++) { const a = (i / 64) * 6.283; s.move(Math.sin(a) * (EDGE + 0.7), 0, Math.cos(a) * (EDGE + 0.7), a); s.box(0.22, 0.85, 0.22, i % 2 ? CREAM : RED); s.move(Math.sin(a + 0.049) * (EDGE + 0.7), 0.45, Math.cos(a + 0.049) * (EDGE + 0.7), a + 0.049); s.box(2.02, 0.14, 0.09, CREAM); } return s;
   }
@@ -56,15 +58,16 @@ export class VillageScene {
   setShop(on) { this.shop = on; const wide = this.e.renderer.width >= this.e.renderer.height; this.e.input.enabled = !on; this.e.input.root.hidden = on; if (on) { this.e.cameras.set("iso", { dist: 2.7, high: 1.9, look: 0.12, fov: 38, yaw: Math.PI * 0.76 }); this.e.cameras.shift(wide ? 0.24 : 0, wide ? 0 : 0.27); } else this.e.cameras.set("follow", { dist: 6.4, high: 3.2, look: 1.2 }); this.me.root.visible = !on; }
   setKit(kit, show = true) { this.kit = kit; this.top.set(kit); this.bench.set(kit); if (show) this.pop = 1; }
   screen(x, y, z) { const v = (this.v3 ??= this.e.cameras.camera.position.clone()).set(x, y, z).project(this.e.cameras.camera); return v.z > 1 ? null : { x: ((v.x + 1) / 2) * this.e.renderer.width, y: ((1 - v.y) / 2) * this.e.renderer.height }; }
+  cheer() { this.wave = 1.2; }
   step(dt) {
     this.time += dt; this.world.step(dt); Object.assign(this.prev, this.b); const { input, cameras } = this.e, m = this.shop ? { x: 0, y: 0 } : input.move(), w = cameras.toWorld(m.x, m.y); stepRunner(this.b, { x: w.x, z: w.z, jump: !this.shop && input.take("jump") }, this.world, dt); for (const ev of this.b.ev) if (ev === "jump" || ev === "land") this.e.audio.play(ev);
-    const p = this.shop ? null : near(this.b.x, this.b.z); if (p?.id !== this.at) { this.at = p?.id; this.onPlace(p); }
+    const p = this.shop ? null : near(this.b.x, this.b.z) ?? this.peers?.near(this.b) ?? null; if (p?.id !== this.at) { this.at = p?.id; this.onPlace(p); }
   }
   frame(alpha, dt) {
-    const b = this.b, p = this.prev, x = p.x + (b.x - p.x) * alpha, y = p.y + (b.y - p.y) * alpha, z = p.z + (b.z - p.z) * alpha, a = p.a + wrapAngle(b.a - p.a) * alpha; this.me.root.position.set(x, y, z); this.me.root.rotation.y = a; this.me.pose({ onGround: b.onGround, v: b.v }); this.me.update(dt);
+    const b = this.b, p = this.prev, x = p.x + (b.x - p.x) * alpha, y = p.y + (b.y - p.y) * alpha, z = p.z + (b.z - p.z) * alpha, a = p.a + wrapAngle(b.a - p.a) * alpha; this.me.root.position.set(x, y, z); this.me.root.rotation.y = a; this.wave = Math.max(0, (this.wave ?? 0) - dt); if (this.wave > 0 && b.v < 0.6 && b.onGround) this.me.play("cheer"); else this.me.pose({ onGround: b.onGround, v: b.v }); this.me.update(dt);
     this.top.place({ x: 0, y: POD.y + Math.abs(Math.sin(this.time * 1.4)) * 0.06, z: 0 }, 0.12, dt, 1, true); this.pop = Math.max(0, this.pop - dt * 2.6); const k = this.pop; this.bench.place({ x: TABLE.x, y: TABLE.y + Math.sin(k * Math.PI) * 0.3, z: TABLE.z }, this.shop ? k * 0.4 : 0, dt * (this.shop ? 0.28 : 0.1), 1, true); this.turn += dt;
-    this.blobs.begin(this.fixed); this.blobs.add(x, 0, z, 0.42); this.blobs.add(TABLE.x, 1.0, TABLE.z, 0.5); this.blobs.end(); this.sparks.update(dt); this.sun.position.set(x + 18, 30, z + 12); this.sun.target.position.set(x, 0, z); this.sun.target.updateMatrixWorld();
+    this.blobs.begin(this.fixed); this.peers?.frame(dt); this.blobs.add(x, 0, z, 0.42); this.blobs.add(TABLE.x, 1.0, TABLE.z, 0.5); this.blobs.end(); this.sparks.update(dt); this.sun.position.set(x + 18, 30, z + 12); this.sun.target.position.set(x, 0, z); this.sun.target.updateMatrixWorld();
     if (this.shop) this.e.cameras.update({ ...TABLE, a: 0, v: 0 }, dt); else { const l = this.e.input.takeLook(); if (l) this.e.cameras.drag(l); this.e.cameras.update({ x, y, z, a, v: b.v }, dt, () => 0); }
   }
-  destroy() { this.me?.destroy(); this.top?.destroy(); this.bench?.destroy(); this.e.cameras.shift(); for (const t of this.trash) t.destroy ? t.destroy() : t.dispose?.(); if (this.mat) disposeMaterial(this.mat); this.root.clear(); }
+  destroy() { this.peers?.destroy(); this.peers = null; this.me?.destroy(); this.top?.destroy(); this.bench?.destroy(); this.e.cameras.shift(); for (const t of this.trash) t.destroy ? t.destroy() : t.dispose?.(); if (this.mat) disposeMaterial(this.mat); this.root.clear(); }
 }

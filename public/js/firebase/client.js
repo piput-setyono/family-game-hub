@@ -39,6 +39,8 @@ async function start() {
   // Halaman yang ditutup selagi menyambung meninggalkan tanda "WebSocket gagal", sehingga halaman berikutnya memakai jalur cadangan yang lambat.
   // Tanda itu dihapus sekali di awal; bila WebSocket memang diblokir jaringan, SDK akan menandainya lagi dan tetap beralih ke jalur cadangan.
   try { localStorage.removeItem("firebase:previous_websocket_failure"); } catch { /* penyimpanan diblokir */ }
+  // Percobaan yang gagal selagi sinyal hilang juga meninggalkan tanda itu; dibersihkan begitu sinyal kembali.
+  addEventListener("online", () => { try { localStorage.removeItem("firebase:previous_websocket_failure"); } catch { /* penyimpanan diblokir */ } });
   db = fb.getDatabase(app);
   if (isEmulator) {
     const h = location.hostname;
