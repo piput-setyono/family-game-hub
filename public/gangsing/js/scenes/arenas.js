@@ -1,0 +1,44 @@
+// Enam arena: hanya suasananya yang berbeda, bentuk dan aturan mangkuknya sama.
+import { FAMILIES } from "../data/parts.js";
+const CREAM = "#fff1d0", RED = "#f0503c", BLUE = "#2f7df6", GOLD = "#ffc53d", WOOD2 = "#8a5128";
+/** sky: [atas, bawah] · land: tanah · yard: pelataran · wall: [selang-seling] · lip: pinggir · bowl: lantai dari luar ke tengah · mote: butiran di udara · trees: pohon */
+export const ARENAS = {
+  rimba:   { name: "Rimba Raya", icon: "🌳", sky: ["#4aa6ee", "#ffe9c4"], fog: [34, 90], land: "#86dc7c", yard: "#ffe2ae", wall: [RED, CREAM], lip: GOLD, edge: WOOD2, bowl: ["#c9803f", "#e0a05c", "#d8944f", "#e8b270", "#dc9c58", "#ffcf6b"], hub: RED, trees: 34 },
+  kawah:   { name: "Kawah Api", icon: "🌋", sky: ["#5a2036", "#ff9a55"], fog: [30, 84], land: "#5d3b3f", yard: "#7a4c48", wall: ["#3a2530", "#ff7a2f"], lip: "#ff9d2e", edge: "#2f1d26", bowl: ["#6b3a3a", "#87463f", "#7a3f3c", "#a1553f", "#8d4a3c", "#ff8a35"], hub: "#ffd23f", mote: { c: ["#ffb347", "#ff6a2b", "#ffe08a"], up: 2.2, n: 9 } },
+  gletser: { name: "Gletser Biru", icon: "❄️", sky: ["#5aa9e8", "#eaf8ff"], fog: [30, 80], land: "#eef8ff", yard: "#cfeaff", wall: ["#5fb6ee", "#f4fbff"], lip: "#bfe9ff", edge: "#3f86c4", bowl: ["#8fcdf2", "#b9e3fb", "#a5d8f6", "#d3effd", "#bfe5fa", "#ffffff"], hub: "#2f9be0", mote: { c: ["#ffffff", "#e6f7ff"], up: -0.6, n: 14 } },
+  petir:   { name: "Menara Petir", icon: "⚡", sky: ["#241a4d", "#8f7bd8"], fog: [28, 82], land: "#4d4680", yard: "#6a62a6", wall: ["#2c2458", "#ffd02e"], lip: "#ffe25a", edge: "#241c4a", bowl: ["#4a4186", "#5e54a2", "#544a94", "#7267bb", "#6359aa", "#ffe25a"], hub: "#8df0ff", mote: { c: ["#fff27a", "#8df0ff"], up: 0.8, n: 5 }, bolt: true },
+  angkasa: { name: "Angkasa", icon: "🪐", sky: ["#080a26", "#3b2a78"], fog: [60, 160], land: null, yard: "#2b2f66", wall: ["#5b46c9", "#38d0e6"], lip: "#7be9ff", edge: "#171a45", bowl: ["#2d2a72", "#3c388c", "#34307f", "#4b46a6", "#403b96", "#ff7bd1"], hub: "#7be9ff", mote: { c: ["#ffffff", "#ffd9f4", "#9fe9ff"], up: 0.25, n: 6 } },
+  istana:  { name: "Istana Juara", icon: "👑", sky: ["#3a78d8", "#ffe7b0"], fog: [38, 100], land: "#a9dd8b", yard: "#f6e3b8", wall: ["#a5243a", "#fff1d0"], lip: "#ffcf3d", edge: "#7a1a2c", bowl: ["#a93246", "#c84257", "#b93a4e", "#db5a6b", "#c94a5c", "#ffd76a"], hub: GOLD, mote: { c: ["#ffd23f", "#ff7bac", "#7be0ff", "#8df0a1"], up: -0.9, n: 6 }, trees: 14 },
+};
+export const ARENA_IDS = Object.keys(ARENAS);
+const star = (t) => 0.62 + 0.38 * Math.max(0, Math.cos(t * 5)) ** 2, ball = (s, r, c, c2 = c, n = 12) => s.loft(Array.from({ length: 7 }, (_, i) => { const a = (i / 6) * Math.PI; return { y: r - Math.cos(a) * r, r: Math.max(0.001, Math.sin(a) * r), c: i % 2 ? c2 : c }; }), { n });
+/** Hiasan di luar mangkuk. s: pembuat bentuk, r: acak, k: lebar mangkuk. */
+const DECOR = {
+  rimba(s, r, k) { for (const [x, z] of [[-5.6, 5.4], [-5.6, -5.4], [5.2, -5.6]]) flag(s, x * k, z * k, Object.values(FAMILIES)[Math.floor(r() * 6)].color); },
+  kawah(s, r, k) {
+    s.move(-19, -0.5, -5); s.loft([{ y: 0, r: 10, c: "#4a2f38" }, { y: 4, r: 6.4, c: (i) => (i % 5 === 1 ? "#ff7a2f" : "#5d3a40") }, { y: 8, r: 3.4, c: (i) => (i % 5 === 1 ? "#ffb347" : "#6b4246") }, { y: 9.4, r: 2.4, c: "#4a2f38" }, { y: 8.6, r: 1.6, c: "#ff8a35" }], { n: 15, cap: "#ffd23f" });
+    for (let i = 0; i < 22; i++) { const a = r() * 6.283, d = 9 * k + r() * 13; if (Math.sin(a) > 0.55 && d < 16 * k) continue; s.move(Math.sin(a) * d, -0.1, Math.cos(a) * d, r() * 6, 0.7 + r() * 1.3); s.loft([{ y: 0, r: 0.8, c: "#4a3038" }, { y: 0.7, r: 0.62, c: "#5d3f46" }, { y: 1.5 + r(), r: 0.18, c: "#6f4c50" }], { n: 5, cap: "#7d585a" }); }
+    s.move(0, -0.015, 0); s.loft([{ y: 0, r: 8.9 * k, c: (i) => (i % 3 ? "#ff7a2f" : "#ffb347") }, { y: 0.004, r: 7.5 * k, c: "#ff7a2f" }], { n: 44 });
+  },
+  gletser(s, r, k) {
+    for (let i = 0; i < 26; i++) { const a = r() * 6.283, d = 8.6 * k + r() * 13, h = 1.4 + r() * 3.6, w = 0.35 + r() * 0.5; if (Math.sin(a) > 0.6 && d < 16 * k) continue; s.move(Math.sin(a) * d, -0.1, Math.cos(a) * d, r() * 6); s.loft([{ y: 0, r: w * 0.8, c: "#6fc3f0" }, { y: h * 0.7, r: w, c: "#a9e2ff" }, { y: h, r: 0.03, c: "#e9f9ff" }], { n: 5 }); }
+    s.move(-17, -0.4, 4); s.loft([{ y: 0, r: 9, c: "#a8d8f2" }, { y: 5, r: 4.6, c: "#d8f1ff" }, { y: 9, r: 0.4, c: "#ffffff" }], { n: 7, cap: "#ffffff" }); s.move(-14, -0.4, -9); s.loft([{ y: 0, r: 6, c: "#9fd3f0" }, { y: 6.4, r: 0.4, c: "#ffffff" }], { n: 6, cap: "#ffffff" });
+  },
+  petir(s, r, k) { for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.55; if (Math.sin(a) > 0.8) continue; s.move(Math.sin(a) * 8.6 * k, 0, Math.cos(a) * 8.6 * k); s.loft([{ y: 0, r: 0.8, c: "#2c2458" }, { y: 0.5, r: 0.5, c: "#40367c" }, { y: 4.2, r: 0.26, c: "#5a4fa0" }], { n: 8 }); for (const y of [1.4, 2.4, 3.4]) { s.move(Math.sin(a) * 8.6 * k, y, Math.cos(a) * 8.6 * k); s.loft([{ y: 0, r: 0.3, c: "#ffd02e" }, { y: 0.1, r: 0.62, c: "#ffe25a" }, { y: 0.2, r: 0.3, c: "#ffd02e" }], { n: 14 }); } s.move(Math.sin(a) * 8.6 * k, 4.1, Math.cos(a) * 8.6 * k); ball(s, 0.55, "#fff27a", "#8df0ff"); } for (let i = 0; i < 12; i++) { const a = r() * 6.283, d = 14 + r() * 9; s.move(Math.sin(a) * d, -0.2, Math.cos(a) * d, r() * 6); s.box(1.6 + r() * 2, 3 + r() * 6, 1.6 + r() * 2, "#3a3270", "#544a94"); } },
+  angkasa(s, r, k) {
+    for (const [x, y, z, q, c, d] of [[-24, 5, -12, 5, "#ff9f6b", "#ffc79b"], [-18, -6, 16, 3, "#6be0c8", "#a4f3e4"], [-30, 14, 8, 2.2, "#b79bff", "#dccdff"]]) { s.move(x, y, z); ball(s, q, c, d, 18); if (q > 4) { s.move(x, y + q, z); s.loft([{ y: 0, r: q * 1.75, c: "#ffe3b8" }, { y: 0.12, r: q * 1.32, c: "#ffd08f" }], { n: 34 }); s.loft([{ y: 0.12, r: q * 1.32, c: "#ffd08f" }, { y: 0, r: q * 1.75, c: "#ffe3b8" }], { n: 34 }); } }
+    for (let i = 0; i < 90; i++) { const a = r() * 6.283, d = 34 + r() * 26, y = -14 + r() * 44, q = 0.08 + r() * 0.16; s.move(Math.sin(a) * d, y, Math.cos(a) * d, r() * 6); s.box(q, q, q, ["#ffffff", "#ffe9a8", "#a8e8ff"][i % 3]); } s.move(0, -2.6, 0); s.loft([{ y: 0, r: 2, c: "#5b46c9" }, { y: 1.6, r: 5.6 * k, c: "#2b2f66" }, { y: 2.58, r: 7.35 * k, c: "#3f4490" }], { n: 24, base: "#7be9ff" });
+  },
+  istana(s, r, k) {
+    for (let i = 0; i < 10; i++) { const a = (i / 10) * 6.283 + 0.31; if (Math.sin(a) > 0.82) continue; const x = Math.sin(a) * 9 * k, z = Math.cos(a) * 9 * k; s.move(x, 0, z); s.loft([{ y: 0, r: 0.62, c: GOLD }, { y: 0.35, r: 0.42, c: "#fffaf0" }, { y: 5, r: 0.36, c: "#fffaf0" }, { y: 5.3, r: 0.62, c: GOLD }, { y: 5.6, r: 0.62, c: GOLD }], { n: 12, cap: GOLD }); if (i % 2) flag(s, x * 0.93, z * 0.93, i % 4 === 1 ? "#a5243a" : "#2f5fd0"); }
+    s.move(-14, 0, 0, Math.PI / 2); s.box(20, 5, 3, "#f6e3b8", "#fff4d6"); s.move(-14, 5, 0); s.loft([{ y: 0, r: 3.4, c: "#a5243a" }, { y: 2.2, r: 2.6, c: "#c84257" }, { y: 3.6, r: 0.3, c: GOLD }], { n: 16, cap: GOLD }); for (const z of [-8.6, 8.6]) { s.move(-14, 0, z); s.loft([{ y: 0, r: 1.9, c: "#fff1d0" }, { y: 7, r: 1.8, c: "#ffe2a6" }, { y: 7.2, r: 2.3, c: "#a5243a" }, { y: 9.8, r: 0.1, c: "#c84257" }], { n: 14 }); } s.move(-12.3, 1.5, 0, Math.PI / 2); s.box(2.2, 2.6, 0.2, "#7a1a2c"); s.move(-12.2, 8.6, 0); s.loft([{ y: 0, r: 0.2, c: GOLD }, { y: 0.4, r: (t) => 1.3 * star(t), c: GOLD }, { y: 0.8, r: (t) => 1.3 * star(t), c: "#ffe08a" }, { y: 1.1, r: 0.2, c: RED }], { n: 40, cap: RED });
+  },
+};
+function flag(s, x, z, color) { s.move(x, 0, z); s.loft([{ y: 0, r: 0.18, c: WOOD2 }, { y: 5, r: 0.13, c: WOOD2 }], { n: 7, cap: GOLD }); s.move(x, 0, z, Math.PI / 2); for (const w of [0.03, -0.03]) { const P = [[0, 4.9, w], [0, 2.7, w], [0.55, 2.2, w], [1.1, 2.7, w], [1.1, 4.9, w]], q = w > 0 ? P : [...P].reverse(); for (let i = 1; i < 4; i++) s.tri(q[0], q[i], q[i + 1], color); } }
+export function buildArena(s, id, r, k, floor) {
+  const A = ARENAS[id]; s.loft([{ y: 0, r: 7.4 * k, c: A.yard }, { y: 0.02, r: 7.2 * k, c: A.yard }], { n: 40, cap: A.yard }); s.loft([{ y: 0.02, r: 4.1 * k, c: A.edge }, { y: 0.55, r: 4 * k, c: (i) => A.wall[i % 2] }, { y: 1.02, r: 3.9 * k, c: A.lip }, { y: 1.14, r: 3.78 * k, c: A.lip }, { y: 1.14, r: 3.46 * k, c: A.edge }, { y: floor(3.3 * k), r: 3.34 * k, c: A.edge }], { n: 40 });
+  s.loft([3.34, 3, 2.5, 2, 1.45, 0.9, 0.4].map((q, i) => ({ y: floor(q * k), r: q * k, c: A.bowl[i] })), { n: 40, cap: A.hub });
+  // Penonton
+  for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.283 + 0.2; if (Math.abs(Math.sin(a)) > 0.9) continue; s.move(Math.sin(a) * 6.6 * k, 0.02, Math.cos(a) * 6.6 * k, a + Math.PI); const c = [RED, BLUE, GOLD, "#3ecf7a", "#a583f2"][i % 5], skin = ["#ffd2a8", "#e8a878", "#b8784e"][Math.floor(r() * 3)], q = 0.85 + r() * 0.3; s.at.s = q; s.loft([{ y: 0, r: 0.3, c: "#33415f" }, { y: 0.4, r: 0.3, c }, { y: 0.95, r: 0.2, c: skin }, { y: 1.1, r: 0.3, c: skin }, { y: 1.4, r: 0.34, c: i % 2 ? "#4a2c1a" : "#2a2230" }, { y: 1.62, r: 0.2, c: "#2a2230" }], { n: 9, cap: i % 2 ? "#4a2c1a" : "#2a2230" }); }
+  DECOR[id](s, r, k); return s.move();
+}

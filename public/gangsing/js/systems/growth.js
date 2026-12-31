@@ -8,6 +8,13 @@ export const EVOS = [
 ];
 /** Hadiah pertandingan. Lawan yang lebih pintar memberi sedikit lebih banyak. */
 export const PAY = { win: { mudah: 30, sedang: 35, sulit: 40, ahli: 50 }, lose: 12, gem: 1, duel: 15, duels: 5, mission: 40, missionGem: 1 };
+/** Turnamen: tiga babak melawan komputer; piala berikutnya terbuka setelah juara di piala sebelumnya. */
+export const CUPS = {
+  perunggu: { name: "Piala Perunggu", icon: "🥉", levels: ["mudah", "mudah", "sedang"], coin: 80, gem: 2 }, perak: { name: "Piala Perak", icon: "🥈", levels: ["sedang", "sedang", "sulit"], coin: 150, gem: 4, need: "perunggu" }, emas: { name: "Piala Emas", icon: "🥇", levels: ["sulit", "sulit", "ahli"], coin: 250, gem: 8, need: "perak" },
+};
+export const cupOpen = (s, c) => !CUPS[c].need || s.cup[CUPS[c].need] > 0;
+export const bestCup = (s) => Object.keys(CUPS).findLast((c) => s.cup[c] > 0) ?? null;
+export function payCup(s, c) { const C = CUPS[c]; return { save: { ...s, tour: null, coin: s.coin + C.coin, gem: s.gem + C.gem, cup: { ...s.cup, [c]: s.cup[c] + 1 } }, coin: C.coin, gem: C.gem }; }
 export const levelCost = (lv) => 20 * lv;
 const int = (v, max) => (Number.isInteger(v) && v > 0 ? Math.min(v, max) : 0);
 
@@ -15,7 +22,7 @@ const int = (v, max) => (Number.isInteger(v) && v > 0 ? Math.min(v, max) : 0);
 export function cleanGrowth(raw) {
   const own = {}; for (const k of SLOT_IDS) { own[k] = Object.fromEntries(FREE[k].map((id) => [id, 1])); for (const id of Object.keys(SLOTS[k].list)) { const lv = int(raw?.own?.[k]?.[id], TOP_LEVEL); if (lv) own[k][id] = lv; } }
   const evo = {}; for (const id of Object.keys(own.blade)) { const e = int(raw?.evo?.[id], 3); if (e) evo[id] = Math.min(e, EVOS.findLastIndex((q) => q.level <= own.blade[id])); if (!evo[id]) delete evo[id]; }
-  return { coin: int(raw?.coin, 999999), gem: int(raw?.gem, 99999), own, evo, day: cleanDay(raw?.day) };
+  const cup = {}; for (const k of Object.keys(CUPS)) cup[k] = int(raw?.cup?.[k], 9999); const t = raw?.tour, tour = t && Object.hasOwn(CUPS, t.c) && Number.isInteger(t.s) && [0, 1, 2].includes(t.r) ? { c: t.c, s: t.s, r: t.r } : null; return { cup, tour, coin: int(raw?.coin, 999999), gem: int(raw?.gem, 99999), own, evo, day: cleanDay(raw?.day) };
 }
 export const has = (s, slot, id) => Object.hasOwn(s.own[slot], id), levelOf = (s, slot, id) => (has(s, slot, id) ? s.own[slot][id] : 0), evoOf = (s, id) => (Object.hasOwn(s.evo, id) ? s.evo[id] : 0);
 const up = (s, slot, id, lv) => ({ ...s.own, [slot]: { ...s.own[slot], [id]: lv } });
@@ -33,7 +40,7 @@ export const owned = (s) => SLOT_IDS.reduce(([a, b], k) => [a + Object.keys(s.ow
 /** kind: angka yang dihitung dari pertandingan. */
 export const MISSIONS = {
   menang2: { text: "Menang 2 pertandingan", kind: "menang", need: 2 }, main3: { text: "Selesaikan 3 pertandingan", kind: "main", need: 3 }, dorong10: { text: "Tekan Dorong 10 kali", kind: "dorong", need: 10 }, jurus4: { text: "Pakai Jurus 4 kali", kind: "jurus", need: 4 },
-  tepat3: { text: "Lepas gangsing dengan Sempurna 3 kali", kind: "tepat", need: 3 }, ronde5: { text: "Menangkan 5 ronde", kind: "ronde", need: 5 }, lempar1: { text: "Lempar lawan keluar arena", kind: "lempar", need: 1 }, ganti2: { text: "Bertanding dengan 2 Bilah berbeda", kind: "bilah", need: 2 }, level1: { text: "Naikkan level 1 komponen", kind: "level", need: 1 },
+  tepat3: { text: "Lepas gangsing dengan Sempurna 3 kali", kind: "tepat", need: 3 }, ronde5: { text: "Menangkan 5 ronde", kind: "ronde", need: 5 }, lempar1: { text: "Lempar lawan keluar arena", kind: "lempar", need: 1 }, ganti2: { text: "Bertanding dengan 2 Bilah berbeda", kind: "bilah", need: 2 }, level1: { text: "Naikkan level 1 komponen", kind: "level", need: 1 }, pamungkas2: { text: "Pakai Jurus Pamungkas 2 kali", kind: "pamungkas", need: 2 }, ramai1: { text: "Main 2 lawan 2 atau ramai-ramai", kind: "ramai", need: 1 },
 };
 export const dayKey = (d = new Date()) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 /** Tiga misi berbeda untuk satu tanggal; sama di semua HP. */
@@ -53,5 +60,5 @@ export function payDuel(s0, key) { const s = today(s0, key), ok = s.day.duels < 
 /** Menyatukan dua simpanan akun yang sama: tidak ada komponen, level, atau evolusi yang hilang; dompet memakai yang terbaru. */
 export function merge(a, b) {
   const own = {}, evo = { ...a.evo }; for (const k of SLOT_IDS) { own[k] = { ...a.own[k] }; for (const [id, lv] of Object.entries(b.own[k])) own[k][id] = Math.max(own[k][id] ?? 0, lv); } for (const [id, e] of Object.entries(b.evo)) evo[id] = Math.max(evo[id] ?? 0, e);
-  const last = (b.at ?? 0) > (a.at ?? 0) ? b : a, max = (x, y) => Object.fromEntries(Object.keys(x).map((k) => [k, Math.max(x[k], y[k] ?? 0)])); return { ...last, own, evo, win: max(a.win, b.win), lose: Math.max(a.lose, b.lose), duel: max(a.duel, b.duel), seen: a.seen || b.seen };
+  const last = (b.at ?? 0) > (a.at ?? 0) ? b : a, max = (x, y) => Object.fromEntries(Object.keys(x).map((k) => [k, Math.max(x[k], y[k] ?? 0)])); return { ...last, own, evo, cup: max(a.cup, b.cup), win: max(a.win, b.win), lose: Math.max(a.lose, b.lose), duel: max(a.duel, b.duel), seen: a.seen || b.seen };
 }

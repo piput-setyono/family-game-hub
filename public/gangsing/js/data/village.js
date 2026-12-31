@@ -6,6 +6,7 @@ export const PLACES = [
   { id: "bengkel", name: "Bengkel", icon: "🔧", note: "Rakit gangsing andalanmu.", act: "Merakit", x: 13, z: -2.5, a: -Math.PI / 2, r: 3.6, door: { x: 8.6, z: -2.5 } },
 ];
 PLACES.push({ id: "toko", name: "Toko", icon: "🛒", note: "Beli komponen baru dengan Koin.", act: "Belanja", x: 12, z: 7.8, a: -2.15, r: 3, door: { x: 8.3, z: 5.4 } }, { id: "balai", name: "Balai Koleksi", icon: "🏛️", note: "Lihat semua komponen dan bentuk evolusinya.", act: "Lihat", x: -12, z: 7.8, a: 2.15, r: 3.2, door: { x: -8.3, z: 5.4 } });
+PLACES.push({ id: "panggung", name: "Panggung Turnamen", icon: "🏆", note: "Delapan peserta, tiga babak, satu juara.", act: "Ikut", x: -10.4, z: -11.2, a: 0.75, r: 3.2, door: { x: -6.9, z: -7.9 } });
 PLACES.push({ id: "papan", name: "Papan Hadir", icon: "📋", note: "Lihat siapa yang ada, lalu ajak bertanding.", act: "Lihat", x: -9.6, z: -2.6, a: Math.PI / 2, r: 1.8, door: { x: -7.6, z: -2.2 } });
 /** Kampung bersama: paling banyak 8 pemain; bila penuh, kampung berikutnya dibuka. */
 export const CROWD = { HOLD: 7000, SEATS: 8, CODES: ["KMPG2", "KMPG3", "KMPG4", "KMPG5"], WAIT: 20000, READY: 25000, AIM: 15000, GONE: 18000, REST: 90000 };
