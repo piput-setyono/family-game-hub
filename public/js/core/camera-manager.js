@@ -33,7 +33,7 @@ export class CameraManager {
     const yaw = this.yaw + (top ? 0 : this.offset), fx = Math.sin(yaw), fz = Math.cos(yaw), p = this.pos, k = snap || head ? 1 : ease(11, dt); p.x += (r.position.x - p.x) * k; p.z += (r.position.z - p.z) * k; p.y += (r.position.y - p.y) * (snap ? 1 : ease(head ? 22 : 8, dt));
     this.shakeT = Math.max(0, this.shakeT - dt); const q = this.shakeT * (head ? 0.2 : 0.5), j = () => (Math.random() - 0.5) * q, tall = this.aspect < 1; let fov = 62;
     if (head) { const dip = Math.tan(Math.max(-0.7, Math.min(0.7, E.ride ? r.rotation.x : 0))); const on = 0.12 - (E.back ?? 0); c.position.set(p.x + fx * on + j(), p.y + E.eye + j(), p.z + fz * on + j()); c.lookAt(p.x + fx * 5, p.y + E.eye - (E.down ?? (E.ride ? 0.62 : 0.5)) - dip * 5, p.z + fz * 5); fov = 72; }
-    else if (top) { const on = E.ride ? 5.5 : 1.5, h = E.top * (tall ? 1.35 : 1); c.position.set(p.x + fx * on - fx * 0.05 + j(), p.y + h, p.z + fz * on - fz * 0.05 + j()); c.lookAt(p.x + fx * on, p.y, p.z + fz * on); fov = 50; }
+    else if (top) { const on = E.ride ? 5.5 : 1.5, h = E.top * (tall ? 1.35 : 1); const jx = j(), jz = j(); c.position.set(p.x + fx * on - fx * 0.05 + jx, p.y + h, p.z + fz * on - fz * 0.05 + jz); c.lookAt(p.x + fx * on + jx, p.y, p.z + fz * on + jz); /* guncangan hanya menggeser, tidak memutar gambar */ fov = 50; }
     else { const w = tall ? 1.28 : 1, d = (E.ride ? 5.6 : 6) * w; c.position.set(p.x - fx * d + j(), p.y + (E.ride ? 2.7 : 3.1) * w + j(), p.z - fz * d + j()); c.lookAt(p.x + fx * 2.4, p.y + 1, p.z + fz * 2.4); }
     fov += E.ride && !top ? Math.min(10, v * 0.4) : 0; if (Math.abs(fov - c.fov) > 0.05) { c.fov += (fov - c.fov) * (snap ? 1 : ease(4, dt)); c.updateProjectionMatrix(); } this.show(!head); return true;
   }
