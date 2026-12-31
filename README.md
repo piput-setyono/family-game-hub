@@ -168,6 +168,7 @@ Mode: Survival, Race to Exit, Treasure Hunt, Team Maze. Jalan keluar selalu bisa
 - **Pamungkas**: 100 Tenaga Roh, sekali tiap ronde; semua gangsing berhenti selama adegannya (`ULTRA.HOLD`).
 - **Online**: `systems/netplay.js` menyamakan 2 sampai 8 HP hanya dengan mengirim masukan. Kursi kosong dimainkan komputer di dalam mesin tanding, jadi tidak perlu dikirim. Pemain yang keluar dicatat satu kali di `x`, lalu gangsingnya berputar sendiri di semua HP. Ruang kumpul ada di `live/g`, tanding di `live/d` (`net/crowd.js`).
 - **Arena**: enam tema di `scenes/arenas.js`, hanya tampilan. **Turnamen**: `systems/cup.js`, bagan dari satu benih; bareng teman di `systems/league.js` dan `net/league.js` (`live/p`), 4 atau 8 kursi, dan yang pergi dianggap kalah.
+- **Level dan evolusi** menambah paling banyak 5% (`bonus`), juga antarpemain; nilainya ikut di kartu pemain sehingga semua HP menghitung angka yang sama.
 - **Pencapaian**: `FEATS` di `systems/growth.js`, dibayar sekali. **Gaya komputer** (`STYLES`) mengikuti jenis Kaki.
 - **Kemajuan**: `systems/growth.js` (harga, level 1-10, empat tingkat evolusi, hadiah, misi harian). Level dan evolusi menambah paling banyak 5% kekuatan, hanya saat melawan komputer.
 - **Simpanan**: selalu di HP (`dg.simpan`). Pemain yang punya akun Kartu Petualang juga tersimpan di `saves/<pid>/gangsing` lewat `net/cloud.js`, memakai aturan database yang sudah ada. Semua dihitung di HP pemain, jadi bukan perlindungan dari kecurangan.

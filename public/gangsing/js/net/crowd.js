@@ -63,7 +63,7 @@ export class Crowd {
       const key = `${from}-${v?.t}`; if (this.read?.has(key)) continue; (this.read ??= new Set()).add(key); this.net.write(`live/q/${me()}/${from}`, null).catch(() => {}); const name = cleanName(r.players[from]?.name, 14) || "Teman";
       if (v?.no) { if (this.asked?.to === from) { this.asked = null; toast(v.no === "sibuk" ? `${name} sedang sibuk. Coba sebentar lagi.` : `${name} belum mau bertanding.`); this.c.paint(); } continue; } if (!r.players[from] || now() - v.t > CROWD.WAIT) continue;
       const no = (why) => this.net?.write(`live/q/${from}/${me()}`, { no: why, t: Math.floor(now()) }).catch(() => {}), mutual = this.asked?.to === from; if (mutual && from < me()) continue; if (this.duel || this.asking || (this.c.league?.()?.on && !this.c.league().over && !this.c.league().lost) || (this.asked && !mutual) || (!mutual && this.c.busy())) { no("sibuk"); continue; }
-      if (!this.same(from)) { no("tolak"); this.c.renew(); continue; } const net = this.net; this.c.play("gem"); this.asking = true; const yes = mutual || (await this.c.ask(`${name} mengajak tanding!`, "Kekuatan disamakan. Dua ronde memenangkan pertandingan.", "Mau!", "Nanti dulu", CROWD.WAIT)); this.asking = false; if (this.net !== net || !net) return;
+      if (!this.same(from)) { no("tolak"); this.c.renew(); continue; } const net = this.net; this.c.play("gem"); this.asking = true; const yes = mutual || (await this.c.ask(`${name} mengajak tanding!`, "Level dan evolusi ikut dihitung, paling banyak +5%. Dua ronde memenangkan pertandingan.", "Mau!", "Nanti dulu", CROWD.WAIT)); this.asking = false; if (this.net !== net || !net) return;
       if (!yes) no("tolak"); else if (!net.data?.players[from] || now() - v.t > CROWD.WAIT + 3000) toast(`${name} sudah tidak menunggu.`); else this.open(from);
     }
   }
@@ -84,7 +84,7 @@ export class Crowd {
   filler(q, k, taken = []) { return someone((q.seed * 31 + k * 7177) | 0, taken); }
   makeSides(q, d) {
     const n = q.seats.length, taken = [], bots = q.seats.map((u, k) => { if (u !== BOT) return null; const e = this.filler(q, k, taken); taken.push(e.name); return e; });
-    q.real = q.seats.map((u, k) => { const team = q.mode === "tim" ? k % 2 : k; if (u === BOT) return { name: `🤖 ${bots[k].name}`, spec: spec(bots[k].kit), look: packAvatar(randomAvatar(rng(bots[k].face))), team, bot: q.level }; const c = readCard(d.r?.[u]) ?? readCard("|||-"); return { name: u === me() ? "Kamu" : q.names[u], spec: spec(c.kit), evo: c.evo, ...(u === me() ? {} : { look: q.looks[u] }), team, uid: u }; });
+    q.real = q.seats.map((u, k) => { const team = q.mode === "tim" ? k % 2 : k; if (u === BOT) return { name: `🤖 ${bots[k].name}`, spec: spec(bots[k].kit), look: packAvatar(randomAvatar(rng(bots[k].face))), team, bot: q.level }; const c = readCard(d.r?.[u]) ?? readCard("|||-"); return { name: u === me() ? "Kamu" : q.names[u], spec: spec(c.kit, c.more), more: c.more, evo: c.evo, ...(u === me() ? {} : { look: q.looks[u] }), team, uid: u }; });
     q.sides = Array.from({ length: n }, (_, i) => q.real[(q.mine + i) % n]);
   }
   news(d, r) {

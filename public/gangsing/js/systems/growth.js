@@ -33,7 +33,7 @@ export function buy(s, slot, id) { const c = PRICE[slot]; return !SLOTS[slot] ||
 export function train(s, slot, id) { const lv = levelOf(s, slot, id), c = levelCost(lv); return !lv || lv >= TOP_LEVEL || s.coin < c ? null : { ...s, coin: s.coin - c, own: up(s, slot, id, lv + 1) }; }
 export const nextEvo = (s, id) => EVOS[evoOf(s, id) + 1] ?? null;
 export function evolve(s, id) { const n = nextEvo(s, id); return !has(s, "blade", id) || !n || levelOf(s, "blade", id) < n.level || s.gem < n.gem ? null : { ...s, gem: s.gem - n.gem, evo: { ...s.evo, [id]: evoOf(s, id) + 1 } }; }
-/** Tambahan kekuatan 0..0,05: level semua komponen sampai 3%, evolusi Bilah sampai 2%. Tidak dipakai saat melawan pemain lain. */
+/** Tambahan kekuatan 0..0,05: level semua komponen sampai 3%, evolusi Bilah sampai 2%. Berlaku juga melawan pemain lain (lewat kartu pemain), supaya rajin berlatih terasa hasilnya; selisih paling besar menang sekitar 6 dari 10. */
 export function bonus(s, kit) { return (0.03 * SLOT_IDS.reduce((n, k) => n + Math.max(0, levelOf(s, k, kit[k]) - 1), 0)) / (SLOT_IDS.length * (TOP_LEVEL - 1)) + EVOS[evoOf(s, kit.blade)].more; }
 /** Bagian koleksi yang dimiliki: [punya, semua]. */
 export const owned = (s) => SLOT_IDS.reduce(([a, b], k) => [a + Object.keys(s.own[k]).length, b + Object.keys(SLOTS[k].list).length], [0, 0]);
