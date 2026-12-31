@@ -2,7 +2,7 @@
 import { BLADES, FREE, SLOTS, SLOT_IDS } from "../data/parts.js";
 import { rng } from "./battle.js";
 
-export const TOP_LEVEL = 10, PRICE = { blade: 300, core: 200, foot: 200, launcher: 250 };
+export const TOP_LEVEL = 10, PRICE = { blade: 300, soul: 0, core: 200, foot: 200, launcher: 250 };
 export const EVOS = [
   { name: "Dasar", level: 1, gem: 0, more: 0 }, { name: "Tangguh", level: 4, gem: 5, more: 0.007 }, { name: "Hebat", level: 7, gem: 15, more: 0.013 }, { name: "Legenda", level: 10, gem: 30, more: 0.02 },
 ];

@@ -30,7 +30,7 @@
         <input id="roomCode" class="code" placeholder="KODE" autocomplete="off" autocapitalize="characters" spellcheck="false">
         <button id="joinRoom" class="btn alt" type="button">Gabung</button>
       </div>
-      <p id="homeStatus" class="hint" aria-live="polite">Menghubungkan…</p>
+      <p id="homeStatus" class="hint" aria-live="polite">Menghubungkan…</p><p class="hint sisa" data-sisa hidden></p>
     </div>
     <div id="openRooms" hidden><h2 class="cathead">Room yang sedang buka</h2><ul id="openList"></ul></div>
     <div class="catwrap"><a class="panel mpals" href="./monster/"><img src="./assets/covers/monster.webp" alt="" width="640" height="366"><div><h2>Tameria: Forest Companions</h2><p>Rawat hewan utamamu, jelajahi lima tempat, dan bermain bersama teman.</p></div><span class="btn go">Ke pulau</span></a><a class="panel mpals tops" href="./gangsing/"><img src="./assets/covers/gangsing.webp" alt="" width="640" height="366"><div><h2>Dunia Gangsing</h2><p>Rakit gangsingmu, lepas tepat waktu, lalu adu di arena.</p></div><span class="btn go">Ke kampung</span></a><div id="catalog"></div>
@@ -242,6 +242,7 @@
       <label class="check"><input type="checkbox" id="setTilt"><span><b>Sensor gerak di game lain</b><small id="setTiltNote">Pesawat, bola hamster, panah, dan lainnya</small></span></label>
       <label class="check"><input type="checkbox" id="setSound"><span><b>Suara dan musik</b></span></label>
       <label for="gfx">Grafis game 3D</label><select id="gfx"></select>
+      <button id="openTime" class="btn alt timebtn" type="button"><span>⏳ Screentime</span><small data-sisa="tetap"></small></button>
       <button class="btn go">Selesai</button></form></dialog>
     <dialog id="exitDialog"><form method="dialog"><h2>Berhenti main?</h2>
       <button class="btn go" value="stay">Lanjut main</button><button class="btn alt" id="exitEnd" value="end">Akhiri untuk semua</button><button class="btn plain" value="leave">Keluar room</button></form></dialog>

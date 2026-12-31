@@ -12,7 +12,7 @@ jobs:
         include:
           - { grup: a, games: "awal,daftar,akun,suara,taman,moto,naga,face,maze,ramai", kart: "", hp: "3" }
           - { grup: b, games: "panjang,superkart,sky,runner,arena,traffic,karambol", kart: "1", hp: "3" }
-          - { grup: c, games: "trail,atletik,ninja,hamster,panah,miring,hemat", kart: "1", hp: "2" }
+          - { grup: c, games: "trail,atletik,ninja,hamster,panah,miring,hemat,waktu", kart: "1", hp: "2" }
           - { grup: d, games: "pulau,monster,rawat,battle,hutan,telur,tumbuh,perasaan,mimpi,utama,bersama,zona,petualang,zuma,benteng,ekstrem,olahraga", kart: "1", hp: "2" }
           - { grup: f, games: "komputer,rakit,setelan", kart: "1", hp: "2" }
           - { grup: e, games: "solo,jurus,gangsing,koleksi,kampung", kart: "1", hp: "2" }

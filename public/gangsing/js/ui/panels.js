@@ -1,15 +1,14 @@
 // Panel Dunia Gangsing: bengkel, pilihan lawan, tampilan tanding, dan hasil.
 import { $, el } from "../../../js/ui/dom.js";
-import { BLADES, CORES, FAMILIES, FEET, LAUNCHERS, POWER_NAMES, SLOTS, SLOT_IDS, power } from "../data/parts.js";
+import { BLADES, CORES, FAMILIES, FEET, LAUNCHERS, POWER_NAMES, SHAPES, SLOTS, SLOT_IDS, power, titleOf } from "../data/parts.js";
 import { LEVELS } from "../systems/ai.js";
 import { HOW, RULE, ULTRA, greenOf } from "../systems/battle.js";
-import { emblemUrl, partUrl } from "../entities/emblem.js";
+import { emblemUrl, partUrl, topUrl } from "../entities/emblem.js";
 import { ARENAS } from "../scenes/arenas.js";
 import { STAGE, bracket, rivalOf } from "../systems/cup.js";
 import { CUPS, EVOS, MISSIONS, PAY, PRICE, TOP_LEVEL, bonus, cupOpen, evoOf, has, levelCost, levelOf, missionsOf, nextEvo, owned } from "../systems/growth.js";
 
-const famOf = (kit) => BLADES[kit.blade].fam;
-export function paintMine(kit, evo = 0) { $("mineIcon").src = partUrl("blade", kit.blade, evo); $("mineName").textContent = BLADES[kit.blade].name; $("mineParts").textContent = `${CORES[kit.core].name}, ${FEET[kit.foot].name}, ${LAUNCHERS[kit.launcher].name}`; }
+export function paintMine(kit, evo = 0) { $("mineIcon").src = topUrl(kit, evo); $("mineName").textContent = titleOf(kit); $("mineParts").textContent = `${CORES[kit.core].name}, ${FEET[kit.foot].name}, ${LAUNCHERS[kit.launcher].name}`; }
 export function paintArea(p) { $("area").hidden = !p; if (!p) return; $("areaIcon").textContent = p.icon; $("areaName").textContent = p.name; $("areaNote").textContent = p.note; $("areaGo").textContent = p.act; $("areaGo").disabled = !!p.wait; $("areaMore").hidden = !p.more; $("areaMore").textContent = p.more ?? ""; }
 
 /** Bengkel, Toko, dan Balai Koleksi memakai panel yang sama. */
@@ -24,9 +23,9 @@ export class Shop {
   look() { const v = this.view; this.c.show(v.kit, v.evo); }
   tap(id) { this.form = null; if (this.mode === "bengkel") this.c.equip(this.tab, id); else { this.sel = id; this.look(); } this.paint(); }
   paint() {
-    const s = this.c.save(), { mode, tab } = this, list = this.list, S = SLOTS[tab].list; if (this.sel && !list.includes(this.sel)) this.sel = null; const cur = mode === "bengkel" ? s.kit[tab] : this.sel;
-    $("shop").dataset.mode = mode; $("shopName").textContent = TITLE[mode] ?? BLADES[s.kit.blade].name; $("shopCoin").textContent = `🪙 ${s.coin}  💎 ${s.gem}`;
-    $("shopTabs").replaceChildren(...SLOT_IDS.map((k) => el("button", { type: "button", "data-tab": k, "aria-pressed": String(k === tab), textContent: SLOTS[k].name, onclick: () => { this.tab = k; this.sel = this.form = null; this.look(); this.paint(); } })));
+    if (this.mode === "toko" && this.tab === "soul") this.tab = "blade"; const s = this.c.save(), { mode, tab } = this, list = this.list, S = SLOTS[tab].list; if (this.sel && !list.includes(this.sel)) this.sel = null; const cur = mode === "bengkel" ? s.kit[tab] : this.sel;
+    $("shop").dataset.mode = mode; $("shop").dataset.tab = tab; $("shopName").textContent = TITLE[mode] ?? titleOf(s.kit); $("shopCoin").textContent = `🪙 ${s.coin}  💎 ${s.gem}`;
+    $("shopTabs").replaceChildren(...SLOT_IDS.filter((k) => mode !== "toko" || k !== "soul").map((k) => el("button", { type: "button", "data-tab": k, "aria-pressed": String(k === tab), textContent: SLOTS[k].name, onclick: () => { this.tab = k; this.sel = this.form = null; this.look(); this.paint(); } })));
     const sub = (id) => { const lv = levelOf(s, tab, id); return !lv ? (mode === "balai" ? "Belum dimiliki" : `🪙 ${PRICE[tab]}`) : `Level ${lv}`; };
     $("shopCards").replaceChildren(...list.map((id) => el("button", { type: "button", "data-part": id, class: `${has(s, tab, id) ? "" : mode === "balai" ? "belum" : s.coin < PRICE[tab] ? "mahal" : ""}`, "aria-pressed": String(cur === id), onclick: () => this.tap(id) }, el("img", { src: partUrl(tab, id, tab === "blade" ? evoOf(s, id) : 0), alt: "" }), el("b", { textContent: S[id].name }), el("small", { textContent: sub(id) }), tab === "blade" && evoOf(s, id) ? el("em", { textContent: stars(evoOf(s, id)) }) : null)), ...(list.length ? [] : [el("p", { textContent: `Semua ${SLOTS[tab].name} sudah kamu miliki! 🎉` })]));
     this.act(s, cur); this.stats(s, cur);
@@ -39,8 +38,8 @@ export class Shop {
     $("shopAct").replaceChildren(...out);
   }
   stats(s, id) {
-    const { tab, mode } = this, { kit } = this.view, P = SLOTS[tab].list[id ?? kit[tab]], F = FAMILIES[BLADES[id ?? kit.blade]?.fam ?? famOf(kit)], more = bonus(s, s.kit);
-    $("shopAbout").textContent = `${tab === "blade" ? `Roh ${F.name}, ${F.spirit}. ✨ ${F.skill} (${RULE.COST[BLADES[id ?? kit.blade]?.fam ?? famOf(kit)]} Tenaga Roh): ${F.about} 🌟 ${F.ultra} (${ULTRA.cost}): ${F.ultraAbout}` : tab === "launcher" ? `${P.name}: ${P.about}.` : `${P.name}: ${P.about}.`}${mode === "bengkel" && more ? ` Level dan evolusi menambah ${(more * 100).toFixed(1).replace(".", ",")}% kekuatan melawan komputer.` : ""}`;
+    const { tab, mode } = this, { kit } = this.view, P = SLOTS[tab].list[id ?? kit[tab]], more = bonus(s, s.kit);
+    $("shopAbout").textContent = `${tab === "soul" ? `Roh ${P.name}, ${P.element}. ${P.gift}. ✨ ${P.skill} (${RULE.COST[id ?? kit.soul]} Tenaga Roh): ${P.about} 🌟 ${P.ultra} (${ULTRA.cost}): ${P.ultraAbout}` : `${P.name}: ${tab === "blade" ? SHAPES[P.kind] : P.about}.`}${mode === "bengkel" && more ? ` Level dan evolusi menambah ${(more * 100).toFixed(1).replace(".", ",")}% kekuatan melawan komputer.` : ""}`;
     const now = power(kit), old = mode === "bengkel" ? this.old ?? now : power(s.kit), rows = tab === "launcher" ? Object.entries({ power: "Tenaga", aim: "Arah", steady: "Ajek", ease: "Mudah" }).map(([k, n]) => [k, n, P[k], mode === "bengkel" ? P[k] : LAUNCHERS[s.kit.launcher][k]]) : Object.entries(POWER_NAMES).map(([k, n]) => [k, n, now[k], old[k]]);
     $("shopStats").replaceChildren(...rows.map(([k, name, a, b]) => { const v = Math.round(a), d = v - Math.round(b); return el("div", { class: "stat2", "data-stat": k }, el("span", { textContent: name }), el("u", {}, el("i", { style: `transform:scaleX(${Math.min(1, v / 110)})` })), el("em", { class: d > 0 ? "naik" : d < 0 ? "turun" : "", textContent: `${v}${d ? (d > 0 ? "▲" : "▼") : ""}` })); })); this.old = now;
   }
@@ -81,12 +80,12 @@ export function openTour(save, c) {
   else {
     const R = bracket(t); $("tourMap").replaceChildren(...STAGE.map((name, k) => el("section", {}, el("h3", { textContent: name }), ...Array.from({ length: 4 >> k }, (_, i) => { const m = R[k]?.[i], line = (e, w, z) => el("span", { class: m.win ? (m.win === e ? "menang" : "kalah") : "" }, el("b", { textContent: e.name }), w ?? ""); return m ? el("div", { class: m.mine ? "aku" : "" }, line(m.a, m.w && k < t.r ? String(m.w[0]) : ""), line(m.b, m.w && k < t.r ? String(m.w[1]) : "")) : el("div", { class: "nanti" }, el("span", { textContent: "?" }), el("span", { textContent: "?" })); }))));
     // Hasil pertandingan lain di babak ini baru terlihat setelah kamu bermain.
-    const now = $("tourMap").children[t.r]; for (const s of now?.querySelectorAll("div:not(.aku) span") ?? []) s.className = ""; const foe = rivalOf(t); $("tourGo").textContent = `Lawan ${foe.name}: ${BLADES[foe.kit.blade].name}`; $("tourGo").onclick = () => { $("turnamen").close(); c.play(); }; $("tourQuit").onclick = () => c.quit();
+    const now = $("tourMap").children[t.r]; for (const s of now?.querySelectorAll("div:not(.aku) span") ?? []) s.className = ""; const foe = rivalOf(t); $("tourGo").textContent = `Lawan ${foe.name}: ${titleOf(foe.kit)}`; $("tourGo").onclick = () => { $("turnamen").close(); c.play(); }; $("tourQuit").onclick = () => c.quit();
   } if (!$("turnamen").open) $("turnamen").showModal();
 }
 /** Tampilan tanding. */
 const HUE = ["#ffd23f", "#39b7ff", "#ff5a4d"];
-export function startFight(sides) { const many = sides.length > 2; $("fight").hidden = false; $("fight").classList.toggle("ramai", many); $("foeBox").hidden = many; $("rank").hidden = !many; $("rank").replaceChildren(...(many ? sides.map((q, i) => el("li", { class: i ? "" : "aku", style: `--c:${HUE[i ? (q.team !== undefined && q.team === sides[0].team ? 1 : 2) : 0]}` }, q.name, el("i"))) : [])); const l = sides[0].spec.launcher, g = greenOf(l); $("green").style.left = `${(0.5 - g) * 100}%`; $("green").style.right = `${(0.5 - g) * 100}%`; for (const [i, id] of ["me", "foe"].entries()) { $(`${id}Icon`).src = partUrl("blade", sides[i].spec.kit.blade, sides[i].evo ?? 0); $(`${id}Name`).textContent = sides[i].name; } }
+export function startFight(sides) { const many = sides.length > 2; $("fight").hidden = false; $("fight").classList.toggle("ramai", many); $("foeBox").hidden = many; $("rank").hidden = !many; $("rank").replaceChildren(...(many ? sides.map((q, i) => el("li", { class: i ? "" : "aku", style: `--c:${HUE[i ? (q.team !== undefined && q.team === sides[0].team ? 1 : 2) : 0]}` }, q.name, el("i"))) : [])); const l = sides[0].spec.launcher, g = greenOf(l); $("green").style.left = `${(0.5 - g) * 100}%`; $("green").style.right = `${(0.5 - g) * 100}%`; for (const [i, id] of ["me", "foe"].entries()) { $(`${id}Icon`).src = topUrl(sides[i].spec.kit, sides[i].evo ?? 0); $(`${id}Name`).textContent = sides[i].name; } }
 export function paintPips(win, need = RULE.WINS) { for (const [i, id] of ["me", "foe"].entries()) $(`${id}Pips`).textContent = "🏆".repeat(win[i]) + "⚪".repeat(Math.max(0, need - win[i])); }
 export function paintFight(scene) {
   const R = scene.round; if (scene.phase === "bidik") { $("needle").style.left = `${scene.at * 100}%`; }
@@ -106,7 +105,7 @@ const STATE = ["Di kampung", "Sedang bertanding", "Sedang merakit"];
 export function paintBoard({ people, solo, note, asked }, ask) {
   // Digambar ulang hanya bila isinya berubah, supaya ketukan tidak hilang saat kabar posisi terus datang.
   const sig = JSON.stringify([people, solo, note, asked]); if (paintBoard.sig === sig && $("hadirList").childElementCount) return; paintBoard.sig = sig;
-  $("hadirNote").textContent = note; $("hadirSolo").textContent = solo ? "Main bersama" : "Main sendiri"; $("hadirList").replaceChildren(...people.map((p) => { const b = p.card ? BLADES[p.card.kit.blade] : null; return el("li", { "data-peer": p.me ? "aku" : p.id }, el("img", { src: b ? partUrl("blade", p.card.kit.blade, p.card.evo) : emblemUrl("naga"), alt: "" }), el("b", { textContent: p.me ? `${p.name} (kamu)` : p.name }), el("small", { textContent: `${STATE[p.f] ?? STATE[0]}${b ? ` · ${b.name}${stars(p.card.evo)}` : ""}${p.card?.w ? ` · ${p.card.w} menang` : ""}${p.card?.cup ? ` · ${CUPS[p.card.cup].icon}` : ""}` }), p.me ? null : el("button", { type: "button", class: "btn go sm", "data-ask": p.id, disabled: !!asked || p.f !== 0, textContent: asked === p.id ? "Menunggu…" : "Ajak", onclick: () => ask(p.id) })); }));
+  $("hadirNote").textContent = note; $("hadirSolo").textContent = solo ? "Main bersama" : "Main sendiri"; $("hadirList").replaceChildren(...people.map((p) => { const b = p.card ? titleOf(p.card.kit) : null; return el("li", { "data-peer": p.me ? "aku" : p.id }, el("img", { src: b ? topUrl(p.card.kit, p.card.evo) : emblemUrl("naga"), alt: "" }), el("b", { textContent: p.me ? `${p.name} (kamu)` : p.name }), el("small", { textContent: `${STATE[p.f] ?? STATE[0]}${b ? ` · ${b}${stars(p.card.evo)}` : ""}${p.card?.w ? ` · ${p.card.w} menang` : ""}${p.card?.cup ? ` · ${CUPS[p.card.cup].icon}` : ""}` }), p.me ? null : el("button", { type: "button", class: "btn go sm", "data-ask": p.id, disabled: !!asked || p.f !== 0, textContent: asked === p.id ? "Menunggu…" : "Ajak", onclick: () => ask(p.id) })); }));
 }
 /** Pertanyaan ya atau tidak; menjawab "tidak" sendiri sesudah `wait` milidetik. */
 export function askYes(title, text, yes, no, wait = 0) { const d = $("ask"); $("askTitle").textContent = title; $("askText").textContent = text; $("askYes").textContent = yes; $("askNo").textContent = no; return new Promise((done) => { let timer = 0; const end = (v) => { clearTimeout(timer); d.onclose = null; if (d.open) d.close(); done(v); }; $("askYes").onclick = () => end(true); $("askNo").onclick = () => end(false); d.onclose = () => end(false); if (wait) timer = setTimeout(() => end(false), wait); d.showModal(); }); }

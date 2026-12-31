@@ -1,6 +1,7 @@
 // Tameria: Forest Companions: memuat simpanan dan pulau pribadi, lalu menghubungkan adegan, aturan, dan antarmuka.
 import { $, toast } from "../../js/ui/dom.js";
 import { autoFullscreen, guardTouch } from "../../js/ui/touch-guard.js";
+import { startScreenTime } from "../../js/ui/screentime.js";
 import { Engine3D } from "../../js/core/engine3d.js";
 import { QUALITY } from "../../js/core/performance-manager.js";
 import { tilt } from "../../js/core/tilt.js";
@@ -268,6 +269,7 @@ const mute = () => { $("mute").textContent = audio.isMuted() ? "🔇" : "🔊"; 
 const paintTilt = () => { $("tilt").hidden = !tilt.mode || !tilt.supported; $("tilt").classList.toggle("live", tilt.on); $("tilt").setAttribute("aria-pressed", String(tilt.on)); }; tilt.listeners.add(paintTilt); paintTilt();
 $("tilt").onclick = async () => { const on = !tilt.on, why = await tilt.toggle(); toast(why || (on ? "Miringkan HP ke arah yang dituju. Kunci rotasi layar supaya tidak berputar." : "Sensor gerak dimatikan.")); };
 
+let resting = false; startScreenTime({ onLock: () => { if (!resting) { resting = true; location.replace("../"); } } });
 guardTouch();
 document.addEventListener("pointerup", (e) => { audio.unlock(); engine?.audio.resume(); if (e.isPrimary && autoFullscreen()) document.documentElement.requestFullscreen?.({ navigationUI: "hide" }).catch(() => {}); }, { capture: true });
 addEventListener("pagehide", () => { social.net?.leave(); engine?.destroy(); engine = scene = null; }); addEventListener("pageshow", (e) => { if (e.persisted) open(); });

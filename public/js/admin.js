@@ -8,6 +8,7 @@ import { hasBadWord } from "./backend/sanitize.js";
 import { dateText, drawBack, drawFront, saveCanvas } from "./ui/card-art.js";
 import { pose3d } from "./core/portrait3d.js";
 import { show3d } from "./ui/avatar-view.js";
+import { forgetPin } from "./ui/screentime.js";
 
 const rand = (n) => { const a = new Uint32Array(1), top = Math.floor(2 ** 32 / n) * n; do crypto.getRandomValues(a); while (a[0] >= top); return a[0] % n; };
 let auth, db, list = [], open = null, turn = 0;
@@ -37,6 +38,7 @@ function ask(title, text, yes, name = null) { $("askTitle").textContent = title;
 
 $("login").onclick = () => busy($("login"), async () => { try { await fb.signInWithPopup(auth, new fb.GoogleAuthProvider()); } catch (e) { console.warn(e.code); $("gateNote").textContent = { "auth/unauthorized-domain": "Alamat ini belum didaftarkan di Firebase: Authentication, Settings, Authorized domains.", "auth/operation-not-allowed": "Login Google belum dinyalakan di Firebase: Authentication, Sign-in method.", "auth/popup-blocked": "Jendela login diblokir browser. Izinkan pop-up lalu coba lagi." }[e.code] ?? "Login dibatalkan atau gagal. Coba lagi."; return; } await enter(); });
 $("out").onclick = async () => { await fb.signOut(auth); location.reload(); };
+$("unpin").onclick = async () => { if (await ask("Hapus PIN Screentime?", "Batas waktu main di HP ini ikut mati. Atur lagi dari Pengaturan di beranda.", "Hapus PIN")) { forgetPin(); toast("PIN dihapus. Screentime di HP ini mati."); } };
 $("find").oninput = paint; $("shut").onclick = () => $("one").close();
 $("getFront").onclick = () => busy($("getFront"), () => saveCanvas($("front"), `Kartu Petualang ${open.name}`)); $("getBack").onclick = () => busy($("getBack"), () => saveCanvas($("back"), `Kunci Akun ${open.name}`));
 $("renew").onclick = async () => { const a = open; if (!(await ask(`Ganti kunci ${a.name}?`, "Kartu lama langsung mati dan semua perangkatnya keluar. Kirim kunci yang baru ke pemainnya.", "Ganti kunci"))) return; await busy($("renew"), async () => { const key = newKey(rand), { key: old, ...rest } = a; await send({ [`accounts/${old}`]: null, [`accounts/${key}`]: rest, [`owners/${a.pid}`]: null }); await load(); await view(list.find((x) => x.pid === a.pid)); toast("Kunci baru siap diunduh."); }); };

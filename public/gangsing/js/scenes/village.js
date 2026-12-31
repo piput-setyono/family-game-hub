@@ -70,7 +70,7 @@ export class VillageScene {
   setShop(on) { this.shop = on; const wide = this.e.renderer.width >= this.e.renderer.height; this.e.input.enabled = !on; this.e.input.root.hidden = on; if (on) { this.e.cameras.set("iso", { dist: 2.7, high: 1.9, look: 0.12, fov: 38, yaw: Math.PI * 0.76 }); this.e.cameras.shift(wide ? 0.24 : 0, wide ? 0 : 0.27); } else this.e.cameras.set("follow", { dist: 6.4, high: 3.2, look: 1.2 }); this.me.root.visible = !on; }
   setKit(kit, evo = 0) { this.kit = kit; this.evo = evo; this.top.set(kit, evo); this.preview(kit, evo); }
   /** Hanya gangsing di meja, untuk melihat komponen yang belum dimiliki. */
-  preview(kit, evo = 0) { this.bench.set(kit, evo); this.pop = 1; }
+  preview(kit, evo = 0) { this.bench.set(kit, evo); this.pop = 1; this.whirl = 2.6; }
   screen(x, y, z) { const v = (this.v3 ??= this.e.cameras.camera.position.clone()).set(x, y, z).project(this.e.cameras.camera); return v.z > 1 ? null : { x: ((v.x + 1) / 2) * this.e.renderer.width, y: ((1 - v.y) / 2) * this.e.renderer.height }; }
   cheer() { this.wave = 1.2; }
   step(dt) {
@@ -79,7 +79,7 @@ export class VillageScene {
   }
   frame(alpha, dt) {
     const b = this.b, p = this.prev, x = p.x + (b.x - p.x) * alpha, y = p.y + (b.y - p.y) * alpha, z = p.z + (b.z - p.z) * alpha, a = p.a + wrapAngle(b.a - p.a) * alpha; this.me.root.position.set(x, y, z); this.me.root.rotation.y = a; this.wave = Math.max(0, (this.wave ?? 0) - dt); if (this.wave > 0 && b.v < 0.6 && b.onGround) this.me.play("cheer"); else this.me.pose({ onGround: b.onGround, v: b.v }); this.me.update(dt);
-    this.top.place({ x: 0, y: POD.y + Math.abs(Math.sin(this.time * 1.4)) * 0.06, z: 0 }, 0.12, dt, 1, true); this.pop = Math.max(0, this.pop - dt * 2.6); const k = this.pop; this.bench.place({ x: TABLE.x, y: TABLE.y + Math.sin(k * Math.PI) * 0.3, z: TABLE.z }, this.shop ? k * 0.4 : 0, dt * (this.shop ? 0.28 : 0.1), 1, true); this.turn += dt;
+    this.top.place({ x: 0, y: POD.y + Math.abs(Math.sin(this.time * 1.4)) * 0.06, z: 0 }, 0.12, dt, 1, true); this.pop = Math.max(0, this.pop - dt * 2.6); this.whirl = Math.max(0, (this.whirl ?? 0) - dt); const k = this.pop; this.bench.place({ x: TABLE.x, y: TABLE.y + Math.sin(k * Math.PI) * 0.3, z: TABLE.z }, this.shop ? Math.min(0.9, this.whirl) : 0, dt * (this.shop ? 0.28 : 0.1), 1, true); this.turn += dt;
     this.blobs.begin(this.fixed); this.peers?.frame(dt); this.blobs.add(x, 0, z, 0.42); this.blobs.add(TABLE.x, 1.0, TABLE.z, 0.5); this.blobs.end(); this.sparks.update(dt); this.sun.position.set(x + 18, 30, z + 12); this.sun.target.position.set(x, 0, z); this.sun.target.updateMatrixWorld();
     if (this.shop) { this.e.cameras.update({ ...TABLE, a: 0, v: 0, hold: true }, dt); this.me.root.visible = false; } else { const l = this.e.input.takeLook(); if (l) this.e.cameras.drag(l); this.e.cameras.update({ x, y, z, a, v: b.v }, dt, () => 0); }
   }

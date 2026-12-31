@@ -166,6 +166,7 @@ try {
   if (only.includes("akun")) await (await import("./akun.mjs")).playAccount({ P, browser, on, step, shot, sleep, assert, URL0 });
   if (only.includes("awal")) await (await import("./awal.mjs")).playStart({ P, browser, on, step, shot, sleep, assert, URL0 });
   if (only.includes("taman")) await (await import("./taman.mjs")).playPark({ P, on, step, shot, sleep, assert });
+  if (only.includes("waktu")) await (await import("./waktu.mjs")).playTime({ P, on, step, shot, sleep, assert, URL0 });
   if (only.includes("setelan")) await (await import("./setelan.mjs")).playSettings({ P, on, step, shot, sleep, assert });
   if (only.includes("panjang")) await (await import("./panjang.mjs")).playLong({ P, on, step, shot, sleep, assert });
   if (only.includes("moto")) await (await import("./moto.mjs")).playMoto({ P, N, on, step, shot, sleep, ready, assert, mini });

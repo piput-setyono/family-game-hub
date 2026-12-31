@@ -1,6 +1,6 @@
-// Lambang roh tiap keluarga: digambar sendiri dari bidang sederhana, dipakai di tengah gangsing, di kartu, dan sebagai roh saat jurus.
-import { CanvasTexture, Color, SRGBColorSpace } from "../../../vendor/three.js";
-import { BLADES, CORES, FAMILIES, FEET, LAUNCHERS } from "../data/parts.js";
+// Lambang tiap Roh, gambar komponen, dan jejak cahaya Bilah: digambar sendiri dari bidang sederhana, dipakai di tengah gangsing, di kartu, dan sebagai roh saat jurus.
+import { CanvasTexture, SRGBColorSpace } from "../../../vendor/three.js";
+import { CORES, FAMILIES, FEET, LAUNCHERS } from "../data/parts.js";
 import { bladeLook, coreLook, footLook } from "./looks.js";
 
 /** Titik sisi kanan; sisi kiri dicerminkan. Tiap bidang: [warna, titik, cermin terpisah?] */
@@ -26,14 +26,42 @@ export function emblemUrl(fam) { if (!urls[fam]) { const cv = document.createEle
 export function emblemTexture(fam, opt) { const cv = document.createElement("canvas"); cv.width = cv.height = 256; drawEmblem(cv.getContext("2d"), 256, fam, opt); const t = new CanvasTexture(cv); t.colorSpace = SRGBColorSpace; return t; }
 
 // ---- Gambar komponen untuk kartu: dilihat dari atas (Bilah, Inti) atau dari samping (Kaki) ----
-const pics = {}, hsl = (id) => { const L = bladeLook(id); return `#${new Color(FAMILIES[BLADES[id].fam].color).offsetHSL(L.hue, 0, L.light).getHexString()}`; };
+const pics = {};
 const round = (c, f, k, color, line = INK, w = 5) => { c.beginPath(); for (let i = 0; i <= 90; i++) { const t = (i / 90) * 2 * Math.PI, r = f(t) * k; c[i ? "lineTo" : "moveTo"](Math.sin(t) * r, -Math.cos(t) * r); } c.closePath(); c.fillStyle = color; c.fill(); if (w) { c.lineWidth = w; c.strokeStyle = line; c.stroke(); } };
-function drawPart(c, slot, id, evo) {
+/** Hiasan tiap bentuk pada gambar kartu; model 3D memakai letak yang sama. */
+function ornament(c, L, k) {
+  const at = (a, r) => [Math.sin(a) * r * k, -Math.cos(a) * r * k], poly = (pts, color) => { c.beginPath(); pts.forEach((q, i) => c[i ? "lineTo" : "moveTo"](...q)); c.closePath(); c.fillStyle = color; c.fill(); c.lineWidth = 2.5; c.strokeStyle = INK; c.stroke(); };
+  for (const a of L.tips) {
+    if (L.kind === "taji") poly([at(a - 0.42, 0.62), at(a - 0.02, 0.97), at(a - 0.12, 0.6)], L.metal); if (L.kind === "gergaji") for (const d of [0, 0.5]) { const b = a + (d * 6.283) / L.n; poly([at(b - 0.15, 0.72), at(b + 0.05, 1.03), at(b + 0.1, 0.72)], L.metal); }
+    if (L.kind === "sayap") for (const [d, r, col] of [[-0.62, 0.8, "#ffffffb0"], [-0.34, 0.9, "#ffffffd0"], [-0.06, 0.98, "#ffffff"]]) poly([at(a + d - 0.2, 0.5), at(a + d, r), at(a + d + 0.12, 0.5)], col); if (L.kind === "perisai") { const w = Math.min(0.42, 2.2 / L.n); poly([at(a - w, 0.9), at(a + w, 0.9), at(a + w * 0.7, 0.68), at(a, 0.56), at(a - w * 0.7, 0.68)], L.metal); }
+    if (L.kind === "sabit") { const P = []; for (let i = 0; i <= 8; i++) P.push(at(a - 0.75 + i * 0.1, 0.98)); for (let i = 8; i >= 0; i--) P.push(at(a - 0.75 + i * 0.1, 0.98 - 0.2 * Math.sin((i / 8) * Math.PI) ** 0.8)); poly(P, L.metal); }
+  }
+  if (L.kind === "kelopak") round(c, (t) => L.low(t + Math.PI / L.n) * 0.8, k, "#ffffff90", INK, 2.5);
+}
+/** Jejak cahaya saat berputar: pola tiap bentuk, warna Bilah bercampur cahaya Roh. */
+export function trailTexture(id, fam) {
+  const L = bladeLook(id), F = FAMILIES[fam], cv = document.createElement("canvas"); cv.width = cv.height = 256; const c = cv.getContext("2d"), m = L.n < 3 ? L.n * 2 : Math.min(6, L.n), TAU = 6.2832, H = 124; c.translate(128, 128); c.lineCap = "round"; c.lineJoin = "round";
+  const line = (f, w, color, a = 1, from = 0, to = 1) => { c.strokeStyle = color; for (let i = 0; i < 26; i++) { const u = from + ((to - from) * i) / 26, v = from + ((to - from) * (i + 1)) / 26, [t0, r0] = f(u), [t1, r1] = f(v); c.globalAlpha = a * (u - from) / (to - from || 1); c.lineWidth = Math.max(1, w * (0.25 + 0.75 * ((i + 1) / 26))); c.beginPath(); c.moveTo(Math.sin(t0) * r0 * H, -Math.cos(t0) * r0 * H); c.lineTo(Math.sin(t1) * r1 * H, -Math.cos(t1) * r1 * H); c.stroke(); } };
+  const ring = (r, w, color, a, dash = []) => { c.globalAlpha = a; c.lineWidth = w; c.strokeStyle = color; c.setLineDash(dash); c.beginPath(); c.arc(0, 0, r * H, 0, TAU); c.stroke(); c.setLineDash([]); }, soft = c.createRadialGradient(0, 0, H * 0.3, 0, 0, H); soft.addColorStop(0, `${L.color}00`); soft.addColorStop(0.7, `${L.color}66`); soft.addColorStop(1, `${L.color}00`); c.fillStyle = soft; c.beginPath(); c.arc(0, 0, H, 0, TAU); c.fill();
+  for (let k = 0; k < m; k++) {
+    const a = (k / m) * TAU, S = TAU / m; if (L.kind === "taji") { line((u) => [a + u * 1.9, 0.38 + 0.56 * u], 30, L.color); line((u) => [a + 0.12 + u * 1.9, 0.38 + 0.56 * u], 9, F.glow); }
+    if (L.kind === "gergaji") { line((u) => [a + u * S * 0.8, 0.9], 20, L.color); for (let j = 0; j < 3; j++) { const b = a + (j / 3) * S; c.globalAlpha = 0.9; c.fillStyle = F.glow; c.beginPath(); c.moveTo(Math.sin(b) * 0.78 * H, -Math.cos(b) * 0.78 * H); c.lineTo(Math.sin(b + 0.2) * 0.98 * H, -Math.cos(b + 0.2) * 0.98 * H); c.lineTo(Math.sin(b + 0.16) * 0.78 * H, -Math.cos(b + 0.16) * 0.78 * H); c.fill(); } }
+    if (L.kind === "sayap") for (const [r, w, q] of [[0.9, 17, 1], [0.74, 13, 0.8], [0.58, 10, 0.6]]) { line((u) => [a + u * S * 0.86 * q, r + 0.05 * u], w, L.color); line((u) => [a + u * S * 0.86 * q, r + 0.03 + 0.05 * u], 4, F.glow); }
+    if (L.kind === "sabit") { c.save(); c.rotate(a); c.globalAlpha = 0.9; c.fillStyle = L.color; c.beginPath(); c.arc(0, -H * 0.52, H * 0.42, Math.PI * 0.95, Math.PI * 2.15); c.arc(-H * 0.04, -H * 0.4, H * 0.36, Math.PI * 2.1, Math.PI * 0.98, true); c.fill(); c.restore(); line((u) => [a - 0.75 + u * 1.5, 0.95 - 0.1 * (2 * u - 1) ** 2], 6, F.glow); }
+    if (L.kind === "kelopak") { c.save(); c.rotate(a); c.globalAlpha = 0.62; c.fillStyle = L.color; c.beginPath(); c.moveTo(0, -H * 0.3); c.bezierCurveTo(H * 0.62, -H * 0.5, H * 0.42, -H, 0.12 * H, -H * 0.96); c.bezierCurveTo(-0.1 * H, -H * 0.9, -H * 0.1, -H * 0.5, 0, -H * 0.3); c.fill(); c.lineWidth = 5; c.strokeStyle = F.glow; c.globalAlpha = 0.95; c.stroke(); c.restore(); }
+  }
+  if (L.kind === "perisai") { ring(0.9, 18, L.color, 0.9); ring(0.9, 5, F.glow, 1, [H * 0.5, H * 0.18]); ring(0.68, 10, L.color, 0.75, [H * 0.32, H * 0.14]); ring(0.5, 5, F.glow, 0.8); }
+  const t = new CanvasTexture(cv); t.colorSpace = SRGBColorSpace; return t;
+}
+function drawPart(c, slot, id, evo, fam) {
   if (slot === "blade") {
-    const L = bladeLook(id), F = FAMILIES[BLADES[id].fam], k = 57; if (evo >= 3) round(c, () => 1.06, k, F.glow, F.glow, 0); round(c, L.low, k * (evo ? 0.98 : 1), hsl(id), evo ? "#c77f14" : INK, evo ? 6 : 4); round(c, L.high, k, L.metal, INK, 3); if (evo >= 2) for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.62; c.save(); c.rotate(a); c.fillStyle = "#ffc53d"; c.fillRect(-7, -k * 0.84, 14, 11); c.strokeStyle = INK; c.lineWidth = 2; c.strokeRect(-7, -k * 0.84, 14, 11); c.restore(); }
-    for (let i = 0; i < L.gems; i++) { const a = (i / L.gems) * 6.283 + 0.5; c.beginPath(); c.arc(Math.sin(a) * k * 0.66, -Math.cos(a) * k * 0.66, 4.5, 0, 7); c.fillStyle = F.glow; c.fill(); } const e = document.createElement("canvas"); e.width = e.height = 128; drawEmblem(e.getContext("2d"), 128, BLADES[id].fam); c.drawImage(e, -27, -27, 54, 54);
+    const L = bladeLook(id), k = 57, gem = fam ? FAMILIES[fam].glow : "#ffffff"; if (evo >= 3) round(c, () => 1.06, k, "#ffe08a", "#ffe08a", 0); round(c, L.low, k * (evo ? 0.98 : 1), L.color, evo ? "#c77f14" : INK, evo ? 6 : 4); ornament(c, L, k); round(c, L.high, k * 0.94, L.metal, INK, 3); if (evo >= 2) for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.62; c.save(); c.rotate(a); c.fillStyle = "#ffc53d"; c.fillRect(-7, -k * 0.84, 14, 11); c.strokeStyle = INK; c.lineWidth = 2; c.strokeRect(-7, -k * 0.84, 14, 11); c.restore(); }
+    for (let i = 0; i < L.gems; i++) { const a = (i / L.gems) * 6.283 + 0.5; c.beginPath(); c.arc(Math.sin(a) * k * 0.64, -Math.cos(a) * k * 0.64, 4.5, 0, 7); c.fillStyle = gem; c.fill(); } if (fam) { const e = document.createElement("canvas"); e.width = e.height = 128; drawEmblem(e.getContext("2d"), 128, fam); c.drawImage(e, -29, -29, 58, 58); } else round(c, () => 0.36, k, "#fffaf0", INK, 4);
+  } else if (slot === "soul") { const e = document.createElement("canvas"); e.width = e.height = 128; drawEmblem(e.getContext("2d"), 128, id); c.drawImage(e, -64, -64);
   } else if (slot === "core") { const L = coreLook(id), C = CORES[id]; if (L.ring) round(c, () => 1, 58, "#ffffff"); const f = L.n < 20 ? (t) => { const s = (2 * Math.PI) / L.n, q = ((t % s) + s) % s; return (0.95 * Math.cos(s / 2)) / Math.cos(q - s / 2); } : (t) => L.r(t) * 2.05; round(c, f, 54, C.color); round(c, () => 0.55, 54, "#fffaf0", INK, 4); }
   else if (slot === "foot") { const L = footLook(id), f = FEET[id], P = [...L.rings, [0.12, 0.224], [0.17, 0.235]], X = 235, Y = 560; c.beginPath(); for (const [y, r] of P) c.lineTo(r * X, 48 - y * Y); for (const [y, r] of [...P].reverse()) c.lineTo(-r * X, 48 - y * Y); c.closePath(); c.fillStyle = f.color; c.lineWidth = 5; c.strokeStyle = INK; c.stroke(); c.fill(); for (let i = 0; i < L.studs; i++) { c.fillStyle = "#ffffffc0"; const x = ((i + 0.5) / L.studs - 0.5) * 70; c.fillRect(x - 4, -6, 8, 20); } }
   else { const L = LAUNCHERS[id]; c.fillStyle = L.color; c.strokeStyle = INK; c.lineWidth = 5; c.beginPath(); c.roundRect(-34, -22, 50, 48, 12); c.fill(); c.stroke(); c.beginPath(); c.roundRect(-20, 18, 20, 36, 8); c.fill(); c.stroke(); c.beginPath(); c.moveTo(16, -4); c.lineTo(42, -4); c.stroke(); c.beginPath(); c.arc(48, -4, 9, 0, 7); c.fillStyle = "#fffaf0"; c.fill(); c.stroke(); }
 }
-export function partUrl(slot, id, evo = 0) { const k = `${slot}/${id}/${evo}`; if (!pics[k]) { const cv = document.createElement("canvas"); cv.width = cv.height = 128; const c = cv.getContext("2d"); c.translate(64, 64); c.lineJoin = "round"; drawPart(c, slot, id, evo); pics[k] = cv.toDataURL(); } return pics[k]; }
+export function partUrl(slot, id, evo = 0, fam = null) { const k = `${slot}/${id}/${evo}/${fam}`; if (!pics[k]) { const cv = document.createElement("canvas"); cv.width = cv.height = 128; const c = cv.getContext("2d"); c.translate(64, 64); c.lineJoin = "round"; drawPart(c, slot, id, evo, fam); pics[k] = cv.toDataURL(); } return pics[k]; }
+/** Gambar gangsing utuh: Bilah dengan lambang Rohnya di tengah. */
+export const topUrl = (kit, evo = 0) => partUrl("blade", kit.blade, evo, kit.soul);

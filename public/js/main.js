@@ -35,6 +35,7 @@ import { LocalRoom } from "./games/rakit/local-room.js";
 import { myKit } from "./games/rakit/store.js";
 import { medalOf } from "./shared/rakit-mode.js";
 import { clockText } from "./shared/naga.js";
+import { openTime, startScreenTime, timeStatus, timeText } from "./ui/screentime.js";
 import * as acc from "./ui/account.js";
 import * as audio from "./audio/audio.js";
 
@@ -128,6 +129,7 @@ $("guideDialog").addEventListener("close", closeGuide);
 
 // ---- Room --------------------------------------------------------------------
 function enter(code) {
+  if (!timeStatus().open) { call("leaveRoom", { code }).catch(() => {}); store.set("room", null); return void toast(timeText()); }
   store.set("room", code); document.body.classList.remove("reconnect");
   history.replaceState(null, "", location.pathname);
   room = new Room(code, onRoom, (why) => { exit(); toast(why); });
@@ -261,6 +263,11 @@ document.addEventListener("pointerup", (e) => {
 }, { capture: true });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && room) navigator.wakeLock?.request("screen").catch(() => {}); });
 
+// ---- Screentime: hanya layar bermain yang dihitung; saat waktunya habis, pemain keluar dari permainannya.
+const PLAYING = ["game", "maze", "face", "naga", "race3d", "world3d", "garage"];
+$("openTime").onclick = () => { audio.play("tap"); $("settings").close(); openTime(); };
+startScreenTime({ counts: () => PLAYING.includes(document.body.dataset.screen), onLock: () => { if (room) leave(); else if (document.body.dataset.screen !== "home" && PLAYING.includes(document.body.dataset.screen)) { closePark(); if (solo) endSolo(); closeGarage(); go("home"); } } });
+
 async function boot() {
   // Tautan Kunci Akun: kuncinya langsung dihapus dari alamat supaya tidak ikut tersalin atau tersimpan di riwayat.
   const card = /k=/.test(location.hash) ? location.hash : null; if (card) history.replaceState(null, "", location.pathname + location.search);
@@ -269,17 +276,17 @@ async function boot() {
   if (card) { try { if (await loginFromLink(card)) store.set("setup", "1"); } catch (e) { toast(friendly(e)); } }
   const setup = firstSetup({ store, getChar: () => char, setChar: (id) => { char = id; store.set("char", id); markPicked($("homeChars"), id); }, randomName, login: openLogin }).then((name) => { if (name && !acc.current()) { $("nickname").value = name; store.set("name", name); } paintChip(); return !!name; });
   const saved = store.get("room");
-  if (saved && !$("roomCode").value) document.body.classList.add("reconnect");
+  const locked = !timeStatus().open; if (locked) store.set("room", null); if (saved && !locked && !$("roomCode").value) document.body.classList.add("reconnect");
   try {
     await connect();
     $("homeStatus").textContent = isEmulator ? "Mode emulator lokal" : "";
     // Halaman termuat ulang atau sinyal putus: masuk lagi ke room yang sama.
-    if (saved && !$("roomCode").value) { try { enter((await call("joinRoom", { ...profile(), code: saved })).code); } catch { store.set("room", null); } }
+    if (saved && !locked && !$("roomCode").value) { try { enter((await call("joinRoom", { ...profile(), code: saved })).code); } catch { store.set("room", null); } }
     acc.refresh().then((r) => r === "mati" && toast("Kartu akunmu sudah diganti. Masuk lagi dengan kartu yang baru."), () => { /* sinyal lemah atau aturan lama: akun tetap dipakai */ });
   } catch (e) { $("homeStatus").textContent = friendly(e); $("homeStatus").classList.add("warn"); }
   document.body.classList.remove("reconnect");
   // Datang lewat tautan atau QR undangan: setelah nama dan karakter siap, langsung masuk ke room.
-  if ((await setup) && $("roomCode").value.length === ROOM.CODE_LENGTH && !room) $("joinRoom").click();
+  if ((await setup) && $("roomCode").value.length === ROOM.CODE_LENGTH && !room && timeStatus().open) $("joinRoom").click();
 }
 boot();
 if (isEmulator) window.__fk = { get room() { return room ?? solo; }, get race() { return session; }, acc, get park() { return park; }, serverNow }; // hanya untuk uji otomatis
