@@ -1,0 +1,14 @@
+// Kampung Gangsing: tata letak alun-alun (murni).
+import { mulberry32 } from "../../../js/shared/track.js";
+export const EDGE = 21, START = { x: 0, z: 10.5, a: Math.PI };
+export const PLACES = [
+  { id: "arena", name: "Arena", icon: "🏟️", note: "Berlatih atau bertanding melawan komputer.", act: "Bertanding", x: 0, z: -13.2, a: 0, r: 4.6, door: { x: 0, z: -7.4 } },
+  { id: "bengkel", name: "Bengkel", icon: "🔧", note: "Rakit gangsing andalanmu.", act: "Merakit", x: 13, z: -2.5, a: -Math.PI / 2, r: 3.6, door: { x: 8.6, z: -2.5 } },
+];
+export const near = (x, z) => PLACES.find((p) => Math.hypot(x - p.door.x, z - p.door.z) < 2.9) ?? null;
+/** Pohon dan bunga di luar jalan; benih tetap, jadi kampung selalu sama. */
+export function plants() {
+  const r = mulberry32(77), out = [], clear = (x, z, m) => Math.hypot(x, z) > 9 + m && !(Math.abs(x) < 2.6 && Math.abs(z) < 20) && PLACES.every((p) => Math.hypot(x - p.x, z - p.z) > p.r + 1.6 + m && Math.hypot(x - p.door.x, z - p.door.z) > 3.2 + m);
+  for (let i = 0; i < 900 && out.length < 130; i++) { const a = r() * 6.283, d = 9 + r() * 24, x = Math.sin(a) * d, z = Math.cos(a) * d, far = d > EDGE + 0.5, k = far ? ["pohon", "cemara", "pohon", "semak"][Math.floor(r() * 4)] : ["bunga", "bunga", "semak", "pohon"][Math.floor(r() * 4)], big = k === "pohon" || k === "cemara"; if (!clear(x, z, big ? 1 : 0) || out.some((p) => Math.hypot(p.x - x, p.z - z) < (big || p.big ? 2.2 : 0.9))) continue; out.push({ kind: k, big, x, z, a: r() * 6.283, s: big ? 1 + r() * 0.5 : 0.9 + r() * 0.5 }); }
+  return out;
+}

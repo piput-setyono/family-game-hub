@@ -15,7 +15,7 @@ jobs:
           - { grup: c, games: "trail,atletik,ninja,hamster,panah,miring,hemat", kart: "1", hp: "2" }
           - { grup: d, games: "pulau,monster,rawat,battle,hutan,telur,tumbuh,perasaan,mimpi,utama,bersama,zona,petualang,zuma,benteng,ekstrem,olahraga", kart: "1", hp: "2" }
           - { grup: f, games: "komputer,rakit", kart: "1", hp: "2" }
-          - { grup: e, games: "solo,jurus", kart: "1", hp: "2" }
+          - { grup: e, games: "solo,jurus,gangsing", kart: "1", hp: "2" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

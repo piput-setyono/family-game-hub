@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' blob:; object-src 'none'; base-uri 'self'">
+  <meta name="theme-color" content="#0d1b4c">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Dunia Gangsing</title>
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="./gangsing.css">
+  <script type="module" src="./js/main.js"></script>
+</head>
+<body data-screen="world3d">
+  <section id="world3d" class="screen">
+    <div id="w3View"></div>
+    <header><a id="leave" class="round sm" href="../" aria-label="Kembali ke Family Game Hub">✕</a><button id="back" class="round sm" type="button" aria-label="Kembali ke kampung" hidden>🏠</button><button id="mine" type="button" aria-label="Buka bengkel"><img id="mineIcon" alt=""><span><b id="mineName"></b><small id="mineParts"></small></span></button><span class="grow"></span><button id="help" class="round sm" type="button" aria-label="Cara main">❓</button><button id="w3Quality" class="chip3d" type="button" aria-label="Ganti tingkat grafis"></button><button id="mute" class="round sm" type="button">🔊</button></header>
+    <div id="area" aria-live="polite" hidden><i id="areaIcon"></i><div><b id="areaName"></b><small id="areaNote"></small></div><button id="areaGo" class="btn go sm" type="button"></button></div>
+    <div id="fight" hidden>
+      <div class="side" id="meBox"><img id="meIcon" alt=""><b id="meName">Kamu</b><span id="mePips" class="pips"></span><div class="bar putar"><i id="meSpin"></i><span>Putaran</span></div><div class="bar kunci"><i id="meLock"></i><span>Kunci rakitan</span></div><div class="bar roh"><i id="meSoul"></i><span>Tenaga Roh</span></div></div>
+      <div class="side" id="foeBox"><img id="foeIcon" alt=""><b id="foeName"></b><span id="foePips" class="pips"></span><div class="bar putar"><i id="foeSpin"></i><span>Putaran</span></div><div class="bar kunci"><i id="foeLock"></i><span>Kunci rakitan</span></div><div class="bar roh"><i id="foeSoul"></i></div></div>
+      <div id="coach" aria-live="polite" hidden></div>
+      <div id="needleBox"><small id="aimHint">↔️ Geser layar untuk mengarahkan</small><div id="needleBar"><i id="green"></i><u id="needle"></u></div><button id="release" class="btn go" type="button">LEPAS!</button></div>
+    </div>
+    <div id="ready" aria-live="assertive"></div>
+    <section id="shop" class="panel" hidden><div class="shead"><h2 id="shopName"></h2><button id="shopDone" class="btn go sm" type="button">Selesai</button></div><div id="shopTabs" class="tabs"></div><div id="shopCards"></div><p id="shopAbout"></p><div id="shopStats"></div></section>
+    <div id="w3Load" class="load3d"><h1>Dunia Gangsing</h1><b id="w3What">Membuka kampung…</b><i><i id="w3Bar"></i></i></div>
+    <div id="w3Error" class="panel error3d" hidden><p id="w3ErrorText"></p><button id="w3Retry" class="btn go" type="button">Coba lagi</button></div>
+  </section>
+  <dialog id="versus" class="panel"><h2>Pilih lawan</h2><div id="versusList"></div><button id="versusClose" class="btn plain sm" type="button">Batal</button></dialog>
+  <dialog id="result" class="panel"><h2 id="resTitle"></h2><ul id="resList"></ul><button id="resAgain" class="btn go" type="button">Main lagi</button><div class="row"><button id="resShop" class="btn alt sm" type="button">Ubah gangsing</button><button id="resHome" class="btn plain sm" type="button">Ke kampung</button></div></dialog>
+  <dialog id="guide" class="panel"><h2>Cara main</h2><ol><li><b>↔️ Arahkan.</b> Geser layar ke kiri atau kanan.</li><li><b>🎯 Lepas.</b> Tekan LEPAS saat jarum di bagian hijau. Makin tepat, makin kencang.</li><li><b>💨 Dorong.</b> Menyentak ke arah lawan. Tunggu 4 detik untuk memakainya lagi.</li><li><b>✨ Jurus.</b> Memakai 30 Tenaga Roh. Tiap keluarga punya jurus sendiri.</li></ol><p><b>Kamu menang ronde bila lawan:</b> kehabisan putaran, terlempar keluar, atau terlepas rakitannya. Dua ronde memenangkan pertandingan.</p><button id="guideClose" class="btn go sm" type="button">Mengerti</button></dialog>
+  <div id="toast" role="status"></div>
+</body>
+</html>

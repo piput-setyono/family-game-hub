@@ -1,0 +1,70 @@
+// Kampung Gangsing: alun-alun yang dijelajahi dengan berjalan, dan bengkel dengan gangsing besar di mejanya.
+import { CircleGeometry, Mesh, MeshLambertMaterial, Scene } from "../../../vendor/three.js";
+import { ArcadeWorld, newRunner, stepRunner, wrapAngle } from "../../../js/core/arcade-physics.js";
+import { AssetManager } from "../../../js/core/asset-manager.js";
+import { savedAvatar } from "../../../js/core/avatar.js";
+import { CHARACTER_FILE, Character } from "../../../js/core/character.js";
+import { disposeMaterial, paletteMaterial } from "../../../js/core/palette.js";
+import { BlobShadows, Sparks, instances } from "../../../js/core/scenery.js";
+import { EDGE, PLACES, START, near, plants } from "../data/village.js";
+import { FAMILIES } from "../data/parts.js";
+import { Solid } from "../entities/solid.js";
+import { TopView } from "../entities/top-view.js";
+import { addSky } from "../../../monster/js/scenes/sky.js";
+
+const FILES = [CHARACTER_FILE, "environment/taman.glb"], TABLE = { x: 9.9, y: 1.06, z: -5.2 }, POD = { y: 1.02 }, WOOD = "#b9743c", WOOD2 = "#8a5128", CREAM = "#fff1d0", RED = "#f0503c", BLUE = "#2f7df6", GOLD = "#ffc53d";
+const LAYOUT = { stick: true, look: true, tilt: "stick", buttons: [{ id: "jump", label: "Lompat", icon: "⬆️", keys: ["Space"], big: true }] };
+export class VillageScene {
+  constructor(engine, { kit, start = START, onPlace = () => {} }) { this.e = engine; this.kit = kit; this.start = start; this.onPlace = onPlace; this.root = new Scene(); this.trash = []; this.time = 0; this.pop = 0; this.turn = 0.4; }
+  own(x) { this.trash.push(x); return x; }
+  async load(progress) {
+    const g = await this.e.assets.loadAll(FILES, progress), list = plants(); this.sun = addSky(this.root, (x) => this.own(x)); this.mat = paletteMaterial(); this.flat = this.own(new MeshLambertMaterial({ vertexColors: true }));
+    const add = (m) => (this.root.add(m), this.own(m), m); this.plants = {}; for (const kind of ["pohon", "cemara", "semak", "bunga"]) this.plants[kind] = add(instances(AssetManager.geometry(g[FILES[1]], kind), this.mat, list.filter((p) => p.kind === kind).map((p) => ({ ...p, y: 0 })), { cast: kind === "pohon" || kind === "cemara" }));
+    add(instances(AssetManager.geometry(g[FILES[1]], "awan"), this.mat, Array.from({ length: 8 }, (_, i) => ({ x: Math.cos(i * 0.8) * (34 + (i % 3) * 12), y: 18 + (i % 4) * 3, z: Math.sin(i * 0.8) * (34 + (i % 3) * 12), s: 1.5 + (i % 3) * 0.6, a: i }))));
+    const far = this.own(new CircleGeometry(120, 40)); far.rotateX(-Math.PI / 2); const grass = new Mesh(far, this.own(new MeshLambertMaterial({ color: 0x86dc7c }))); grass.position.y = -0.03; this.root.add(grass);
+    for (const s of [this.ground(), this.build()]) { const m = new Mesh(this.own(s.geometry()), this.flat); m.receiveShadow = true; m.castShadow = s.tall; this.root.add(m); }
+    const post = (x, z, r, top = 3) => ({ x, y: 0, z, r, top }), [A, B] = PLACES;
+    this.world = new ArcadeWorld({ height: () => 0, radius: EDGE, boxes: [{ x: B.x + 0.6, y: 1.6, z: B.z, hx: 2.6, hy: 1.6, hz: 2.6 }], posts: [post(0, 0, 1.5, 1), post(A.x, A.z, 4.4), post(-2.7, -8.3, 0.4), post(2.7, -8.3, 0.4), post(TABLE.x, TABLE.z, 0.85, 1), ...list.filter((p) => p.big).map((p) => post(p.x, p.z, 0.45 * p.s))] });
+    this.top = new TopView(this.kit, { scale: 2 }); this.root.add(this.top.root); this.bench = new TopView(this.kit, { scale: 1.15 }); this.root.add(this.bench.root); this.blobs = this.own(new BlobShadows(60)); this.blobs.begin(); for (const p of list) if (p.big) this.blobs.add(p.x, 0, p.z, p.s); this.fixed = this.blobs.n; this.root.add(this.blobs.mesh); this.sparks = this.own(new Sparks(36)); this.root.add(this.sparks.mesh);
+    this.me = new Character(g[FILES[0]], savedAvatar()); this.root.add(this.me.root); this.b = newRunner(this.start.x, this.start.z, this.start.a); this.prev = { ...this.b }; this.e.input.enabled = true; this.e.input.root.hidden = false; this.e.input.setLayout(LAYOUT); this.setShop(false); this.quality(this.e.perf.spec);
+  }
+  ground() {
+    const s = new Solid(), ring = (r0, r1, y, colors, n = 48) => s.loft([{ y, r: r1, c: (i) => colors[i % colors.length] }, { y: y + 0.001, r: r0, c: colors[0] }], { n }); ring(6.4, 9, 0.02, ["#ffd99a", "#fbcf86"]); ring(5.9, 6.4, 0.03, ["#ff9f6b", "#fff1d0"]); ring(0, 5.9, 0.02, ["#ffe9bf", "#ffe2ae"]); ring(2.1, 2.5, 0.035, [BLUE, CREAM], 24);
+    const path = (x0, z0, x1, z1, w) => { const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz), n = Math.round(l / 1.1), px = (dz / l) * w, pz = (-dx / l) * w; for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n, P = (t, k) => [x0 + dx * t + px * k, 0.015, z0 + dz * t + pz * k]; s.quad(P(a, -1), P(a, 1), P(b, 1), P(b, -1), i % 2 ? "#ffd99a" : "#fbcf86"); } };
+    path(0, 8.4, 0, 20, 1.7); path(0, -8.4, 0, -13, 2.1); path(8.2, -2.5, 13, -2.5, 1.9); path(-8.2, 0, -20, 0, 1.4); return s;
+  }
+  build() {
+    const s = new Solid(); s.tall = true; const [A, B] = PLACES, star = (t) => 0.62 + 0.38 * Math.max(0, Math.cos(t * 5)) ** 2;
+    // Panggung tengah untuk gangsing andalan
+    s.move(0, 0, 0); s.loft([{ y: 0, r: 1.55, c: WOOD2 }, { y: 0.32, r: 1.45, c: RED }, { y: 0.42, r: 1.45, c: CREAM }, { y: 0.46, r: 1.15, c: WOOD }, { y: 0.92, r: 0.95, c: GOLD }, { y: 1, r: 0.95, c: CREAM }], { n: 24, cap: CREAM });
+    // Arena: gelanggang kayu bundar dengan atap terbuka dan umbul-umbul
+    s.move(A.x, 0, A.z); s.loft([{ y: 0, r: 4.5, c: WOOD2 }, { y: 0.5, r: 4.35, c: (i) => (i % 2 ? RED : CREAM) }, { y: 1.9, r: 4.35, c: GOLD }, { y: 2.15, r: 4.55, c: WOOD }, { y: 2.25, r: 4.2, c: WOOD2 }], { n: 28 }); s.loft([{ y: 2.25, r: 4.2, c: "#d99a5b" }, { y: 1.2, r: 3, c: "#e8b87a" }, { y: 1, r: 0.2, c: "#e8b87a" }], { n: 28 });
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283 + 0.39, x = A.x + Math.sin(a) * 4.3, z = A.z + Math.cos(a) * 4.3; s.move(x, 0, z, a); s.loft([{ y: 0, r: 0.16, c: WOOD2 }, { y: 4.3, r: 0.12, c: WOOD2 }], { n: 7, cap: WOOD2 }); s.move(x, 4.3, z, a); s.loft([{ y: 0, r: 0.2, c: GOLD }, { y: 0.35, r: 0.02, c: GOLD }], { n: 7 }); const F = Object.values(FAMILIES)[i % 6]; s.tri([0, -0.1, 0.02], [0, -1.05, 0.02], [1.15, -0.55, 0.02], F.color); s.tri([0, -1.05, 0], [0, -0.1, 0], [1.15, -0.55, 0], F.color); }
+    // Gapura arena dengan gangsing emas
+    for (const x of [-2.7, 2.7]) { s.move(x, 0, -8.3); s.loft([{ y: 0, r: 0.42, c: WOOD2 }, { y: 0.4, r: 0.3, c: RED }, { y: 3.3, r: 0.26, c: GOLD }, { y: 3.5, r: 0.4, c: GOLD }], { n: 10, cap: GOLD }); } s.move(0, 3.3, -8.3); s.box(6.6, 0.55, 0.42, RED, GOLD); s.move(0, 3.85, -8.3); s.loft([{ y: 0, r: 0.05, c: BLUE }, { y: 0.45, r: 0.35, c: BLUE }, { y: 0.62, r: (t) => 1.05 * star(t), c: GOLD }, { y: 0.8, r: (t) => 1.05 * star(t), c: GOLD }, { y: 0.95, r: 0.4, c: CREAM }], { n: 40, cap: RED });
+    // Bengkel: rumah kayu beratap gangsing
+    s.move(B.x + 0.6, 0, B.z, B.a); s.box(5.2, 0.25, 5.2, "#c9b8a0"); s.move(B.x + 0.6, 0.25, B.z, B.a); s.box(4.6, 2.5, 4.4, CREAM); for (const x of [-2.2, 2.2]) for (const z of [-2.1, 2.1]) { s.move(B.x + 0.6 - z, 0.25, B.z + x); s.box(0.3, 2.6, 0.3, WOOD2); }
+    s.move(B.x + 0.6, 2.75, B.z, B.a); s.loft([{ y: 0, r: 3.9, c: BLUE, turn: Math.PI / 4 }, { y: 0.18, r: 3.9, c: "#2566d8", turn: Math.PI / 4 }, { y: 1.9, r: 0.9, c: "#2566d8", turn: Math.PI / 4 }], { n: 4, cap: BLUE, base: "#1f4fae" }); s.move(B.x + 0.6, 4.55, B.z); s.loft([{ y: 0, r: 0.1, c: RED }, { y: 0.4, r: 0.4, c: RED }, { y: 0.55, r: (t) => 1.25 * star(t + 0.3), c: GOLD }, { y: 0.78, r: (t) => 1.25 * star(t + 0.3), c: "#ffe08a" }, { y: 0.95, r: 0.5, c: CREAM }], { n: 40, cap: BLUE });
+    const f = B.x - 1.63; s.move(f, 0.25, B.z, B.a); s.box(1.3, 1.9, 0.08, WOOD); for (const z of [-1.5, 1.5]) { s.move(f, 1.15, B.z + z, B.a); s.box(0.9, 0.9, 0.08, "#8fdcff"); } s.move(f - 0.25, 2.2, B.z, B.a); s.box(3.6, 0.1, 0.8, RED);
+    // Meja kerja di samping bengkel
+    s.move(TABLE.x, 0, TABLE.z); s.loft([{ y: 0, r: 0.35, c: WOOD2 }, { y: 0.8, r: 0.28, c: WOOD2 }, { y: 0.85, r: 0.95, c: WOOD }, { y: 1, r: 0.95, c: "#d99a5b" }], { n: 20, cap: "#e8b87a" });
+    // Pagar rendah di tepi kampung
+    for (let i = 0; i < 64; i++) { const a = (i / 64) * 6.283; s.move(Math.sin(a) * (EDGE + 0.7), 0, Math.cos(a) * (EDGE + 0.7), a); s.box(0.22, 0.85, 0.22, i % 2 ? CREAM : RED); s.move(Math.sin(a + 0.049) * (EDGE + 0.7), 0.45, Math.cos(a + 0.049) * (EDGE + 0.7), a + 0.049); s.box(2.02, 0.14, 0.09, CREAM); } return s;
+  }
+  quality(q) { this.e.cameras.resize(this.e.renderer.width, this.e.renderer.height, q.far * 1.5); this.sun.castShadow = q.shadows; this.me.shadows(q.shadows); for (const k of ["semak", "bunga"]) { const m = this.plants[k]; m.userData.all ??= m.count; m.count = Math.round(m.userData.all * q.density); } this.root.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); }
+  /** Masuk atau keluar bengkel: kamera mendekati gangsing di meja. */
+  setShop(on) { this.shop = on; const wide = this.e.renderer.width >= this.e.renderer.height; this.e.input.enabled = !on; this.e.input.root.hidden = on; if (on) { this.e.cameras.set("iso", { dist: 2.7, high: 1.9, look: 0.12, fov: 38, yaw: Math.PI * 0.76 }); this.e.cameras.shift(wide ? 0.24 : 0, wide ? 0 : 0.27); } else this.e.cameras.set("follow", { dist: 6.4, high: 3.2, look: 1.2 }); this.me.root.visible = !on; }
+  setKit(kit, show = true) { this.kit = kit; this.top.set(kit); this.bench.set(kit); if (show) this.pop = 1; }
+  screen(x, y, z) { const v = (this.v3 ??= this.e.cameras.camera.position.clone()).set(x, y, z).project(this.e.cameras.camera); return v.z > 1 ? null : { x: ((v.x + 1) / 2) * this.e.renderer.width, y: ((1 - v.y) / 2) * this.e.renderer.height }; }
+  step(dt) {
+    this.time += dt; this.world.step(dt); Object.assign(this.prev, this.b); const { input, cameras } = this.e, m = this.shop ? { x: 0, y: 0 } : input.move(), w = cameras.toWorld(m.x, m.y); stepRunner(this.b, { x: w.x, z: w.z, jump: !this.shop && input.take("jump") }, this.world, dt); for (const ev of this.b.ev) if (ev === "jump" || ev === "land") this.e.audio.play(ev);
+    const p = this.shop ? null : near(this.b.x, this.b.z); if (p?.id !== this.at) { this.at = p?.id; this.onPlace(p); }
+  }
+  frame(alpha, dt) {
+    const b = this.b, p = this.prev, x = p.x + (b.x - p.x) * alpha, y = p.y + (b.y - p.y) * alpha, z = p.z + (b.z - p.z) * alpha, a = p.a + wrapAngle(b.a - p.a) * alpha; this.me.root.position.set(x, y, z); this.me.root.rotation.y = a; this.me.pose({ onGround: b.onGround, v: b.v }); this.me.update(dt);
+    this.top.place({ x: 0, y: POD.y + Math.abs(Math.sin(this.time * 1.4)) * 0.06, z: 0 }, 0.12, dt, 1, true); this.pop = Math.max(0, this.pop - dt * 2.6); const k = this.pop; this.bench.place({ x: TABLE.x, y: TABLE.y + Math.sin(k * Math.PI) * 0.3, z: TABLE.z }, this.shop ? k * 0.4 : 0, dt * (this.shop ? 0.28 : 0.1), 1, true); this.turn += dt;
+    this.blobs.begin(this.fixed); this.blobs.add(x, 0, z, 0.42); this.blobs.add(TABLE.x, 1.0, TABLE.z, 0.5); this.blobs.end(); this.sparks.update(dt); this.sun.position.set(x + 18, 30, z + 12); this.sun.target.position.set(x, 0, z); this.sun.target.updateMatrixWorld();
+    if (this.shop) this.e.cameras.update({ ...TABLE, a: 0, v: 0 }, dt); else { const l = this.e.input.takeLook(); if (l) this.e.cameras.drag(l); this.e.cameras.update({ x, y, z, a, v: b.v }, dt, () => 0); }
+  }
+  destroy() { this.me?.destroy(); this.top?.destroy(); this.bench?.destroy(); this.e.cameras.shift(); for (const t of this.trash) t.destroy ? t.destroy() : t.dispose?.(); if (this.mat) disposeMaterial(this.mat); this.root.clear(); }
+}

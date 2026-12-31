@@ -144,8 +144,9 @@ try {
   for (const p of P) await p.evaluate(() => document.getElementById(document.body.dataset.screen === "lobby" ? "leaveLobby" : "backHome").click()); await Promise.all(P.map((p) => on(p, "home"))); for (let i = 0; mini && mini.dump()?.rooms && i < 60; i++) await sleep(250);
   if (mini) { assert.equal(mini.dump()?.rooms ?? null, null, "room kosong harus terhapus"); step("room kosong terhapus"); console.log("  penulisan:", mini.stats.writes, "| ditolak:", JSON.stringify(mini.stats.deniedPaths)); }
   if (mini) assert.deepEqual([...mini.stats.namespaces], ["demo-fantasy-kart-default-rtdb"], "klien dan server memakai database berbeda");
-  const only = (process.env.FK_GAMES ?? "awal,pulau,monster,rawat,jurus,battle,hutan,telur,tumbuh,perasaan,mimpi,utama,bersama,zona,daftar,akun,suara,miring,hemat,taman,moto,panjang,superkart,sky,runner,arena,traffic,trail,atletik,ninja,hamster,panah,karambol,petualang,zuma,benteng,ekstrem,olahraga,naga,face,maze").split(",");
+  const only = (process.env.FK_GAMES ?? "awal,gangsing,pulau,monster,rawat,jurus,battle,hutan,telur,tumbuh,perasaan,mimpi,utama,bersama,zona,daftar,akun,suara,miring,hemat,taman,moto,panjang,superkart,sky,runner,arena,traffic,trail,atletik,ninja,hamster,panah,karambol,petualang,zuma,benteng,ekstrem,olahraga,naga,face,maze").split(",");
   if (only.includes("pulau")) await (await import("./pulau.mjs")).playIsland({ P, step, shot, sleep, assert, on, URL0 });
+  if (only.includes("gangsing")) await (await import("./gangsing.mjs")).playTops({ P, on, step, shot, sleep, assert, URL0 });
   if (only.includes("monster")) await (await import("./monster.mjs")).playMonster({ P, browser, on, step, shot, sleep, assert, URL0 });
   if (only.includes("jurus")) await (await import("./jurus.mjs")).playSkills({ P, step, shot, sleep, assert, on, URL0 });
   if (only.includes("rawat")) await (await import("./rawat.mjs")).playCare({ P, step, shot, sleep, assert, on, URL0 });

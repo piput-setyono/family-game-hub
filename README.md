@@ -11,6 +11,8 @@ Kumpulan game web untuk dimainkan bersama dari HP masing-masing, dalam satu sist
 | Strategi dan teka-teki | **Perang Benteng**, **Rantai Warna**, **Karambol** |
 | Game klasik | **Kart Racing**, **Tebak Wajah**, **Naga Kecil** |
 
+Di atas daftar kartu ada dua dunia yang berdiri sendiri: **Tameria: Forest Companions** (`public/monster/`) dan **Dunia Gangsing** (`public/gangsing/`).
+
 Isi tiap permainan:
 
 | Game | Pemain | Isi |
@@ -152,6 +154,8 @@ Mode foto: host mengisi **Bank soal** lewat unggahan, alamat gambar, atau pencar
 
 **Maze Room.** HP: joystick kiri, geser layar kanan untuk melihat, tombol Lari/Aksi/Peta, ketuk item untuk memakainya. Komputer: WASD, mouse, Shift, E, 1-3, Tab.
 Mode: Survival, Race to Exit, Treasure Hunt, Team Maze. Jalan keluar selalu bisa dicapai tanpa kunci; kunci hanya membuka ruang hadiah.
+
+**Dunia Gangsing (Tahap 1).** Berjalan di Kampung Gangsing, merakit di Bengkel (6 bilah, 4 inti, 4 kaki, 2 peluncur), lalu Latihan atau melawan komputer empat tingkat di Arena. Geser untuk mengarahkan, tekan LEPAS saat jarum di bagian hijau, lalu Dorong dan Jurus. Aturan tanding murni ada di `public/gangsing/js/systems/battle.js` (30 langkah per detik, hasil sama bila masukannya sama); `tests/unit/gangsing.test.mjs` menjaga keseimbangannya. Tidak memakai Firebase; rakitan disimpan di HP (`dg.simpan`).
 
 **Usia 5 sampai 20 tahun, paling banyak 8 pemain** (Karambol 4, karena papannya bersisi empat). Pemula: tingkat Mudah, kelas Santai, dan tombol Bantuan. Remaja: tingkat dan komputer **Ahli**, kelas **Kilat** (Moto Rush, Super Kart), dan sirkuit panjang.
 **Sirkuit panjang.** Moto Rush, Super Kart, Motocross, dan Balap Mobil Rakitan punya sirkuit 2, 5, dan 10 km. Sirkuit 10 km dibatasi satu putaran dan 5 km dua putaran. Bentuknya dibuat `shared/long-track.js`, dan `core/tiles.js` hanya menggambar petak di sekitar pemain. Kart Racing klasik memakai satu lintasan 2D-nya.
