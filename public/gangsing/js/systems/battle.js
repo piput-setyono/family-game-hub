@@ -22,7 +22,7 @@ const gifts = (c, f, r) => { const on = (k) => (c === k || f === k ? GIFT[k] : 0
 /** Angka tanding dari rakitan. more = tambahan level dan evolusi (paling banyak 0,05). Selisih diperhalus pangkat 0,35. */
 export function spec(kit, more = 0) {
   const p = power(kit), m = 1 + clamp(more, 0, 0.05), g = (v) => Math.round(75 * Math.pow((v * m) / 75, RULE.curve) * 1000) / 1000;
-  return { kit, fam: kit.soul, core: CORES[kit.core].kind, foot: FEET[kit.foot].kind, launcher: LAUNCHERS[kit.launcher], ...Object.fromEntries(Object.entries(p).map(([k, v]) => [k, g(v)])), ...gifts(CORES[kit.core].kind, FEET[kit.foot].kind, kit.soul) };
+  return { kit, fam: kit.soul, style: FEET[kit.foot].kind, core: CORES[kit.core].kind, foot: FEET[kit.foot].kind, launcher: LAUNCHERS[kit.launcher], ...Object.fromEntries(Object.entries(p).map(([k, v]) => [k, g(v)])), ...gifts(CORES[kit.core].kind, FEET[kit.foot].kind, kit.soul) };
 }
 /** Mutu ketukan 0..1 dari letak jarum (0..1, tengah = 0,5). Alat yang mudah punya bagian hijau lebih lebar. */
 export const greenOf = (l) => 0.07 + (l.ease - 60) * 0.0022;

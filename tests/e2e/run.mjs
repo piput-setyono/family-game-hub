@@ -149,6 +149,7 @@ try {
   if (only.includes("pulau")) await (await import("./pulau.mjs")).playIsland({ P, step, shot, sleep, assert, on, URL0 });
   if (only.includes("koleksi")) await (await import("./koleksi.mjs")).playCollection({ P, on, step, shot, sleep, assert, URL0, mini });
   if (only.includes("ramai")) await (await import("./ramai.mjs")).playMany({ P, on, step, shot, sleep, assert, URL0 });
+  if (only.includes("liga")) await (await import("./liga.mjs")).playLeague({ P, on, step, shot, sleep, assert, URL0 });
   if (only.includes("kampung")) await (await import("./kampung.mjs")).playCrowd({ P, on, step, shot, sleep, assert, URL0, mini });
   if (only.includes("gangsing")) await (await import("./gangsing.mjs")).playTops({ P, on, step, shot, sleep, assert, URL0 });
   if (only.includes("monster")) await (await import("./monster.mjs")).playMonster({ P, browser, on, step, shot, sleep, assert, URL0 });

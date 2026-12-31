@@ -9,6 +9,8 @@ export const FAMILIES = {
   feniks:   { name: "Feniks", spirit: 89, gift: "Putaran sedikit lebih hemat", element: "Cahaya", color: "#ff5c8a", glow: "#fff0c2", skill: "Lahir Kembali", about: "Cahaya memulihkan putaran selama 2 detik.", ultra: "Kebangkitan Feniks", ultraAbout: "Memulihkan banyak putaran, juga untuk teman satu tim." },
 };
 const blade = (name, kind, color, v) => ({ name, kind, color, atk: v[0], def: v[1], spin: v[2], bal: v[3] });
+/** Gaya bertarung komputer mengikuti jenis Kakinya; angka gangsingnya tidak berubah. */
+export const STYLES = { serang: "Galak", tahan: "Bertahan", awet: "Sabar", luwes: "Cerdik" }, styleOf = (kit) => STYLES[FEET[kit.foot].kind];
 /** Bentuk Bilah. looks = gaya hiasannya dan jejak cahayanya saat berputar. */
 export const SHAPES = { taji: "Taji melengkung, berjejak pusaran", gergaji: "Gigi gergaji, berjejak roda bergerigi", sayap: "Bulu bertumpuk, berjejak sayap", perisai: "Pelat tebal, berjejak cincin", sabit: "Mata pisau melengkung, berjejak bulan sabit", kelopak: "Kelopak bertingkat, berjejak bunga" };
 /** SRG, THN, PTR, SMB. Model pertama tiap bentuk dimiliki sejak awal. */

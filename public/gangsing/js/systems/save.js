@@ -5,7 +5,7 @@ import { Round, rng, spec } from "./battle.js";
 import { NET, sumOf } from "./netplay.js";
 import { CUPS, bestCup, cleanGrowth, evoOf, has } from "./growth.js";
 /** Naik setiap angka komponen atau aturan tanding berubah: dua HP dengan versi berbeda tidak boleh berduel. */
-export const RULES = 6;
+export const RULES = 7;
 let mark = null;
 /** Tanda versi yang dihitung dari aturan yang benar-benar berjalan: berkas lama yang tersisa di simpanan browser langsung ketahuan. */
 export function sign() { if (mark) return mark; let h = NET.V; const r = rng(77), add = (v) => { h = (Math.imul(h, 31) + Math.round(v * 1e4)) | 0; }; for (const k of SLOT_IDS) for (const id of Object.keys(SLOTS[k].list)) for (const v of Object.values(spec({ ...START_KIT, [k]: id }))) if (typeof v === "number") add(v); for (let i = 0; i < 2; i++) { const R = new Round([randomKit(r), randomKit(r)].map((kit) => ({ spec: spec(kit), bot: "ahli" })), 50 + i); while (!R.over) R.step(); add(sumOf(R) / 1e4); add(R.n); } return (mark = `${RULES}${(h >>> 0).toString(36)}`); }

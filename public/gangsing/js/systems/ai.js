@@ -9,6 +9,7 @@ export const LEVELS = {
   sulit:  { name: "Sulit", icon: "🔥", tap: 0.82, push: 2.6, skill: 1.8, wise: 0.75, steer: 0.7, ult: 0.4 },
   ahli:   { name: "Ahli", icon: "👑", tap: 0.96, push: 6, skill: 5, wise: 1, steer: 1, ult: 0.5 },
 };
+
 export class Rival {
   constructor(level, seed) { this.L = LEVELS[level] ?? LEVELS.mudah; this.d = new Dice(seed ^ 0x5bd1e995); this.save = false; }
   r() { return this.d.roll(); }
@@ -17,11 +18,13 @@ export class Rival {
   /** Masukan untuk satu langkah. Yang menabung untuk Pamungkas menahan jurusnya sampai Tenaga Roh penuh. */
   think(round, i) {
     const L = this.L, r = () => this.r(), u = round.tops[i], o = round.foe ? round.foe(i) : round.tops[1 - i], out = { push: false, skill: false, ult: false }, wise = r() < L.wise; if (!o) return out; const d = Math.sqrt((o.x - u.x) * (o.x - u.x) + (o.z - u.z) * (o.z - u.z)) || 1e-6, calm = u.q.fam === "feniks";
-    if (round.canPush(i) && d < 1.9 && r() < L.push / 30) out.push = !(wise && (o.shield > 0 || u.dash > 0));
+    const G = L.steer < 1 ? u.q.style : "juara", sway = 0.6 * (1 - L.steer); if (round.canPush(i) && d < (G === "serang" ? 2.05 : G === "tahan" ? 1.75 : 1.9) && r() < L.push / 30) out.push = !(wise && (o.shield > 0 || u.dash > 0));
     if (round.canUlt(i) && r() < (L.skill + 0.4) / 30) out.ult = !wise || (u.q.fam === "feniks" ? u.spin < u.full - 12 : u.q.fam === "kura" ? d < 1.8 : d < 2.6 && o.shield <= 0);
     if (!out.ult && round.canSkill(i) && !(this.save && !u.ults && u.spin > 26) && r() < L.skill / 30) { const f = u.q.fam; out.skill = !wise ? (f === "feniks" ? u.spin < u.full - 9 || u.lock < u.lockFull * 0.6 : d < 2.2) : f === "kura" ? o.dash > 0 || d < 1.2 : f === "feniks" ? u.spin < u.full - 10 || u.lock < u.lockFull * 0.5 : d < 1.9 && o.shield <= 0 && !out.push; }
     if (L.steer) { // analog: menjauhi pinggir, mengelak dari jurus, atau mendekat saat siap menyerang
-      const dx = (o.x - u.x) / d, dz = (o.z - u.z) / d, r2 = u.x * u.x + u.z * u.z, W = (round.R ?? 3) - 0.76; let x = 0, z = 0; if (r2 > W * W) { x = -u.x / (W + 0.76); z = -u.z / (W + 0.76); } else if (o.dash > 0 && o.boost > 0) { x = -dz; z = dx; } else if (round.canPush(i) || (round.canSkill(i) && !calm)) { x = dx; z = dz; } else if (u.spin < o.spin - 8) { x = -dx; z = -dz; } out.x = x * L.steer; out.z = z * L.steer; }
+      const dx = (o.x - u.x) / d, dz = (o.z - u.z) / d, r2 = u.x * u.x + u.z * u.z, W = (round.R ?? 3) - 0.76; let x = 0, z = 0; if (r2 > W * W) { x = -u.x / (W + 0.76); z = -u.z / (W + 0.76); } else if (o.dash > 0 && o.boost > 0) { x = -dz; z = dx; } else if (round.canPush(i) || (round.canSkill(i) && !calm)) { x = dx; z = dz; } else if (u.spin < o.spin - 8) { x = -dx; z = -dz; }
+      // Gaya: Galak terus mengejar, Bertahan kembali ke tengah, Sabar menjaga jarak, Cerdik mengitari lawan. Ahli bermain tanpa gaya: selalu memilih yang terbaik.
+      else if (G === "serang" && d > 1.5) { x = dx * sway; z = dz * sway; } else if (G === "tahan") { x = (-u.x / 3) * sway; z = (-u.z / 3) * sway; } else if (G === "awet" && d < 1.7) { x = -dx * sway; z = -dz * sway; } else if (G === "luwes" && d > 1.3 && d < 2.6) { x = -dz * sway; z = dx * sway; } out.x = x * L.steer; out.z = z * L.steer; }
     return out;
   }
 }

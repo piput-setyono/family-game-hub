@@ -17,7 +17,7 @@ import { packCard, readCard } from "../systems/save.js";
 
 const fk = (k) => { try { return localStorage.getItem(`fk.${k}`); } catch { return null; } }, b36 = (n) => Math.floor(n).toString(36);
 const BOT = "*", seatsOf = (d) => { const z = String(d?.z ?? "").split("|"); return z.length >= 2 && z.length <= 8 ? z : []; }, pickArena = () => ARENA_IDS[Math.floor(Math.random() * ARENA_IDS.length)];
-export const GROUP = { tim: "2 lawan 2", ramai: "Ramai-ramai" };
+export const GROUP = { tim: "2 lawan 2", ramai: "Ramai-ramai", piala: "turnamen" };
 export class Crowd {
   /** c: { scene(), save(), busy(), doing(), ask(judul, isi, ya, tidak), play(), paint(), duel(q), over(q, hasil), closeAll() } */
   constructor(c) { this.c = c; this.net = null; this.tries = 0; this.gone = {}; this.rows = {}; this.last = { x: 0, y: 0, z: 0, a: 0, v: 0 }; setInterval(() => this.tick(), 50); document.addEventListener("visibilitychange", () => this.rest()); }
@@ -46,7 +46,7 @@ export class Crowd {
   heard(raw) {
     if (!this.net) return; let r = this.steady(raw); const my = me(), name = (id) => cleanName(r.players[id]?.name ?? this.known?.[id], 14) || "Teman", ids = Object.keys(r.players); this.c.scene()?.peers?.sync(r);
     if (this.known && !this.duel) { for (const id of ids) if (id !== my && !this.known[id]) { toast(`${name(id)} datang!`); this.c.play("coin"); } for (const id of Object.keys(this.known)) if (!r.players[id] && id !== my) toast(`${name(id)} pulang.`); } this.known = Object.fromEntries(ids.map((id) => [id, r.players[id].name]));
-    this.view = r; r = raw; const G = this.gathers; if (this.said2 && !this.duel) for (const g of G) if (g.id !== my && !this.said2.includes(g.id)) { toast(`${g.name} mengumpulkan pemain untuk ${GROUP[g.m]}!`); this.c.play("coin"); } this.said2 = G.map((g) => g.id); this.mail(r.live?.q?.[my] ?? {}, r); for (const [id, d] of Object.entries(r.live?.d ?? {})) if (this.duel?.id === id) this.news(d, r); else if ((!this.duel || (this.duel.over && this.duel.want)) && seatsOf(d).includes(my) && !d.e && now() - d.t < 12000 && this.done !== id) this.begin(id, d, r); this.c.paint();
+    this.view = r; r = raw; const G = this.gathers; if (this.said2 && !this.duel) for (const g of G) if (g.id !== my && !this.said2.includes(g.id)) { toast(`${g.name} mengumpulkan pemain untuk ${GROUP[g.m]}!`); this.c.play("coin"); } this.said2 = G.map((g) => g.id); this.c.league?.()?.sync(raw); this.mail(r.live?.q?.[my] ?? {}, r); for (const [id, d] of Object.entries(r.live?.d ?? {})) if (this.duel?.id === id) this.news(d, r); else if ((!this.duel || (this.duel.over && this.duel.want)) && seatsOf(d).includes(my) && !d.e && now() - d.t < 12000 && this.done !== id) this.begin(id, d, r); this.c.paint();
   }
   tick() {
     const n = this.net; if (!n || n.dead || !n.code) return; if (n.data && Object.values(this.gone).some((t) => performance.now() - t >= CROWD.HOLD)) this.heard(n.data); const s = this.c.scene(), b = s?.setShop ? s.b : null; if (b) this.last = { x: b.x, y: b.y, z: b.z, a: b.a, v: b.v }; n.move(packPos(b ? this.last : { ...this.last, v: 0 }, this.c.doing(), now()), !b || Math.abs(b.v) < 0.05); n.dress(packCard(this.c.save())); if (this.duel) this.watch();
@@ -62,7 +62,7 @@ export class Crowd {
     for (const [from, v] of Object.entries(box)) {
       const key = `${from}-${v?.t}`; if (this.read?.has(key)) continue; (this.read ??= new Set()).add(key); this.net.write(`live/q/${me()}/${from}`, null).catch(() => {}); const name = cleanName(r.players[from]?.name, 14) || "Teman";
       if (v?.no) { if (this.asked?.to === from) { this.asked = null; toast(v.no === "sibuk" ? `${name} sedang sibuk. Coba sebentar lagi.` : `${name} belum mau bertanding.`); this.c.paint(); } continue; } if (!r.players[from] || now() - v.t > CROWD.WAIT) continue;
-      const no = (why) => this.net?.write(`live/q/${from}/${me()}`, { no: why, t: Math.floor(now()) }).catch(() => {}), mutual = this.asked?.to === from; if (mutual && from < me()) continue; if (this.duel || this.asking || (this.asked && !mutual) || (!mutual && this.c.busy())) { no("sibuk"); continue; }
+      const no = (why) => this.net?.write(`live/q/${from}/${me()}`, { no: why, t: Math.floor(now()) }).catch(() => {}), mutual = this.asked?.to === from; if (mutual && from < me()) continue; if (this.duel || this.asking || (this.c.league?.()?.on && !this.c.league().over && !this.c.league().lost) || (this.asked && !mutual) || (!mutual && this.c.busy())) { no("sibuk"); continue; }
       if (!this.same(from)) { no("tolak"); this.c.renew(); continue; } const net = this.net; this.c.play("gem"); this.asking = true; const yes = mutual || (await this.c.ask(`${name} mengajak tanding!`, "Kekuatan disamakan. Dua ronde memenangkan pertandingan.", "Mau!", "Nanti dulu", CROWD.WAIT)); this.asking = false; if (this.net !== net || !net) return;
       if (!yes) no("tolak"); else if (!net.data?.players[from] || now() - v.t > CROWD.WAIT + 3000) toast(`${name} sudah tidak menunggu.`); else this.open(from);
     }
@@ -76,7 +76,7 @@ export class Crowd {
   begin(id, d, r) {
     const my = me(), seats = seatsOf(d), mine = seats.indexOf(my), humans = seats.filter((u) => u !== BOT), names = Object.fromEntries(humans.map((u) => [u, cleanName(r.players[u]?.name, 14) || "Teman"])), others = humans.filter((u) => u !== my); this.asked = null; const t = now();
     const q = (this.duel = { id, d, mode: d.m, seats, mine, humans, others, names, t: d.t, seed: d.t % 1e9, arena: d.ar, level: d.lv, born: t, foe: others[0], name: names[others[0]] ?? "Teman", looks: Object.fromEntries(others.map((u) => [u, r.players[u]?.look ?? null])), card: packCard(this.c.save()), rounds: {}, seen: Object.fromEntries(others.map((u) => [u, t])), fresh: {}, out: new Set() });
-    this.put(`r/${my}`, q.card); if (q.mode !== "duel") this.closeGather(); this.news(d, r);
+    if (d.p) q.cup = { id: d.p, key: d.k }; this.put(`r/${my}`, q.card); if (q.mode !== "duel") this.closeGather(); this.news(d, r);
   }
   /** Pemain pertama yang masih ada mengatur waktu mulai dan mencatat yang pergi. */
   boss(r = this.net?.data) { const q = this.duel; return q.humans.find((u) => !q.out.has(u) && (u === me() || r?.players?.[u])) === me(); }
@@ -115,24 +115,24 @@ export class Crowd {
   finish(result) { const q = this.duel; if (!q || q.over) return; q.over = result; this.done = q.id; for (let i = 1; i <= 14; i++) setTimeout(() => this.flush(q), i * 150); this.c.over(q, result); }
   /** Masukan terakhir tetap dikirim sampai yang lain juga sampai ke hasil. */
   flush(q) { for (const [n, R] of Object.entries(q.rounds)) if (q.over !== "kalah-berhenti" && q.others.some((u) => !q.out.has(u) && (R.net.ack[q.seats.indexOf(u)] ?? 1e9) < R.net.base.n - 1)) this.net?.write(`live/d/${q.id}/s/${me()}/${n}`, R.net.message(now())).catch(() => {}); }
-  rematch() { const q = this.duel; if (!q || q.mode !== "duel") return false; q.want = true; this.put(`w/${me()}`, true); this.again(q.d, this.net?.data); return true; }
+  rematch() { const q = this.duel; if (!q || q.mode !== "duel" || q.cup) return false; q.want = true; this.put(`w/${me()}`, true); this.again(q.d, this.net?.data); return true; }
   again(d, r) {
     const q = this.duel; if (!q || !d || q.mode !== "duel") return; q.d = d; const theirs = d.w?.[q.foe], here = !!r?.players?.[q.foe]; if (q.want && !q.went && (theirs === false || !here)) { q.went = true; this.c.left(q); return; } if (!(q.want && (d.w?.[me()] ?? true) && theirs === true) || q.went) return; q.went = true; const foe = q.foe, first = q.mine === 0; this.duel = null; if (first) { this.net.write(`live/d/${q.id}`, null).catch(() => {}); this.launchDuel([me(), foe], "duel"); }
   }
   /** Kembali ke kampung sesudah tanding. */
   clear() { const q = this.duel; if (!q) return; if (q.mode === "duel") this.net?.write(`live/d/${q.id}/w/${me()}`, false).catch(() => {}); if (q.humans.find((u) => !q.out.has(u)) === me()) { const net = this.net; setTimeout(() => net?.write(`live/d/${q.id}`, null).catch(() => {}), 8000); } this.duel = null; }
-  launchDuel(seats, m, o = {}) { return this.net.write(`live/d/${b36(now())}${me().slice(-4)}`, { h: me(), m, z: seats.join("|"), t: Math.floor(now()), ar: o.ar ?? pickArena(), lv: o.lv ?? "sedang" }).catch(() => toast("Belum tersambung. Coba lagi ya.")); }
+  launchDuel(seats, m, o = {}) { return this.net.write(`live/d/${b36(now())}${me().slice(-4)}`, { h: me(), m, z: seats.join("|"), t: Math.floor(now()), ar: o.ar ?? pickArena(), lv: o.lv ?? "sedang", ...(o.p ? { p: o.p, k: o.k } : {}) }).catch(() => toast("Belum tersambung. Coba lagi ya.")); }
 
   // ---- Kumpul dulu sebelum 2 lawan 2 atau ramai-ramai ----
   /** Kumpulan yang sedang dibuka: [{ id, name, m, n, lv, ar, who: [pemain] }]. Pembuka selalu pertama. */
-  get gathers() { const r = this.net?.data; if (!r) return []; return Object.entries(r.live?.g ?? {}).filter(([id, g]) => r.players[id] && Object.hasOwn(GROUP, g?.m ?? "") && now() - g.t < 900000).map(([id, g]) => { const n = g.m === "tim" ? 4 : Math.max(3, Math.min(8, Number(g.n) || 4)); return { id, name: cleanName(r.players[id].name, 14) || "Teman", m: g.m, n, lv: g.lv, ar: g.ar, who: [id, ...Object.entries(g.p ?? {}).filter(([u]) => u !== id && r.players[u]).sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)).map(([u]) => u)].slice(0, n) }; }); }
+  get gathers() { const r = this.net?.data; if (!r) return []; return Object.entries(r.live?.g ?? {}).filter(([id, g]) => r.players[id] && Object.hasOwn(GROUP, g?.m ?? "") && now() - g.t < 900000).map(([id, g]) => { const n = g.m === "tim" ? 4 : g.m === "piala" ? 8 : Math.max(3, Math.min(8, Number(g.n) || 4)); return { id, name: cleanName(r.players[id].name, 14) || "Teman", m: g.m, n, lv: g.lv, ar: g.ar, who: [id, ...Object.entries(g.p ?? {}).filter(([u]) => u !== id && r.players[u]).sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)).map(([u]) => u)].slice(0, n) }; }); }
   get gather() { return this.gathers.find((g) => g.who.includes(me())) ?? null; }
-  nameOf(u) { return u === me() ? "Kamu" : cleanName(this.net?.data?.players?.[u]?.name, 14) || "Teman"; }
+  nameOf(u) { const n = this.net?.data?.players?.[u]?.name; if (n) (this.met ??= {})[u] = n; return u === me() ? "Kamu" : cleanName(n ?? this.met?.[u], 14) || "Teman"; }
   openGather({ m, n, lv, ar }) { if (!this.on) return; this.leaveGather(); this.net.write(`live/g/${me()}`, { m, n, lv, ar, t: Math.floor(now()) }).catch(() => toast("Belum tersambung. Coba lagi ya.")); }
   joinGather(id) { if (!this.same(id)) return this.c.renew(); const g = this.gathers.find((q) => q.id === id); if (!g || g.who.length >= g.n) return toast("Sudah penuh atau sudah mulai."); this.leaveGather(); this.net.write(`live/g/${id}/p/${me()}`, Math.floor(now())).catch(() => {}); }
   leaveGather() { for (const g of this.gathers) if (g.id === me()) this.closeGather(); else if (g.who.includes(me())) this.net.write(`live/g/${g.id}/p/${me()}`, null).catch(() => {}); }
   closeGather() { if (this.net?.data?.live?.g?.[me()]) this.net.write(`live/g/${me()}`, null).catch(() => {}); }
   /** Pembuka memulai. 2 lawan 2: dua orang pertama satu tim; kursi kosong diisi komputer. */
-  startGather() { const g = this.gather; if (!g || g.id !== me()) return; const seats = new Array(g.n).fill(BOT), order = g.m === "tim" ? [0, 2, 1, 3] : seats.map((_, i) => i); g.who.filter((u) => u === me() || this.same(u)).forEach((u, i) => { seats[order[i]] = u; }); this.closeGather(); this.launchDuel(seats, g.m, { ar: g.ar === "acak" ? undefined : g.ar, lv: g.lv }); }
+  startGather() { const g = this.gather; if (!g || g.id !== me()) return; if (g.m === "piala") { this.closeGather(); return this.c.league().open(g.who.filter((u) => u === me() || this.same(u))); } const seats = new Array(g.n).fill(BOT), order = g.m === "tim" ? [0, 2, 1, 3] : seats.map((_, i) => i); g.who.filter((u) => u === me() || this.same(u)).forEach((u, i) => { seats[order[i]] = u; }); this.closeGather(); this.launchDuel(seats, g.m, { ar: g.ar === "acak" ? undefined : g.ar, lv: g.lv }); }
 }
 export { DOING };
