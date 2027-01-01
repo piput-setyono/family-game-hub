@@ -17,6 +17,7 @@ import { keepSave, openSave, placeOf } from "./systems/save.js";
 import * as grow from "./systems/growth.js";
 import { Cloud, pidNow } from "./net/cloud.js";
 import { CROWD, DOING, EMOTES } from "./data/village.js";
+import { HIAS, buyHias, wearHias } from "./data/hias.js";
 import { Crowd } from "./net/crowd.js";
 import { League } from "./net/league.js";
 import { MODES, TRAIN, openResult, openTour, openVersus, paintGather, paintGathers, paintArea, paintFight, paintLeague, introduce, unintroduce, paintMine, paintPips, paintMissions, paintWallet, payText, Shop, shout, startFight, askYes, hold, paintBoard, paintCrowd, paintEmotes } from "./ui/panels.js";
@@ -33,7 +34,7 @@ function localStorageOr() { try { return globalThis.localStorage; } catch { retu
 /** Pencapaian yang baru diraih langsung dibayar setiap kali simpanan berubah. */
 const award = () => { const f = grow.payFeats(save); if (!f.done.length) return; save = f.save; const one = f.done.length === 1 ? grow.FEATS[f.done[0]].text : `${f.done.length} pencapaian baru`; setTimeout(() => { toast(`🏅 ${one}! +${f.coin} 🪙${f.gem ? ` +${f.gem} 💎` : ""}`); engine?.audio.play("gem"); }, 900); };
 const keep = () => { award(); save = { ...save, at: Date.now() }; cloud.soon(); paintWallet(save); if (!keepSave(save, localStorageOr(), pid)) toast("Penyimpanan HP penuh atau diblokir. Rakitan bisa hilang."); }, bar = (p) => { $("w3Bar").style.transform = `scaleX(${p})`; }, loading = (on, what = "") => { $("w3Load").hidden = !on; if (on) { $("w3What").textContent = what; bar(0); } };
-const myEvo = () => grow.evoOf(save, save.kit.blade), cloud = new Cloud({ get: () => save, set: (s) => { save = grow.today(s); keepSave(save, localStorageOr(), pid); paintWallet(save); paintMine(save.kit, myEvo()); if (scene?.setKit && !match) { scene.setKit(save.kit, myEvo()); if (scene.shop) shop.paint(); } }, paint: () => { if ($("misi").open) paintMissions(save, cloud.status); } });
+const myEvo = () => grow.styleOfSave(save), cloud = new Cloud({ get: () => save, set: (s) => { save = grow.today(s); keepSave(save, localStorageOr(), pid); paintWallet(save); paintMine(save.kit, myEvo()); if (scene?.setKit && !match) { scene.setKit(save.kit, myEvo()); if (scene.shop) shop.paint(); } }, paint: () => { if ($("misi").open) paintMissions(save, cloud.status); } });
 const paint = () => { $("w3Quality").textContent = `Grafis ${QUALITY[engine.perf.quality].name}`; $("mute").textContent = audio.isMuted() ? "🔇" : "🔊"; };
 async function open(Scene, params, what) {
   const turn = ++opening; loading(true, what); $("w3Error").hidden = true; paintArea(null); $("fight").hidden = $("shop").hidden = true; scene = null;
@@ -48,10 +49,11 @@ function closeShop() { $("shop").hidden = true; $("mine").hidden = $("wallet").h
 /** Memakai simpanan baru setelah membeli, menaikkan level, atau berevolusi. */
 function apply(next, sound, say) { if (!next) return; save = next; keep(); scene?.setKit?.(save.kit, myEvo()); paintMine(save.kit, myEvo()); engine.audio.play(sound); if (say) toast(say); shop.paint(); }
 const shop = new Shop({
-  save: () => save, show: (kit, evo) => scene?.preview?.(kit, evo), equip: (slot, id) => { if (save.kit[slot] !== id) { save = { ...save, kit: { ...save.kit, [slot]: id } }; keep(); scene.setKit(save.kit, myEvo()); engine.audio.play("coin"); paintMine(save.kit, myEvo()); } },
+  save: () => save, show: (kit, evo, play) => scene?.preview?.(kit, evo, play), equip: (slot, id) => { if (save.kit[slot] !== id) { save = { ...save, kit: { ...save.kit, [slot]: id } }; keep(); scene.setKit(save.kit, myEvo()); engine.audio.play("coin"); paintMine(save.kit, myEvo()); } },
   buy: (slot, id) => { const s = grow.buy(save, slot, id); if (s) apply({ ...s, kit: { ...s.kit, [slot]: id } }, "mission", `${SLOTS[slot].list[id].name} jadi milikmu dan langsung dipasang!`); },
-  train: (slot, id) => { const s = grow.train(save, slot, id); if (!s) return; const t = grow.track(s, { level: 1 }); apply(t.save, "gem", t.done.length ? `Misi selesai: ${grow.MISSIONS[t.done[0]].text}` : ""); scene.sparks?.burst(9.9, 1.4, -5.2, 14, ["#ffd23f", "#ffffff"], 2); },
-  evolve: (id) => { const s = grow.evolve(save, id); if (!s) return; apply(s, "roh2", `${BLADES[id].name} berevolusi menjadi ${grow.EVOS[grow.evoOf(s, id)].name}!`); scene.sparks?.burst(9.9, 1.5, -5.2, 34, [FAMILIES[save.kit.soul].glow, "#ffd23f", "#ffffff"], 3.4); },
+  train: (slot, id) => { const s = grow.train(save, slot, id); if (!s) return; const t = grow.track(s, { level: 1 }), f = slot === "blade" ? grow.formOf(s, id) : 0, up = f > grow.formOf(save, id) && slot === "blade"; apply(t.save, up ? "roh2" : "gem", up ? `Tampilan ${BLADES[id].name} berubah menjadi ${grow.EVOS[f].name}!` : t.done.length ? `Misi selesai: ${grow.MISSIONS[t.done[0]].text}` : ""); scene.sparks?.burst(9.9, 1.4, -5.2, 14, ["#ffd23f", "#ffffff"], 2); },
+  hias: (k, id) => { const s = buyHias(save, k, id); if (s) { apply(s, "mission", `${HIAS[k].list[id].name} jadi milikmu dan langsung dipakai!`); shop.look(); } }, wear: (k, id) => { const s = wearHias(save, k, id); if (s) apply(s, "coin", ""); },
+  evolve: (id) => { const s = grow.evolve(save, id); if (!s) return; apply(s, "roh2", `Roh ${FAMILIES[id].name} berevolusi menjadi ${grow.EVOS[grow.evoOf(s, id)].name}!`); scene.preview(save.kit, myEvo(), { cast: true }); scene.sparks?.burst(9.9, 1.5, -5.2, 34, [FAMILIES[save.kit.soul].glow, "#ffd23f", "#ffffff"], 3.4); },
 });
 /** Menutup pertandingan: hadiah dan misi. Mengembalikan tulisan untuk layar hasil. */
 function settle(win, duel) { const p = duel ? grow.payDuel(save) : grow.payBot(save, match.level, win), t = grow.track(p.save, { ...match.tally, main: 1, ramai: match.mode === "duel" ? 0 : 1, menang: win ? 1 : 0, pakai: save.kit.blade }); save = t.save; keep(); return payText(p.coin, p.gem, t.done); }
@@ -103,7 +105,7 @@ const looks = (seed) => packAvatar(randomAvatar(rng(seed)));
 async function fight(o) {
   const { level, mode = "duel", n = 2, arena = "acak", tour = null, foe = null, cup = null } = typeof o === "string" ? { level: o } : o; where(); const seed = (Math.random() * 2 ** 31) | 0, train = level === "latihan", place3 = arena === "acak" ? ARENA_IDS[Math.floor(Math.random() * ARENA_IDS.length)] : arena, taken = [];
   const foes = Array.from({ length: n - 1 }, (_, k) => { if (train) return { name: "Teman latihan", kit: { blade: "tempurung_kura", soul: "kura", core: "besi", foot: "penjaga", launcher: "tarik" }, face: seed }; const e = foe ? { ...foe, name: `🤖 ${foe.name}` } : tour ? rivalOf(tour) : someone((seed + k * 7177) | 0, taken); taken.push(e.name); return e; }), team = (i) => (mode === "tim" ? i % 2 : i);
-  const sides = [{ name: "Kamu", spec: spec(save.kit, grow.bonus(save, save.kit)), more: grow.bonus(save, save.kit), evo: myEvo(), team: 0 }, ...foes.map((e, k) => ({ name: e.name, spec: spec(e.kit), look: looks(e.face), team: team(k + 1), bot: train ? null : level, evo: tour ? Math.min(3, tour.r + (level === "ahli" ? 1 : 0)) : 0 }))];
+  const sides = [{ name: "Kamu", spec: spec(save.kit, grow.bonus(save, save.kit), myEvo().rank), more: grow.bonus(save, save.kit), evo: myEvo(), team: 0 }, ...foes.map((e, k) => ({ name: e.name, spec: spec(e.kit), look: looks(e.face), team: team(k + 1), bot: train ? null : level, evo: tour ? Math.min(3, tour.r + (level === "ahli" ? 1 : 0)) : 0 }))];
   match = { level, mode, n, arena, tour, cup, train, sides, win: [0, 0], log: [], need: train || mode === "ramai" ? 1 : RULE.WINS, done: new Set(), tally: { dorong: 0, jurus: 0, pamungkas: 0, tepat: 0, ronde: 0, lempar: 0 } }; $("mine").hidden = $("wallet").hidden = $("help").hidden = $("leave").hidden = true; $("back").hidden = false; people(); const s = await open(ArenaScene, { sides, level, seed, arena: place3, on }, `Menuju ${ARENAS[place3].name}…`); if (!s) return; startFight(sides); paintPips(match.win, match.need); show(); }
 /** Turnamen: tersimpan, jadi bisa dilanjutkan setelah halaman ditutup. */
 const tour = {
@@ -126,7 +128,7 @@ function happen(ev) {
   if (ev.i === 0 && ["dorong", "jurus", "pamungkas"].includes(ev.k)) match.tally[ev.k]++; if (ev.k === "gugur" && match.sides.length > 2 && ev.how !== "waktu") { const q = match.sides[ev.i]; toast(ev.i ? `${q.name}: ${HOW[ev.how].toLowerCase()}` : `Gangsingmu ${HOW[ev.how].toLowerCase()}. Tonton sampai selesai ya!`); }
   if (ev.k === "pamungkas") { shout(FAMILIES[ev.fam].ultra, ev.i ? match.sides[ev.i].name : "Jurus Pamungkas!", true, true); if (ev.i === 0) match.done.add("jurus"); }
   if (ev.k === "selesai" && ev.win === 0) { match.tally.ronde++; if (ev.how === "terlempar") match.tally.lempar++; }
-  if (ev.k === "dorong" && ev.i === 0) match.done.add("dorong"); if (ev.k === "jurus") { if (match.sides.length < 5 || !ev.i) shout(FAMILIES[ev.fam].skill, ev.i ? match.sides[ev.i].name : "", true); if (ev.i === 0) match.done.add("jurus"); }
+  if (ev.k === "dorong" && ev.i === 0) match.done.add("dorong"); if (ev.k === "jurus") { if (match.sides.length < 5 || !ev.i) shout(FAMILIES[ev.fam][match.sides[ev.i].spec.rank >= 2 ? "grown" : "skill"], ev.i ? match.sides[ev.i].name : "", true); if (ev.i === 0) match.done.add("jurus"); }
   if (ev.k === "selesai") { const won = ev.win === 0; match.win[won ? 0 : 1]++; match.ranks = scene.round.ranks; match.log.push({ ...ev, t: scene.round.t }); paintPips(match.win, match.need); shout(match.mode === "ramai" ? (won ? "Kamu menang!" : `${match.sides[match.ranks[0]].name} menang!`) : `${HOW[ev.how]}!`, match.mode === "ramai" ? "" : won ? "Ronde ini milikmu" : "Ronde ini milik lawan"); engine.audio.play(won ? "mission" : "splash"); tip(""); }
 }
 function next() {

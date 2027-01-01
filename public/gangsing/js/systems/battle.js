@@ -11,6 +11,8 @@ export const FORCE = { naga: 1.94, serigala: 1.03, elang: 1.943, kura: 0.783, ku
 export const ULTRA = { cost: 100, HOLD: 54, naga: 1.655, serigala: 1.563, elang: 1.357, kura: 0.917, kumbang: 3.027, feniks: 0.95 };
 /** Kemampuan keluarga Inti dan Kaki (bagian, 0,1 = 10%). */
 export const GIFT = { berat: 0.052, imbang: 0.03, stabil: 0.063, balas: 0.107, serang: 0.038, tahan: 0.027, awet: 0.033, luwes: 0.882 };
+/** Evolusi Roh: tiap tingkat menambah kekuatan jurus sebesar STEP; sejak tingkat 2 jurusnya punya akibat tambahan. */
+export const GROW = { STEP: 0.02, burn: 1.5, scorch: 0.1, slow: 0.15, gust: 1.5, ghost: 0.15 };
 /** Manfaat kecil tiap Roh. */
 export const PERK = { naga: 0.03, serigala: 0.12, elang: 0.15, kura: 0.03, kumbang: 0.15, feniks: 0.03 };
 export const HOW = { terlempar: "Terlempar", terlepas: "Terlepas", habis: "Habis Putaran", waktu: "Waktu Habis" };
@@ -19,10 +21,10 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), DT = 1 / RULE.HZ, len = 
 export class Dice { constructor(seed) { this.s = seed | 0; } roll() { const s = (this.s = (this.s + 0x6d2b79f5) | 0); let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; } }
 export function rng(seed) { let s = seed | 0; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const gifts = (c, f, r) => { const on = (k) => (c === k || f === k ? GIFT[k] : 0), P = (k) => (r === k ? PERK[k] : 0); return { guard: (1 - on("berat")) * (1 - on("imbang")) * (1 - on("tahan")) * (1 - P("kura")), thrift: (1 - on("stabil")) * (1 - on("imbang")) * (1 - on("awet")) * (1 - P("feniks")), might: (1 + on("serang")) * (1 + P("naga")), soul: (1 + on("luwes")) * (1 + P("kumbang")), firm: 1 + P("serigala"), rest: 1 - P("elang") }; };
-/** Angka tanding dari rakitan. more = tambahan level dan evolusi (paling banyak 0,05). Selisih diperhalus pangkat 0,35. */
-export function spec(kit, more = 0) {
-  const p = power(kit), m = 1 + clamp(more, 0, 0.05), g = (v) => Math.round(75 * Math.pow((v * m) / 75, RULE.curve) * 1000) / 1000;
-  return { kit, fam: kit.soul, style: FEET[kit.foot].kind, core: CORES[kit.core].kind, foot: FEET[kit.foot].kind, launcher: LAUNCHERS[kit.launcher], ...Object.fromEntries(Object.entries(p).map(([k, v]) => [k, g(v)])), ...gifts(CORES[kit.core].kind, FEET[kit.foot].kind, kit.soul) };
+/** Angka tanding dari rakitan. more = tambahan level (paling banyak 0,02), rank = evolusi Roh 0..3. Selisih diperhalus pangkat 0,35. */
+export function spec(kit, more = 0, rank = 0) {
+  const p = power(kit), m = 1 + clamp(more, 0, 0.02), g = (v) => Math.round(75 * Math.pow((v * m) / 75, RULE.curve) * 1000) / 1000;
+  return { kit, fam: kit.soul, rank, style: FEET[kit.foot].kind, core: CORES[kit.core].kind, foot: FEET[kit.foot].kind, launcher: LAUNCHERS[kit.launcher], ...Object.fromEntries(Object.entries(p).map(([k, v]) => [k, g(v)])), ...gifts(CORES[kit.core].kind, FEET[kit.foot].kind, kit.soul) };
 }
 /** Mutu ketukan 0..1 dari letak jarum (0..1, tengah = 0,5). Alat yang mudah punya bagian hijau lebih lebar. */
 export const greenOf = (l) => 0.07 + (l.ease - 60) * 0.0022;
@@ -43,7 +45,7 @@ export class Round {
     this.bots = sides.map((s, i) => (s.bot ? new Rival(s.bot, (seed + i * 2654435) | 0) : null));
     this.tops = sides.map(({ spec: q, team, ...s }, i) => {
       const go = this.bots[i]?.launch() ?? {}, aim = s.aim ?? go.aim ?? 0, tap = s.q ?? go.q ?? 0.6, l = q.launcher, [cx, cz] = seatAt(i, n), far = 2.1 * this.size, pow = clamp(0.68 + 0.32 * tap + (l.power - 78) * 0.0004 + (r() - 0.5) * (1 - l.steady / 100) * 0.12, 0.6, 1.08), off = aim * 1.1 + (r() - 0.5) * (1.3 - l.aim / 100) * 0.8, w = 1.6 + off;
-      return { i, q, team: team ?? i, out: null, x: cx * far, z: cz * far, vx: -cx * 1.2 - cz * w, vz: -cz * 1.2 + cx * w, spin: 100 * pow, full: 100 * pow, en: 0, push: 1 + r(), cd: 0, lock: 100 * (0.5 + q.bal / 160) * q.firm, dir: i % 2 && (n === 2 || paired) ? -1 : 1, shield: 0, dash: 0, slow: 0, ghost: 0, heal: 0, healed: 0, warm: 1, reel: 0, askP: 0, askS: 0, askU: 0, shoves: 0, boost: 0, pierce: false, hits: 0, used: 0, ults: 0 };
+      return { i, q, team: team ?? i, out: null, x: cx * far, z: cz * far, vx: -cx * 1.2 - cz * w, vz: -cz * 1.2 + cx * w, spin: 100 * pow, full: 100 * pow, en: 0, push: 1 + r(), cd: 0, lock: 100 * (0.5 + q.bal / 160) * q.firm, dir: i % 2 && (n === 2 || paired) ? -1 : 1, shield: 0, dash: 0, slow: 0, ghost: 0, heal: 0, burn: 0, healed: 0, warm: 1, reel: 0, askP: 0, askS: 0, askU: 0, shoves: 0, boost: 0, pierce: false, hot: false, hits: 0, used: 0, ults: 0 };
     }); for (const u of this.tops) u.lockFull = u.lock;
   }
   /** Salinan lepas, untuk menghitung ulang saat kabar lawan terlambat. */
@@ -64,16 +66,17 @@ export class Round {
       const o = foes[u.i]; if (u.out || !o) continue;
       const q = u.q, dx = o.x - u.x, dz = o.z - u.z, d = len(dx, dz), rr = len(u.x, u.z), live = clamp(u.spin / 60, 0.35, 1), ask = asks[u.i];
       u.spin -= DT * K.drain * (80 / q.spin) * (1 + (0.12 * q.speed) / 75) * q.thrift * (u.slow > 0 ? 1 + K.chill : 1);
-      if (u.heal > 0) { const up = Math.min(u.full - u.spin, ((DT * K.heal * u.warm * FORCE.feniks * q.spirit) / 80) * (1 + K.late * (1 - u.spin / u.full)) * (u.slow > 0 ? K.frost : 1)); if (up > 0) { u.spin += up; u.healed += up; } u.lock = Math.min(u.lockFull, u.lock + DT * K.mend * u.warm); }
+      if (u.burn > 0) u.spin -= DT * GROW.scorch;
+      if (u.heal > 0) { const up = Math.min(u.full - u.spin, ((DT * K.heal * u.warm * FORCE.feniks * (1 + GROW.STEP * q.rank) * q.spirit) / 80) * (1 + K.late * (1 - u.spin / u.full)) * (u.slow > 0 ? K.frost : 1)); if (up > 0) { u.spin += up; u.healed += up; } u.lock = Math.min(u.lockFull, u.lock + DT * K.mend * u.warm); }
       const sp = (1.3 + q.speed / 42) * live * (u.slow > 0 ? 0.75 : 1), seek = 0.25 + q.chase / 160, ux = (dx / d) * seek + (-u.z / rr) * u.dir * (1 - seek) * 1.1, uz = (dz / d) * seek + (u.x / rr) * u.dir * (1 - seek) * 1.1;
       // Analog: arah pemain mengambil alih gerak otomatis dan langsung terasa; sesaat setelah terbentur kendalinya melemah.
       const [sx, sz] = stick(ask), mag = len(sx, sz) > 0.05 ? Math.min(1, len(sx, sz)) : 0, hold = mag * (u.reel > 0 ? K.REEL : 1) * (u.slow > 0 ? 0.6 : 1); let tx = ux * sp, tz = uz * sp;
       if (hold) { let wx = sx / Math.max(1, len(sx, sz)), wz = sz / Math.max(1, len(sx, sz)); const out = (wx * u.x + wz * u.z) / rr; if (rr > this.R - 0.7 && out > 0) { wx -= (u.x / rr) * out; wz -= (u.z / rr) * out; } const v = (K.STEER + q.chase / 75) * (0.55 + 0.45 * live); tx = tx * (1 - 0.85 * hold) + wx * v * hold; tz = tz * (1 - 0.85 * hold) + wz * v * hold; }
       const grip = 1.5 + K.QUICK * hold, pull = (K.pull / this.size) * (1 - 0.6 * hold); u.vx += ((tx - u.vx) * grip - u.x * pull) * DT; u.vz += ((tz - u.vz) * grip - u.z * pull) * DT; u.en = clamp(u.en + DT * K.GAIN * q.soul, 0, K.MAX);
-      for (const k of ["push", "cd", "shield", "dash", "slow", "ghost", "heal", "reel", "askP", "askS", "askU"]) u[k] -= DT;
+      for (const k of ["push", "cd", "shield", "dash", "slow", "ghost", "heal", "burn", "reel", "askP", "askS", "askU"]) u[k] -= DT;
       if (u.askP > 0 && u.push <= 0) { u.askP = 0; u.shoves++; u.push = K.PUSH_CD * q.rest; const p = 2.2 + q.speed / 60; let nx = dx / d, nz = dz / d; if (mag > 0.4) { nx = nx * 0.5 + sx; nz = nz * 0.5 + sz; const l = len(nx, nz); nx /= l; nz /= l; } u.vx += nx * p; u.vz += nz * p; u.dash = 0.5; this.ev.push({ k: "dorong", i: u.i }); }
-      if (u.askU > 0 && !u.ults && u.en >= ULTRA.cost && u.cd <= 0) { u.askU = u.askS = 0; u.en -= ULTRA.cost; u.cd = K.SKILL_CD; u.ults++; this.ultra(u, o, dx / d, dz / d, (q.spirit / 80) * ULTRA[q.fam]); this.freeze = ULTRA.HOLD; this.ev.push({ k: "pamungkas", i: u.i, to: o.i, fam: q.fam }); }
-      if (u.askS > 0 && u.en >= K.COST[q.fam] && u.cd <= 0) { u.askS = 0; u.en -= K.COST[q.fam]; u.cd = K.SKILL_CD; u.used++; this.skill(u, o, dx / d, dz / d, (q.spirit / 80) * FORCE[q.fam]); this.ev.push({ k: "jurus", i: u.i, to: o.i, fam: q.fam }); }
+      if (u.askU > 0 && !u.ults && u.en >= ULTRA.cost && u.cd <= 0) { u.askU = u.askS = 0; u.en -= ULTRA.cost; u.cd = K.SKILL_CD; u.ults++; this.ultra(u, o, dx / d, dz / d, (q.spirit / 80) * ULTRA[q.fam] * (1 + GROW.STEP * q.rank)); this.freeze = ULTRA.HOLD; this.ev.push({ k: "pamungkas", i: u.i, to: o.i, fam: q.fam }); }
+      if (u.askS > 0 && u.en >= K.COST[q.fam] && u.cd <= 0) { u.askS = 0; u.en -= K.COST[q.fam]; u.cd = K.SKILL_CD; u.used++; this.skill(u, o, dx / d, dz / d, (q.spirit / 80) * FORCE[q.fam] * (1 + GROW.STEP * q.rank)); this.ev.push({ k: "jurus", i: u.i, to: o.i, fam: q.fam }); }
     }
     if ((this.n - this.held) % 12 === 0) for (const u of T) if (!u.out) { u.vx += (this.dice.roll() - 0.5) * K.wob; u.vz += (this.dice.roll() - 0.5) * K.wob; } // goyangan kecil, supaya dua gangsing tidak terjebak pola yang sama
     for (const u of T) if (!u.out) { u.x += u.vx * DT; u.z += u.vz * DT; }
@@ -82,7 +85,12 @@ export class Round {
   }
   skill(u, o, nx, nz, z) {
     const go = (v, dash, boost) => { u.vx += nx * v; u.vz += nz * v; u.dash = dash; u.boost = 1 + boost * z; };
-    ({ naga: () => go(4.2, 0.7, 0.75), serigala: () => { go(3.8, 0.7, 0.7); o.slow = 2.2 * z; }, elang: () => { go(5, 0.6, 0.55); u.pierce = true; }, kura: () => { u.shield = 3.2 * z; }, kumbang: () => { u.ghost = 1.5 * z; go(2.5, 1.6, 0.5); }, feniks: () => { u.heal = 2; u.healed = 0; u.warm = 1; for (let i = 1; i < u.used; i++) u.warm *= RULE.tire; } }) /* pemulihan berikutnya makin kecil */[u.q.fam]();
+    ({ naga: () => go(4.2, 0.7, 0.75), serigala: () => { go(3.8, 0.7, 0.7); o.slow = 2.2 * z; }, elang: () => { go(5, 0.6, 0.55); u.pierce = true; }, kura: () => { u.shield = 3.2 * z; }, kumbang: () => { u.ghost = 1.5 * z; go(2.5, 1.6, 0.5); }, feniks: () => { u.heal = 2; u.healed = 0; u.warm = 1; for (let i = 1; i < u.used; i++) u.warm *= RULE.tire; } }) /* pemulihan berikutnya makin kecil */[u.q.fam](); if (u.q.rank >= 2) this.grown(u, o);
+  }
+  /** Akibat tambahan jurus sejak Roh berevolusi ke tingkat Hebat. */
+  grown(u, o) {
+    const G = GROW; ({ naga: () => { u.hot = true; }, serigala: () => { o.slow += G.slow; }, elang: () => { u.push = 0; }, kumbang: () => { u.ghost += G.ghost; }, feniks: () => { u.slow = u.burn = 0; },
+      kura: () => { for (const e of this.tops) if (!e.out && e.team !== u.team) { const x = e.x - u.x, z = e.z - u.z, d = len(x, z), f = Math.max(0, 1 - d / 2); e.vx += (x / d) * G.gust * f; e.vz += (z / d) * G.gust * f; } } })[u.q.fam]();
   }
   /** Jurus Pamungkas: jurus keluarga yang sama, tetapi jauh lebih besar. Tidak menjamin kemenangan. */
   ultra(u, o, nx, nz, z) {
@@ -96,13 +104,13 @@ export class Round {
     const K = RULE, key = p.i * this.tops.length + o.i, dx = o.x - p.x, dz = o.z - p.z, d = len(dx, dz); this.cool[key] -= DT; if (d >= K.RAD * 2) return;
     const nx = dx / d, nz = dz / d, ov = (K.RAD * 2 - d) / 2; p.x -= nx * ov; p.z -= nz * ov; o.x += nx * ov; o.z += nz * ov; const va = p.vx * nx + p.vz * nz, vb = -(o.vx * nx + o.vz * nz), rel = va + vb; if (rel <= 0 || this.cool[key] > 0) return; this.cool[key] = RULE.COOL; const T = [p, o];
     if (p.team === o.team) { p.vx -= nx * rel * 0.6; p.vz -= nz * rel * 0.6; o.vx += nx * rel * 0.6; o.vz += nz * rel * 0.6; return; } // teman satu tim hanya memantul
-    const blow = [va, vb].map((v, i) => { const u = T[i]; return { f: (0.55 + Math.max(0, v) * RULE.own + rel * RULE.both) * (u.q.atk / 75) * (0.5 + u.spin / 200) * (u.boost && u.dash > 0 ? u.boost : 1) * (u.dash > 0 ? 1.12 : 1), power: u.q.might, pierce: u.pierce && u.dash > 0, boost: u.boost > 0 && u.dash > 0 }; }), kick = [], lost = [];
+    const blow = [va, vb].map((v, i) => { const u = T[i]; return { f: (0.55 + Math.max(0, v) * RULE.own + rel * RULE.both) * (u.q.atk / 75) * (0.5 + u.spin / 200) * (u.boost && u.dash > 0 ? u.boost : 1) * (u.dash > 0 ? 1.12 : 1), power: u.q.might, pierce: u.pierce && u.dash > 0, boost: u.boost > 0 && u.dash > 0, hot: u.hot && u.dash > 0 }; }), kick = [], lost = [];
     for (let i = 0; i < 2; i++) {
       const u = T[i], f = T[1 - i], e = blow[1 - i], q = u.q; let g = e.f * (75 / (q.def * (e.pierce ? 0.88 : 1))) * q.guard * e.power; if (u.shield > 0) g *= e.boost ? K.crack : K.shell; if (u.ghost > 0) g *= 0.7; if (u.heal > 0 && e.boost) g *= K.glow;
-      u.spin -= g * K.hit; lost.push(g * K.hit); u.lock -= g * K.burst * (0.6 + 0.4 * (75 / q.bal)); u.en = clamp(u.en + K.HIT_GAIN, 0, K.MAX); u.hits++; if (q.core === "balas") f.spin -= g * K.hit * GIFT.balas;
+      u.spin -= g * K.hit; lost.push(g * K.hit); u.lock -= g * K.burst * (0.6 + 0.4 * (75 / q.bal)); u.en = clamp(u.en + K.HIT_GAIN, 0, K.MAX); u.hits++; if (e.hot) u.burn = GROW.burn; if (q.core === "balas") f.spin -= g * K.hit * GIFT.balas;
       const kb = g * K.knock * (75 / (q.weight * 0.5 + q.bal * 0.5)) * (q.core === "imbang" ? RULE.firm : 1) * (q.foot === "tahan" ? RULE.grip : 1) * (u.shield > 0 ? 0.5 : u.heal > 0 ? K.calm : 1), s = i ? 1 : -1; kick.push([s * nx * kb, s * nz * kb]);
     }
-    T.forEach((u, i) => { u.reel = K.STUN; u.vx = u.vx * 0.35 + kick[i][0]; u.vz = u.vz * 0.35 + kick[i][1]; if (u.dash > 0) { u.dash = 0; u.boost = 0; u.pierce = false; } }); this.ev.push({ k: "bentur", a: p.i, b: o.i, lost, jurus: blow.map((e) => e.boost), x: (p.x + o.x) / 2, z: (p.z + o.z) / 2, f: blow[0].f + blow[1].f, by: blow[0].f > blow[1].f ? 0 : 1 });
+    T.forEach((u, i) => { u.reel = K.STUN; u.vx = u.vx * 0.35 + kick[i][0]; u.vz = u.vz * 0.35 + kick[i][1]; if (u.dash > 0) { u.dash = 0; u.boost = 0; u.pierce = u.hot = false; } }); this.ev.push({ k: "bentur", a: p.i, b: o.i, lost, jurus: blow.map((e) => e.boost), x: (p.x + o.x) / 2, z: (p.z + o.z) / 2, f: blow[0].f + blow[1].f, by: blow[0].f > blow[1].f ? 0 : 1 });
   }
   /** Keluar arena, terlepas, atau habis putaran. Ronde selesai saat tinggal satu tim. */
   rim() {

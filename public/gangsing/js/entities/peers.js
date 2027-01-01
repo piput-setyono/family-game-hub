@@ -1,5 +1,6 @@
 // Pemain lain di kampung: karakter, gangsing andalannya yang melayang di sampingnya, nama, dan sapaan.
 import { $, el } from "../../../js/ui/dom.js";
+import { frameOn } from "../ui/frame.js";
 import { unpackAvatar } from "../../../js/core/avatar.js";
 import { CHARACTER_FILE, Character } from "../../../js/core/character.js";
 import { RemoteTrack3D } from "../../../js/net/track3d.js";
@@ -29,7 +30,7 @@ export class Peers {
     for (const q of all.sort((a, b) => a.d - b.d)) {
       const p = q.at, on = !!p && q.d < 40 && q.f !== DOING.tanding; if (q.body) { q.body.root.visible = on; if (on) { q.body.root.position.set(p.x, p.y, p.z); q.body.root.rotation.y = p.a; if (q.until > performance.now() && Math.abs(p.v) < 0.6) q.body.play("cheer"); else q.body.pose({ v: Math.abs(p.v), onGround: p.y < 0.2, slide: false }); q.body.update(dt); this.s.blobs.add(p.x, 0, p.z, 0.4); } }
       if (q.top) { const show = on && n < (TOPS[this.s.e.perf.quality] ?? 5) && q.d < 26; q.top.root.visible = show; if (show) { n++; q.top.place({ x: p.x + Math.cos(p.a) * 0.75, y: 1.25 + Math.sin(this.time * 2.2 + n) * 0.07, z: p.z - Math.sin(p.a) * 0.75 }, 0.18, dt, 1, true); } }
-      const at = on && !hide && q.d < 26 && this.s.screen(p.x, p.y + 2, p.z); q.tag.hidden = !at; if (at) { const say = q.until > performance.now() ? `${q.say[0]} ${q.say[1]}` : SAY[q.f] ?? ""; if (q.tag.lastChild.textContent !== say) q.tag.lastChild.textContent = say; if (q.tag.firstChild.textContent !== q.name) q.tag.firstChild.textContent = q.name; q.tag.style.transform = `translate(${Math.round(at.x)}px,${Math.round(at.y)}px) translate(-50%,-100%)`; }
+      const at = on && !hide && q.d < 26 && this.s.screen(p.x, p.y + 2, p.z); q.tag.hidden = !at; if (at) { const say = q.until > performance.now() ? `${q.say[0]} ${q.say[1]}` : SAY[q.f] ?? ""; if (q.tag.lastChild.textContent !== say) q.tag.lastChild.textContent = say; if (q.tag.firstChild.textContent !== q.name) q.tag.firstChild.textContent = q.name; frameOn(q.tag.firstChild, q.info?.evo.bingkai); q.tag.style.transform = `translate(${Math.round(at.x)}px,${Math.round(at.y)}px) translate(-50%,-100%)`; }
     }
   }
   destroy() { this.dead = true; for (const id of [...this.list.keys()]) this.drop(id); }

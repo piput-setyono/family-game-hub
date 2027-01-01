@@ -145,9 +145,10 @@ try {
   for (const p of P) await p.evaluate(() => document.getElementById(document.body.dataset.screen === "lobby" ? "leaveLobby" : "backHome").click()); await Promise.all(P.map((p) => on(p, "home"))); for (let i = 0; mini && mini.dump()?.rooms && i < 60; i++) await sleep(250);
   if (mini) { assert.equal(mini.dump()?.rooms ?? null, null, "room kosong harus terhapus"); step("room kosong terhapus"); console.log("  penulisan:", mini.stats.writes, "| ditolak:", JSON.stringify(mini.stats.deniedPaths)); }
   if (mini) assert.deepEqual([...mini.stats.namespaces], ["demo-fantasy-kart-default-rtdb"], "klien dan server memakai database berbeda");
-  const only = (process.env.FK_GAMES ?? "awal,gangsing,koleksi,ramai,kampung,pulau,monster,rawat,jurus,battle,hutan,telur,tumbuh,perasaan,mimpi,utama,bersama,zona,daftar,akun,suara,miring,hemat,setelan,taman,moto,panjang,superkart,sky,runner,arena,traffic,trail,atletik,ninja,hamster,panah,karambol,petualang,zuma,benteng,ekstrem,olahraga,naga,face,maze").split(",");
+  const only = (process.env.FK_GAMES ?? "awal,gangsing,koleksi,roh,ramai,kampung,pulau,monster,rawat,jurus,battle,hutan,telur,tumbuh,perasaan,mimpi,utama,bersama,zona,daftar,akun,suara,miring,hemat,setelan,taman,moto,panjang,superkart,sky,runner,arena,traffic,trail,atletik,ninja,hamster,panah,karambol,petualang,zuma,benteng,ekstrem,olahraga,naga,face,maze").split(",");
   if (only.includes("pulau")) await (await import("./pulau.mjs")).playIsland({ P, step, shot, sleep, assert, on, URL0 });
   if (only.includes("koleksi")) await (await import("./koleksi.mjs")).playCollection({ P, on, step, shot, sleep, assert, URL0, mini });
+  if (only.includes("roh")) await (await import("./roh.mjs")).playSouls({ P, on, step, shot, sleep, assert, URL0 });
   if (only.includes("ramai")) await (await import("./ramai.mjs")).playMany({ P, on, step, shot, sleep, assert, URL0 });
   if (only.includes("liga")) await (await import("./liga.mjs")).playLeague({ P, on, step, shot, sleep, assert, URL0 });
   if (only.includes("kampung")) await (await import("./kampung.mjs")).playCrowd({ P, on, step, shot, sleep, assert, URL0, mini });

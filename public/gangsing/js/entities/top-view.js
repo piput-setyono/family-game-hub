@@ -2,7 +2,7 @@
 import { CircleGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshPhongMaterial, RingGeometry } from "../../../vendor/three.js";
 import { CORES, FAMILIES, FEET } from "../data/parts.js";
 import { bladeLook, coreLook, footLook } from "./looks.js";
-import { emblemTexture, trailTexture } from "./emblem.js";
+import { emblemTexture, gaya, trailTexture } from "./emblem.js";
 import { Solid, mix } from "./solid.js";
 
 const TAU = 2 * Math.PI, DARK = "#49556f", GOLD = "#ffc53d", GOLD2 = "#d9932b";
@@ -48,18 +48,19 @@ export class TopView {
   constructor(kit, { scale = 1, evo = 0 } = {}) {
     this.root = new Group(); this.lean = new Group(); this.spin = new Group(); this.root.add(this.lean); this.lean.add(this.spin); this.root.scale.setScalar(scale); this.angle = 0; this.tilt = 0; this.wob = Math.random() * 6; this.mat = new MeshPhongMaterial({ vertexColors: true, shininess: 70, specular: 0x8f9bb5 }); this.parts = {}; this.set(kit, evo);
   }
-  set(kit, evo = 0) {
-    this.clear(); this.kit = kit; this.evo = evo; const fam = kit.soul; this.fam = fam;
+  /** look: angka tampilan Bilah, atau rupa lengkap (lihat gaya()). */
+  set(kit, look = 0) {
+    this.clear(); this.kit = kit; this.evo = gaya(look); const { form: evo, rank } = this.evo, fam = kit.soul; this.fam = fam;
     for (const [k, solid] of [["foot", footSolid(kit.foot)], ["core", coreSolid(kit.core, fam)], ["blade", bladeSolid(kit.blade, evo, fam)]]) { const g = new Group(), m = new Mesh(solid.geometry(), this.mat); m.castShadow = true; g.add(m); this.parts[k] = g; this.spin.add(g); }
-    this.tex = emblemTexture(fam); const disc = new Mesh(new CircleGeometry(R * 0.31, 28), new MeshBasicMaterial({ map: this.tex })); disc.rotation.x = -Math.PI / 2; disc.position.y = 0.494; this.parts.core.add(disc); this.disc = disc;
+    this.tex = emblemTexture(fam, { rank }); const disc = new Mesh(new CircleGeometry(R * 0.31, 28), new MeshBasicMaterial({ map: this.tex })); disc.rotation.x = -Math.PI / 2; disc.position.y = 0.494; this.parts.core.add(disc); this.disc = disc;
     // Jejak cahaya yang muncul saat berputar kencang; polanya mengikuti bentuk Bilah.
-    const F = FAMILIES[fam]; this.swirl = trailTexture(kit.blade, fam); this.blur = new Mesh(new CircleGeometry(R * 1.3, 40), new MeshBasicMaterial({ map: this.swirl, side: DoubleSide, transparent: true, opacity: 0, depthWrite: false })); this.blur.rotation.x = -Math.PI / 2; this.blur.position.y = 0.43; this.lean.add(this.blur); this.fly = null;
-    if (evo >= 3) { this.halo = new Mesh(new RingGeometry(R * 1.12, R * 1.24, 40), new MeshBasicMaterial({ color: F.glow, transparent: true, opacity: 0.7, depthWrite: false })); this.halo.rotation.x = -Math.PI / 2; this.halo.position.y = 0.27; this.lean.add(this.halo); }
+    const F = FAMILIES[fam]; this.swirl = trailTexture(kit.blade, fam, this.evo); this.blur = new Mesh(new CircleGeometry(R * 1.3, 40), new MeshBasicMaterial({ map: this.swirl, side: DoubleSide, transparent: true, opacity: 0, depthWrite: false })); this.blur.rotation.x = -Math.PI / 2; this.blur.position.y = 0.43; this.lean.add(this.blur); this.fly = null;
+    if (rank >= 2) { this.halo = new Mesh(new RingGeometry(R * 1.12, R * (rank > 2 ? 1.3 : 1.22), rank > 2 ? 8 : 40), new MeshBasicMaterial({ color: F.deep, transparent: true, opacity: 0.7, depthWrite: false })); this.halo.rotation.x = -Math.PI / 2; this.halo.position.y = 0.27; this.lean.add(this.halo); }
   }
   /** p: { x, y, z, nx, nz } letak dan kemiringan lantai; spin 0..1 kecepatan putar; dir arah putar. */
   place(p, spin, dt, dir = 1, calm = false) {
     this.root.position.set(p.x, p.y, p.z); const k = Math.max(0, Math.min(1, spin)); this.angle += dir * dt * (3 + k * 34); this.spin.rotation.y = this.angle; this.wob += dt * (5 + k * 4); const lean = calm ? 0 : 0.03 + (1 - k) ** 3 * 0.34 + this.tilt;
-    this.lean.rotation.set((p.nz ?? 0) + Math.cos(this.wob) * lean, 0, -(p.nx ?? 0) + Math.sin(this.wob) * lean); this.blur.material.opacity = Math.max(0, Math.min(1, (k - 0.18) * 1.7)); this.blur.visible = !this.fly && k > 0.18; this.blur.scale.x = -dir; this.blur.rotation.z += dir * dt * (2.2 + k * 7); if (this.halo) this.halo.material.opacity = 0.45 + 0.25 * Math.sin(this.wob * 0.6);
+    this.lean.rotation.set((p.nz ?? 0) + Math.cos(this.wob) * lean, 0, -(p.nx ?? 0) + Math.sin(this.wob) * lean); this.blur.material.opacity = Math.max(0, Math.min(1, (k - 0.18) * 1.7)); this.blur.visible = !this.fly && k > 0.18; this.blur.scale.x = -dir; this.blur.rotation.z += dir * dt * (2.2 + k * 7); if (this.halo) this.halo.rotation.z += dt * 1.6; if (this.halo) this.halo.material.opacity = 0.45 + 0.25 * Math.sin(this.wob * 0.6);
   }
   /** Terlepas: ketiga bagian terpental. */
   burst() { this.blur.visible = false; if (this.halo) this.halo.visible = false; this.fly = Object.values(this.parts).map((g, i) => { const a = Math.random() * TAU; return { g, vx: Math.cos(a) * (1.6 + i), vy: 4.4 + i * 1.3, vz: Math.sin(a) * (1.6 + i), w: 5 + i * 3 }; }); }

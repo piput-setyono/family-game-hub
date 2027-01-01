@@ -10,6 +10,7 @@ import { BlobShadows, Sparks, instances } from "../../../js/core/scenery.js";
 import { EDGE, PLACES, START, near, plants } from "../data/village.js";
 import { FAMILIES } from "../data/parts.js";
 import { Solid } from "../entities/solid.js";
+import { SoulFx, party } from "../entities/effects.js";
 import { TopView } from "../entities/top-view.js";
 import { addSky } from "../../../monster/js/scenes/sky.js";
 
@@ -26,7 +27,7 @@ export class VillageScene {
     for (const s of [this.ground(), this.build()]) { const m = new Mesh(this.own(s.geometry()), this.flat); m.receiveShadow = true; m.castShadow = s.tall; this.root.add(m); }
     const post = (x, z, r, top = 3) => ({ x, y: 0, z, r, top }), [A, B, T, H, J, C] = PLACES;
     this.world = new ArcadeWorld({ height: () => 0, radius: EDGE, boxes: [{ x: B.x + 0.6, y: 1.6, z: B.z, hx: 2.6, hy: 1.6, hz: 2.6 }], posts: [post(0, 0, 1.5, 1), post(A.x, A.z, 4.4), post(-2.7, -8.3, 0.4), post(2.7, -8.3, 0.4), post(TABLE.x, TABLE.z, 0.85, 1), post(T.x, T.z, 2.7), post(H.x, H.z, 3), post(J.x, J.z, 2.6), post(C.x, C.z - 1.1, 0.35), post(C.x, C.z, 0.35), post(C.x, C.z + 1.1, 0.35), ...list.filter((p) => p.big).map((p) => post(p.x, p.z, 0.45 * p.s))] });
-    this.top = new TopView(this.kit, { scale: 2, evo: this.evo }); this.root.add(this.top.root); this.bench = new TopView(this.kit, { scale: 1.15, evo: this.evo }); this.root.add(this.bench.root); this.blobs = this.own(new BlobShadows(76)); this.blobs.begin(); for (const p of list) if (p.big) this.blobs.add(p.x, 0, p.z, p.s); this.fixed = this.blobs.n; this.root.add(this.blobs.mesh); this.sparks = this.own(new Sparks(36)); this.root.add(this.sparks.mesh);
+    this.top = new TopView(this.kit, { scale: 2, evo: this.evo }); this.root.add(this.top.root); this.bench = new TopView(this.kit, { scale: 1.15, evo: this.evo }); this.root.add(this.bench.root); this.blobs = this.own(new BlobShadows(76)); this.blobs.begin(); for (const p of list) if (p.big) this.blobs.add(p.x, 0, p.z, p.s); this.fixed = this.blobs.n; this.root.add(this.blobs.mesh); this.sparks = this.own(new Sparks(110)); this.root.add(this.sparks.mesh);
     this.me = new Character(g[FILES[0]], savedAvatar()); this.root.add(this.me.root); this.b = newRunner(this.start.x, this.start.z, this.start.a); this.prev = { ...this.b }; this.e.input.enabled = true; this.e.input.root.hidden = false; this.e.input.setLayout(LAYOUT); this.setShop(false); this.e.cameras.player(this, "kampung", prefs.cam === "belakang" ? "bawaan" : prefs.cam); this.quality(this.e.perf.spec);
   }
   ground() {
@@ -70,7 +71,8 @@ export class VillageScene {
   setShop(on) { this.shop = on; const wide = this.e.renderer.width >= this.e.renderer.height; this.e.input.enabled = !on; this.e.input.root.hidden = on; if (on) { this.e.cameras.set("iso", { dist: 2.7, high: 1.9, look: 0.12, fov: 38, yaw: Math.PI * 0.76 }); this.e.cameras.shift(wide ? 0.24 : 0, wide ? 0 : 0.27); } else this.e.cameras.set("follow", { dist: 6.4, high: 3.2, look: 1.2 }); this.me.root.visible = !on; }
   setKit(kit, evo = 0) { this.kit = kit; this.evo = evo; this.top.set(kit, evo); this.preview(kit, evo); }
   /** Hanya gangsing di meja, untuk melihat komponen yang belum dimiliki. */
-  preview(kit, evo = 0) { this.bench.set(kit, evo); this.pop = 1; this.whirl = 2.6; }
+  /** cast: memperagakan jurus Rohnya; cheer: memperagakan efek menang. */
+  preview(kit, evo = 0, { cast = false, cheer = null } = {}) { this.bench.set(kit, evo); this.pop = 1; this.whirl = 2.6; if (cast) { this.fx ??= this.own(new SoulFx(this.root)); this.fx.play(() => ({ x: TABLE.x, y: TABLE.y - 0.1, z: TABLE.z }), kit.soul, this.bench.evo.rank, false, 0.6); } this.fete = cheer ? { id: cheer, t: 0 } : null; }
   screen(x, y, z) { const v = (this.v3 ??= this.e.cameras.camera.position.clone()).set(x, y, z).project(this.e.cameras.camera); return v.z > 1 ? null : { x: ((v.x + 1) / 2) * this.e.renderer.width, y: ((1 - v.y) / 2) * this.e.renderer.height }; }
   cheer() { this.wave = 1.2; }
   step(dt) {
@@ -79,7 +81,7 @@ export class VillageScene {
   }
   frame(alpha, dt) {
     const b = this.b, p = this.prev, x = p.x + (b.x - p.x) * alpha, y = p.y + (b.y - p.y) * alpha, z = p.z + (b.z - p.z) * alpha, a = p.a + wrapAngle(b.a - p.a) * alpha; this.me.root.position.set(x, y, z); this.me.root.rotation.y = a; this.wave = Math.max(0, (this.wave ?? 0) - dt); if (this.wave > 0 && b.v < 0.6 && b.onGround) this.me.play("cheer"); else this.me.pose({ onGround: b.onGround, v: b.v }); this.me.update(dt);
-    this.top.place({ x: 0, y: POD.y + Math.abs(Math.sin(this.time * 1.4)) * 0.06, z: 0 }, 0.12, dt, 1, true); this.pop = Math.max(0, this.pop - dt * 2.6); this.whirl = Math.max(0, (this.whirl ?? 0) - dt); const k = this.pop; this.bench.place({ x: TABLE.x, y: TABLE.y + Math.sin(k * Math.PI) * 0.3, z: TABLE.z }, this.shop ? Math.min(0.9, this.whirl) : 0, dt * (this.shop ? 0.28 : 0.1), 1, true); this.turn += dt;
+    this.top.place({ x: 0, y: POD.y + Math.abs(Math.sin(this.time * 1.4)) * 0.06, z: 0 }, 0.12, dt, 1, true); this.pop = Math.max(0, this.pop - dt * 2.6); this.whirl = Math.max(0, (this.whirl ?? 0) - dt); this.fx?.update(dt); if (this.fete) { this.fete.t += dt; party(this.sparks, this.fete.id, { x: TABLE.x, y: TABLE.y, z: TABLE.z }, this.fete.t, dt, 0.42); if (this.fete.t > 2.4) this.fete = null; } const k = this.pop; this.bench.place({ x: TABLE.x, y: TABLE.y + Math.sin(k * Math.PI) * 0.3, z: TABLE.z }, this.shop ? Math.min(0.9, this.whirl) : 0, dt * (this.shop ? 0.28 : 0.1), 1, true); this.turn += dt;
     this.blobs.begin(this.fixed); this.peers?.frame(dt); this.blobs.add(x, 0, z, 0.42); this.blobs.add(TABLE.x, 1.0, TABLE.z, 0.5); this.blobs.end(); this.sparks.update(dt); this.sun.position.set(x + 18, 30, z + 12); this.sun.target.position.set(x, 0, z); this.sun.target.updateMatrixWorld();
     if (this.shop) { this.e.cameras.update({ ...TABLE, a: 0, v: 0, hold: true }, dt); this.me.root.visible = false; } else { const l = this.e.input.takeLook(); if (l) this.e.cameras.drag(l); this.e.cameras.update({ x, y, z, a, v: b.v }, dt, () => 0); }
   }
