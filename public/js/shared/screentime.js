@@ -22,4 +22,7 @@ export function spend(cfg, use0, sec, now) { const use = roll(use0, now); if (!s
 /** Orang tua menambah waktu: langsung bisa main lagi, dan sesi ini punya sisa paling sedikit `menit`. */
 export function extra(cfg, use0, menit, now) { const use = roll(use0, now), s = status(cfg, use, now), left = s.open ? s.left : 0; return { ...use, end: 0, n: s.open ? use.n : Math.max(0, use.n - 1), used: cfg.menit * 60 - left - menit * 60 }; }
 export const fresh = (now) => ({ day: dayOf(now), used: 0, n: 0, end: 0 });
+/** Teks lencana kiri atas: menit penuh, lalu menit:detik pada lima menit terakhir. */
+export const chipText = (left) => (left > 300 ? `${Math.ceil(left / 60)} mnt` : mmss(left));
+export const mmss = (s) => `${s >= 3600 ? `${Math.floor(s / 3600)}:` : ""}${String(Math.floor((s % 3600) / 60)).padStart(s >= 3600 ? 2 : 1, "0")}:${String(s % 60).padStart(2, "0")}`;
 export const okPin = (v) => /^\d{4}$/.test(v);

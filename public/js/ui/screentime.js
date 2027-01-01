@@ -1,7 +1,7 @@
 // Screentime di semua halaman (hub, Tameria, Dunia Gangsing). Tersimpan di HP ini; pengaturannya dijaga PIN orang tua.
 import { $, el, toast } from "./dom.js";
 import { tilt } from "../core/tilt.js";
-import { DIAM, INGAT, PILIHAN, TONTON, cleanCfg, cleanUse, extra, fresh, okPin, spend, status } from "../shared/screentime.js";
+import { DIAM, INGAT, PILIHAN, TONTON, chipText, cleanCfg, cleanUse, mmss, extra, fresh, okPin, spend, status } from "../shared/screentime.js";
 
 const CFG = "fk.waktu", USE = "fk.waktu.pakai", TRY = "fk.waktu.coba";
 const get = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
@@ -12,7 +12,7 @@ const right = async (pin, saved) => (await hash(pin, saved.split(".")[0])) === s
 /** Halaman admin memakainya untuk PIN yang lupa. */
 export const forgetPin = () => { try { for (const k of [CFG, USE, TRY]) localStorage.removeItem(k); } catch { /* penyimpanan diblokir */ } };
 
-let opt = { counts: () => true, watching: () => false, onLock: () => {} }, last = 0, touched = 0, held = 0, pose = null, warned = 0, box = null, desk = null;
+let opt = { counts: () => true, watching: () => false, onLock: () => {} }, last = 0, touched = 0, held = 0, pose = null, warned = 0, box = null, desk = null, chip = null;
 const wake = () => { touched = performance.now(); };
 /** Memiringkan HP saat menyetir juga dihitung bermain. */
 const sway = (e) => { if (!tilt.on || e.beta === null) return; if (!pose || Math.abs(e.beta - pose[0]) + Math.abs(e.gamma - pose[1]) > 5) { pose = [e.beta, e.gamma]; wake(); } };
@@ -21,19 +21,30 @@ const clock = (t) => new Date(t).toLocaleTimeString("id-ID", { hour: "2-digit", 
 export function timeText(s = timeStatus()) { return !s.on ? "" : s.open ? `Sisa ${minutes(s.left)} · main ke-${s.ke} dari ${s.dari}` : s.why === "habis" ? "Jatah hari ini sudah habis" : `Istirahat sampai ${clock(s.until)}`; }
 
 function tick() {
-  const t = performance.now(), dt = Math.min(2.5, (t - last) / 1000); last = t; let s = timeStatus(); if (!s.on) { paint(s); return; }
+  const t = performance.now(), dt = Math.min(2.5, (t - last) / 1000); last = t; let s = timeStatus(), counting = false; if (!s.on) { paint(s); return; }
   if (s.open && !document.hidden && !idle() && opt.counts()) {
-    const before = s.left; put(USE, spend(cfg(), use(), dt, now())); s = timeStatus(); for (const w of INGAT) if (s.open && before > w && s.left <= w && warned !== w) { warned = w; toast(`⏳ ${w / 60} menit lagi waktunya istirahat.`); }
-  } paint(s);
+    counting = true; const before = s.left; put(USE, spend(cfg(), use(), dt, now())); s = timeStatus(); for (const w of INGAT) if (s.open && before > w && s.left <= w && warned !== w) { warned = w; toast(`⏳ ${w / 60} menit lagi ${s.sisa > 1 ? `waktunya jeda ${cfg().jeda} menit` : "jatah main hari ini habis"}.`); }
+  } paint(s, counting);
 }
-function paint(s) {
+/** Lencana sisa waktu, menempel di bawah tombol keluar di kiri atas, atau di bawah papan posisi bila tombol keluarnya di kanan. Tidak bisa ditekan, jadi tidak menghalangi tombolnya. */
+function badge(s, counting) {
+  const see = (q) => [...document.querySelectorAll(q)].map((n) => n.getBoundingClientRect()).find((r) => r.width > 0 && r.left < innerWidth / 3 && r.top < innerHeight / 3), exit = s.on && s.open && see("[data-exit],#leave,#back,#leaveLobby,#bankBack,#nagaExit,#w3Back,#garageBack"), at = exit || (s.on && s.open && (see("#r3Gauge") ?? see(".hud.tl")));
+  if (!at) { if (chip) chip.hidden = true; return; } if (!chip) { chip = el("div", { id: "sisaChip", role: "timer" }); document.body.append(chip); }
+  const time = chipText(s.left), text = `${counting ? "⏳" : "⏸️"}${exit ? time.replace(" mnt", "m") : time}`; if (chip.textContent !== text) { chip.textContent = text; chip.setAttribute("aria-label", `Sisa waktu main ${minutes(s.left)}`); } chip.dataset.gawat = s.left <= 60 ? "2" : s.left <= 300 ? "1" : "0"; chip.hidden = false; chip.classList.toggle("lega", !exit); chip.style.left = `${Math.max(2, Math.round(exit ? at.left + at.width / 2 - chip.offsetWidth / 2 : at.left))}px`; chip.style.top = `${Math.round(at.bottom + (exit ? -10 : 5))}px`;
+}
+function paint(s, counting = false) {
+  badge(s, counting);
   if (s.open) { if (box?.open) { box.dataset.ok = "1"; box.close(); warned = 0; toast("Boleh main lagi. Selamat bermain!"); } } else { opt.onLock(s); lock(s); }
   for (const n of document.querySelectorAll("[data-sisa]")) { const text = timeText(s); if (n.textContent !== text) n.textContent = text; n.hidden = !text && n.dataset.sisa !== "tetap"; if (!text && n.dataset.sisa === "tetap") n.textContent = "Belum dinyalakan"; }
 }
+/** Layar terkunci punya dua wajah: "jeda" dengan hitung mundur, dan "habis" untuk hari ini. */
 function lock(s) {
-  if (!box) { box = el("dialog", { id: "istirahat", class: "panel" }, el("i", { textContent: "🌙" }), el("h2", { textContent: "Waktunya istirahat!" }), el("p", { id: "istKapan" }), el("p", { class: "hint", id: "istSisa" }), el("button", { type: "button", class: "btn plain sm", id: "istOrtu", textContent: "Untuk orang tua", onclick: () => openTime() })); box.addEventListener("cancel", (e) => e.preventDefault()); box.addEventListener("close", () => { if (box.dataset.ok) return void delete box.dataset.ok; setTimeout(tick, 60); }); document.body.append(box); }
-  const wait = Math.max(0, Math.ceil((s.until - now()) / 1000)), a = s.why === "habis" ? "Jatah main hari ini sudah habis. Sampai jumpa besok!" : `Kamu boleh main lagi pukul ${clock(s.until)}, ${minutes(wait)} lagi.`, b = s.why === "habis" ? "Kemajuanmu sudah tersimpan." : `Hari ini masih bisa main ${s.sisa} kali. Kemajuanmu sudah tersimpan.`;
-  if (box.children[2].textContent !== a) { box.children[2].textContent = a; box.children[3].textContent = b; } if (!box.open) { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); box.showModal(); }
+  if (!box) { box = el("dialog", { id: "istirahat", class: "panel" }, el("i", { id: "istIkon" }), el("b", { id: "istTanda" }), el("h2", { id: "istJudul" }), el("div", { id: "istHitung", role: "timer" }), el("div", { id: "istBar" }, el("u")), el("p", { id: "istKapan" }), el("div", { id: "istKali" }), el("p", { class: "hint", id: "istSisa" }), el("button", { type: "button", class: "btn plain sm", id: "istOrtu", textContent: "Untuk orang tua", onclick: () => openTime() })); box.addEventListener("cancel", (e) => e.preventDefault()); box.addEventListener("close", () => { if (box.dataset.ok) return void delete box.dataset.ok; setTimeout(tick, 60); }); document.body.append(box); }
+  const c = cfg(), out = s.why === "habis", wait = Math.max(0, Math.ceil((s.until - now()) / 1000)), set = (id, v) => { const n = box.querySelector(`#${id}`); if (n.textContent !== v) n.textContent = v; };
+  box.dataset.why = s.why; set("istIkon", out ? "🌙" : "⏰"); set("istTanda", out ? "JATAH HARI INI HABIS" : "SEDANG JEDA"); set("istJudul", out ? "Sampai jumpa besok!" : "Istirahat dulu, ya!"); set("istHitung", out ? "" : mmss(wait)); set("istKapan", out ? "Kamu bisa main lagi besok." : `Boleh main lagi pukul ${clock(s.until)}.`);
+  set("istSisa", `${out ? `Semua ${c.kali} kali main hari ini sudah dipakai.` : `Hari ini masih bisa main ${s.sisa} kali lagi.`} Kemajuanmu sudah tersimpan.`); box.querySelector("#istBar u").style.width = `${Math.round(100 * Math.min(1, Math.max(0, 1 - wait / (c.jeda * 60))))}%`;
+  const dots = box.querySelector("#istKali"), key = `${s.sisa}/${c.kali}`; if (dots.dataset.key !== key) { dots.dataset.key = key; dots.replaceChildren(...Array.from({ length: c.kali }, (_, i) => el("span", { class: i < c.kali - s.sisa ? "pakai" : "" }))); }
+  if (!box.open) { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); box.showModal(); }
 }
 
 // ---- Pengaturan orang tua ----

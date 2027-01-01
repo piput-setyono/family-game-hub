@@ -24,13 +24,14 @@
       <button class="round" data-settings type="button" aria-label="Pengaturan">⚙️</button>
       <button class="round" data-mute type="button">🔊</button>
     </header>
+    <p class="sisa" data-sisa hidden></p>
     <div class="join">
       <label for="roomCode">Punya kode room?</label>
       <div class="row">
         <input id="roomCode" class="code" placeholder="KODE" autocomplete="off" autocapitalize="characters" spellcheck="false">
         <button id="joinRoom" class="btn alt" type="button">Gabung</button>
       </div>
-      <p id="homeStatus" class="hint" aria-live="polite">Menghubungkan…</p><p class="hint sisa" data-sisa hidden></p>
+      <p id="homeStatus" class="hint" aria-live="polite">Menghubungkan…</p>
     </div>
     <div id="openRooms" hidden><h2 class="cathead">Room yang sedang buka</h2><ul id="openList"></ul></div>
     <div class="catwrap"><a class="panel mpals" href="./monster/"><img src="./assets/covers/monster.webp" alt="" width="640" height="366"><div><h2>Tameria: Forest Companions</h2><p>Rawat hewan utamamu, jelajahi lima tempat, dan bermain bersama teman.</p></div><span class="btn go">Ke pulau</span></a><a class="panel mpals tops" href="./gangsing/"><img src="./assets/covers/gangsing.webp" alt="" width="640" height="366"><div><h2>Dunia Gangsing</h2><p>Rakit gangsingmu, lepas tepat waktu, lalu adu di arena.</p></div><span class="btn go">Ke kampung</span></a><div id="catalog"></div>
